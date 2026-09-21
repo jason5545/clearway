@@ -6,10 +6,12 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test test/",
-    "seed": "node scripts/seed-cache.mjs"
+    "seed": "node scripts/seed-cache.mjs",
+    "fetch-route-data": "node scripts/fetch-route-data.mjs"
   },
   "license": "MIT",
   "dependencies": {
-    "cheerio": "^1.2.0"
+    "cheerio": "^1.2.0",
+    "proj4": "^2.22.0"
   }
 }
