@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import proj4 from 'proj4';
 import { judgeSegment, ROUTE_VERDICTS } from './judge.mjs';
-import { downToRoadVerdict, mustUseRoad, ROAD_WEIGHT, ACCIDENT_RADIUS_M } from './road-risk.mjs';
+import { downToRoadVerdict, mustUseRoad, ROAD_WEIGHT, ACCIDENT_RADIUS_M, HIGH_DENSITY, EDGE_CLASS, edgeClass, isLaneClass } from './road-risk.mjs';
 
 const TWD97 = '+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
 export const toTWD97 = (lon, lat) => proj4('WGS84', TWD97, [lon, lat]);
@@ -11,7 +11,8 @@ export const toTWD97 = (lon, lat) => proj4('WGS84', TWD97, [lon, lat]);
 // 路線層權重係數：OK 1.0、CAUTION 2.0、ROAD_CAUTION 4.0、LAST_RESORT 10.0、NO_DATA 1.5、
 // NG 5.0；樓梯不可走。NO_DATA 留 1.5 是因為它多半不是人行道資料缺漏，而是小巷、廣場、
 // 私有通道等本來就沒有普查的人行空間，不該一律當成「要下到車道」。
-// 真正「兩側人行道都不合格或沒資料」而必須下車道的邊，會拿到 ROAD_CAUTION／LAST_RESORT。
+// 真正「有車道、且兩側人行道都不合格或沒資料」而必須下車道的邊，會拿到 ROAD_CAUTION／LAST_RESORT；
+// 步行路（footway／path／pedestrian）沒有車道可下，維持 NO_DATA。
 export const EDGE_WEIGHT = { OK: 1.0, NO_DATA: 1.5, CAUTION: 2.0, ROAD_CAUTION: ROAD_WEIGHT.ROAD_CAUTION, NG: 5.0, LAST_RESORT: ROAD_WEIGHT.LAST_RESORT }; // stairs: Infinity
 const SNAP_MAX_M = 100;
 
@@ -82,6 +83,9 @@ export class RouteGraph {
     this.nodes = Array.isArray(data.nodes) ? data.nodes : decodeNodes(data.nodes);
     this.ramps = typeof data.ramps === 'string' ? [...data.ramps].map(Number) : data.ramps; // per node: 0 not a junction, 1 RAMP, 2 UNKNOWN
     this.edges = data.edges; // [a, b, nameIdx, len, flags, L, R, riskCode]
+    // 高密度門檻由 build 從實際分布算出來、寫在圖檔裡（meta.roadRisk.highDensity）；
+    // 舊圖檔或手造小圖沒有這個值時才退回 road-risk.mjs 的 fallback HIGH_DENSITY。
+    this.highDensity = data.meta?.roadRisk?.highDensity ?? HIGH_DENSITY;
     this.xy = this.nodes.map(([lat, lng]) => toTWD97(lng, lat));
     this.adj = Array.from({ length: this.nodes.length }, () => []);
     this.edges.forEach((e, i) => { this.adj[e[0]].push(i); this.adj[e[1]].push(i); });
@@ -106,7 +110,7 @@ export class RouteGraph {
   snap(lat, lng) {
     const [px, py] = toTWD97(lng, lat);
     const cx = Math.floor(px / 100), cy = Math.floor(py / 100);
-    let best = null;
+    let best = null, bestAny = null;
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) {
       for (const ei of this.grid.get(i + ',' + j) ?? []) {
         const e = this.edges[ei];
@@ -114,10 +118,24 @@ export class RouteGraph {
         const dx = bx - ax, dy = by - ay;
         const frac = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
         const dist = Math.hypot(px - (ax + frac * dx), py - (ay + frac * dy));
-        if (dist <= SNAP_MAX_M && (!best || dist < best.distM)) best = { edge: ei, frac, distM: dist };
+        if (dist > SNAP_MAX_M) continue;
+        const cand = { edge: ei, frac, distM: dist };
+        if ((e[4] & 1) === 0) { if (!best || dist < best.distM) best = cand; } // 樓梯不能當起終點
+        else if (!bestAny || dist < bestAny.distM) bestAny = cand;
       }
     }
-    return best;
+    // 附近只有樓梯時才退回樓梯（保持原本行為，不讓 snap 回 null）。
+    return best ?? bestAny;
+  }
+
+  /** 這條邊的 OSM 道路等級碼（0 步行路／1 巷道／2 幹道）；存在 flags 的 bit1–2。 */
+  edgeClass(ei) {
+    return edgeClass(this.edges[ei][4]);
+  }
+
+  /** 這條邊有沒有車道（等級 1／2）。步行路（0）與樓梯沒有車道可下。 */
+  hasLane(ei) {
+    return isLaneClass(this.edgeClass(ei));
   }
 
   /**
@@ -149,9 +167,10 @@ export class RouteGraph {
   }
 
   /**
-   * Routing tier: 只有在「兩側人行道都不合格或沒有資料」時，輪椅才真的會下到車道，這時才用
-   * 車道風險判定（ROAD_CAUTION／LAST_RESORT）。只要有一側人行道走得過去，走的是人行道，
-   * 就是原來的人行道判定。樓梯不變。
+   * Routing tier: 只有在「有車道（等級 1／2）」且「兩側人行道都不合格或沒有資料」時，輪椅才真的
+   * 會下到車道，這時才用車道風險判定（ROAD_CAUTION／LAST_RESORT）。只要有一側人行道走得過去，
+   * 走的是人行道，就是原來的人行道判定。步行路（footway／path／pedestrian）沒有車道可下，
+   * 兩側沒多邊形也維持 NO_DATA。樓梯不變。
    * allowLastResort=false 時 LAST_RESORT 回 Infinity（用來算「避開下車道」的替代路線）。
    * Returns { tier, road: boolean, sidewalkTier, side, swIdx }.
    */
@@ -161,15 +180,20 @@ export class RouteGraph {
     const bothBad = this.sidesAllBad(ei, chairWidthM);
     if (!bothBad) return { ...t, road: false, sidewalkTier: t.tier };
     const risk = this.edgeRisk(ei);
-    const rv = downToRoadVerdict(risk);
+    const rv = downToRoadVerdict(risk, this.highDensity);
     const tier = (!allowLastResort && rv.key === 'LAST_RESORT') ? 'BLOCKED' : rv.key;
     return { tier, road: true, sidewalkTier: t.tier, side: t.side, swIdx: t.swIdx, risk };
   }
 
-  /** 兩側人行道判定是不是都不合格（NG）或沒有資料（NO_DATA）。沒有匹配到任何一側也算。 */
+  /**
+   * 兩側人行道判定是不是都不合格（NG）或沒有資料（NO_DATA）。沒有匹配到任何一側也算。
+   * 但只對「有車道」的邊成立：OSM 的 footway／path／pedestrian 本來就是走路用的路，沒有車道
+   * 可下，兩側沒多邊形是 NO_DATA，不是「要下車道」。
+   */
   sidesAllBad(ei, chairWidthM) {
     const e = this.edges[ei];
     if (e[4] & 1) return false;
+    if (!isLaneClass(edgeClass(e[4]))) return false; // 步行路：沒有車道可下
     const idx = [e[5], e[6]].filter((i) => i >= 0);
     if (!idx.length) return true; // 兩側都沒有普查資料 → 只能下車道
     return idx.every((i) => {
