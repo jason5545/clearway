@@ -7,7 +7,9 @@ import { RouteGraph, packRisk, unpackRisk, densityOf } from '../src/route/graph.
 import { computeRoutes } from '../src/route/route.mjs';
 import {
   HIGH_DENSITY, ACCIDENT_RADIUS_M, ACCIDENT_YEARS, ROAD_VERDICTS, ROAD_WEIGHT,
-  downToRoadVerdict, mustUseRoad, densityPercentiles, noAlternativeSentence, pickRoadRepresentative,
+  downToRoadVerdict, mustUseRoad, densityPercentiles, densityP90, nearestLaneEdge,
+  EDGE_CLASS, edgeClass, isLaneClass,
+  noAlternativeSentence, pickRoadRepresentative,
 } from '../src/route/road-risk.mjs';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/taipei-route.json', import.meta.url)));
@@ -78,7 +80,14 @@ test('全市每條邊都有可解開的車道風險欄位，且 speedSource 只�
 test('meta 的統計跟資料一致：事故件數、速限來源、密度百分位', () => {
   const meta = DATA.meta.roadRisk;
   assert.equal(DATA.meta.counts.accidents, meta.counts?.accidents ?? DATA.meta.counts.accidents);
-  assert.equal(meta.highDensity, HIGH_DENSITY);
+  assert.ok(Number.isFinite(meta.highDensity) && meta.highDensity > 0, `highDensity ${meta.highDensity}`);
+  assert.equal(graph.highDensity, meta.highDensity, 'runtime reads meta.roadRisk.highDensity');
+  const laneDensWithAcc = DATA.edges.map((e, i) => ({ e, i }))
+    .filter(({ e }) => ((e[4] >> 1) & 3) >= 1 && !(e[4] & 1))
+    .map(({ i }) => graph.edgeRisk(i))
+    .filter((r) => r.accidentCount > 0)
+    .map((r) => r.accidentDensity);
+  assert.equal(meta.highDensity, densityP90(laneDensWithAcc));
   assert.equal(meta.radiusM, ACCIDENT_RADIUS_M);
   const { accident, osm, default: def } = meta.speedSources;
   assert.equal(accident + osm + def, DATA.edges.length);
@@ -86,18 +95,24 @@ test('meta 的統計跟資料一致：事故件數、速限來源、密度百分
   assert.ok(meta.densityPercentiles.p90 <= meta.densityPercentiles.p99);
 });
 
-test('明德路：速限都是事故資料（114 年 明德路 50 有 37 列、30 有 16 列），沒有 OSM／預設來源', () => {
+test('明德路：速限來自指派到該邊的事故，其餘沒有事故的邊退回等級預設（巷道 30），速限只有 30 與 50', () => {
   const nameIdx = DATA.names.indexOf('明德路');
   assert.ok(nameIdx >= 0, '明德路 must be in names');
   const idx = DATA.edges.map((e, i) => [e, i]).filter(([e]) => e[2] === nameIdx);
   assert.ok(idx.length >= 50, `明德路 edges ${idx.length}`);
+  assert.ok(idx.every(([e]) => edgeClass(e[4]) === EDGE_CLASS.LANE), '明德路 is class 1 (lane)');
   const srcs = {};
   for (const [e, i] of idx) srcs[graph.edgeRisk(i).speedSource] = (srcs[graph.edgeRisk(i).speedSource] ?? 0) + 1;
-  assert.ok(srcs.accident >= idx.length * 0.9, `明德路 speedSource ${JSON.stringify(srcs)} should be mostly accident`);
-  // 速限只有 30 和 50 兩種（與事故資料的分布一致）
+  // 事故只指派給最近的一條車道邊 → 沒有事故的邊退回等級預設；有事故的邊才是 accident。
+  assert.ok((srcs.accident ?? 0) > 0, `明德路 needs accident rows: ${JSON.stringify(srcs)}`);
+  assert.ok((srcs.accident ?? 0) + (srcs.default ?? 0) === idx.length, `來源總數要等於邊數：${JSON.stringify(srcs)}`);
+  assert.equal(srcs.osm ?? 0, 0, '明德路 has no OSM maxspeed');
   const speeds = new Set(idx.map(([, i]) => graph.edgeRisk(i).speedLimit));
   for (const s of speeds) assert.ok([30, 50].includes(s), `unexpected 明德路 speedLimit ${s}`);
-  assert.ok(speeds.has(30) && speeds.has(50), '兩段都要出現');
+  assert.ok(speeds.has(30) && speeds.has(50), 'both speeds should appear');
+  // 指派制：單邊事故件數不該等於整條路的事故總數（舊版 30 m 半徑會讓路口重複放大）
+  const maxPerEdge = Math.max(...idx.map(([, i]) => graph.edgeRisk(i).accidentCount));
+  assert.ok(maxPerEdge < idx.length, `單邊事故件數 ${maxPerEdge} 不該等於全部明德路邊數`);
 });
 
 test('兩側人行道都 NG／NO_DATA 的邊才有車道風險；走得到人行道的邊沒有', () => {
@@ -125,7 +140,7 @@ function tinyGraph({ altFactor = 5 } = {}) {
   // 用真實經緯度：明德站、明德國小、旁邊一點
   const nodes = [[25.10984, 121.51878], [25.11050, 121.51950], [25.11189, 121.52236], [25.11300, 121.52350]];
   // 4 個節點：0=A 1=B 2=C 3=D。主路 A→B→C；替換路 A→D→C（長很多）。
-  const mk = (a, b, len, risk, flags = 0) => [a, b, -1, len, flags, -1, -1, risk];
+  const mk = (a, b, len, risk, flags = 2) => [a, b, -1, len, flags, -1, -1, risk]; // flags 2 = class 1 (lane)
   const bad = packRisk(50, 'accident', 12, 2); // 速限 50、12 件事故 → LAST_RESORT
   const edges = [
     mk(0, 1, 100, bad), // 主路第 1 段：LAST_RESORT
@@ -161,7 +176,7 @@ test('主路線只有一小段 LAST_RESORT、替代路線 ≤ 1.5 倍 → 兩條
   // LAST_RESORT；替代路線 1400 m ≤ 主路線 1.5 倍（1500 m），所以要兩條都給。
   const ok = packRisk(30, 'default', 0, 0);
   const bad = packRisk(50, 'accident', 12, 2);
-  const mk = (a, b, len, risk) => [a, b, -1, len, 0, -1, -1, risk];
+  const mk = (a, b, len, risk) => [a, b, -1, len, 2, -1, -1, risk]; // flags 2 = class 1 (lane)
   const g = new RouteGraph({
     names: ['測試路'], sw: [], ramps: '00000',
     nodes: [[25.10984, 121.51878], [25.11050, 121.51950], [25.11100, 121.52000], [25.11189, 121.52236], [25.11400, 121.52450]],
@@ -192,4 +207,85 @@ test('picker 與文字：代表段挑得一致，句子不會同時講兩種結�
   assert.ok(text.includes('2 段要下車道'), text);
   assert.ok(text.includes('速限 50'), text);
   assert.ok(text.includes('唯一的走法'), text);
+});
+// ---------- 改動 1：NO_DATA 只在有車道的邊上才算要下車道 ----------
+/** 手造小圖：兩節點的單邊，指定等級碼（flags bit1–2）；沒有 sw → 兩側都沒多邊形（NO_DATA）。 */
+function singleEdge(flags) {
+  return new RouteGraph({
+    names: ['測試路'], sw: [],
+    nodes: [[25.10984, 121.51878], [25.11050, 121.51950]],
+    ramps: '00',
+    edges: [[0, 1, -1, 100, flags, -1, -1, packRisk(50, 'accident', 12, 2)]],
+  });
+}
+
+test('等級 0（步行路）兩側沒多邊形 → 不是下車道，roadVerdict 維持 null、人行道判定 NO_DATA', () => {
+  for (const hwFlags of [EDGE_CLASS.WALK << 1]) { // 步行路（不含 steps）
+    const g = singleEdge(hwFlags);
+    const t = g.roadTier(0, 0.62);
+    assert.equal(t.road, false, `flags ${hwFlags} 不該是下車道`);
+    assert.equal(t.tier, 'NO_DATA', `flags ${hwFlags} 應該是 NO_DATA（權重 1.5）`);
+    assert.equal(g.sidesAllBad(0, 0.62), false, '步行路不算兩側都不合格');
+  }
+  // steps 是步行路，但它本來就是 STAIRS（輪椅走不了），不是下車道
+  const steps = singleEdge((EDGE_CLASS.WALK << 1) | 1);
+  assert.equal(steps.roadTier(0, 0.62).road, false, 'steps 不是下車道');
+  assert.equal(steps.roadTier(0, 0.62).tier, 'STAIRS', 'steps 維持 STAIRS');
+});
+
+test('等級 1（巷道）兩側沒多邊形 → 是下車道，拿到車道風險判定', () => {
+  const g = singleEdge(EDGE_CLASS.LANE << 1);
+  assert.equal(g.edgeClass(0), EDGE_CLASS.LANE);
+  assert.equal(g.hasLane(0), true);
+  assert.equal(g.sidesAllBad(0, 0.62), true, '巷道兩側都沒多邊形 → 要下車道');
+  const t = g.roadTier(0, 0.62);
+  assert.equal(t.road, true);
+  assert.ok(['ROAD_CAUTION', 'LAST_RESORT'].includes(t.tier), `tier ${t.tier}`);
+});
+
+test('等級 2（幹道）兩側沒多邊形 → 是下車道', () => {
+  const g = singleEdge(EDGE_CLASS.ARTERIAL << 1);
+  assert.equal(g.hasLane(0), true);
+  assert.equal(g.sidesAllBad(0, 0.62), true);
+  assert.equal(g.roadTier(0, 0.62).road, true);
+});
+// ---------- 改動 2：一件事故只算進最近的一條車道邊 ----------
+test('事故指派：一件事故只算進最近的一條車道邊（小型假資料，不讀整份圖）', () => {
+  // 兩條平行車道邊：y=0 與 y=10（都沿 x 軸）。事故在 (0,5) → 到兩條距離都是 5 → 同距取索引較小者（第 0 條）。
+  const edges = [
+    { a: [-50, 0], b: [50, 0], cls: EDGE_CLASS.LANE },   // 索引 0
+    { a: [-50, 10], b: [50, 10], cls: EDGE_CLASS.LANE }, // 索引 1
+  ];
+  assert.equal(nearestLaneEdge(0, 5, edges), 0, '同距取邊索引較小的那條');
+  // 明顯偏第 1 條 → 指派給第 1 條
+  assert.equal(nearestLaneEdge(0, 9, edges), 1, '距離 1 m 對第 1 條、9 m 對第 0 條 → 第 1 條');
+  // 30 m 內沒有車道邊 → 丟掉（回 -1）
+  assert.equal(nearestLaneEdge(0, 100, edges), -1, '30 m 內沒有車道邊 → -1');
+  // 步行路不收事故：把兩條都換成步行路就沒有可指派的邊
+  const walk = edges.map((e) => ({ ...e, cls: EDGE_CLASS.WALK }));
+  assert.equal(nearestLaneEdge(0, 5, walk), -1, '步行路不收事故');
+  // 樓梯（旗標 bit0）也不算車道：cls 由 flags 解出時，樓梯仍是 walk
+  const stair = [{ a: [-50, 0], b: [50, 0], flags: (EDGE_CLASS.WALK << 1) | 1 }];
+  assert.equal(nearestLaneEdge(0, 0, stair), -1, '樓梯不收事故');
+  assert.equal(edgeClass((EDGE_CLASS.LANE << 1) | 1), EDGE_CLASS.LANE, '樓梯位元不影響等級解碼');
+  assert.equal(isLaneClass(EDGE_CLASS.LANE), true);
+  assert.equal(isLaneClass(EDGE_CLASS.WALK), false);
+});
+
+test('densityP90：從實際分布算（等級 1／2 且有事故的邊），取到小數 1 位', () => {
+  assert.equal(densityP90([]), 0, '沒有樣本 → 0');
+  assert.equal(densityP90([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), 10, '10 筆取 floor(0.9*10)=9 → 第 10 筆');
+  assert.equal(densityP90([0, 0, 0, 0, 0, 0, 0, 0, 0, 7.77]), 7.8, '四捨五入到小數 1 位');
+});
+
+// ---------- 改動 3：downToRoadVerdict 吃 highDensity 參數 ----------
+test('downToRoadVerdict 吃 highDensity 參數：密度剛好等於門 → LAST_RESORT，小於門檻且速限 30 → ROAD_CAUTION', () => {
+  // 門檻 13.3（本輪 build 算出來的值）：13.3 算高密度（>=），13.29 算安靜（<）
+  assert.equal(downToRoadVerdict({ speedLimit: 30, accidentDensity: 13.3 }, 13.3).key, 'LAST_RESORT', '剛好等於門 → LAST_RESORT');
+  assert.equal(downToRoadVerdict({ speedLimit: 30, accidentDensity: 13.29 }, 13.3).key, 'ROAD_CAUTION', '小於門檻且速限 30 → ROAD_CAUTION');
+  assert.equal(downToRoadVerdict({ speedLimit: 30, accidentDensity: 0 }, 13.3).key, 'ROAD_CAUTION');
+  assert.equal(downToRoadVerdict({ speedLimit: 50, accidentDensity: 0 }, 13.3).key, 'LAST_RESORT', '速限 50 一律 LAST_RESORT');
+  // 沒帶參數 → 用 fallback HIGH_DENSITY（3）
+  assert.equal(downToRoadVerdict({ speedLimit: 30, accidentDensity: 3 }).key, 'LAST_RESORT');
+  assert.equal(downToRoadVerdict({ speedLimit: 30, accidentDensity: 2.99 }).key, 'ROAD_CAUTION');
 });

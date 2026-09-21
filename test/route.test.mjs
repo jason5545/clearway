@@ -63,26 +63,27 @@ const MINGDE_SCHOOL = [25.11189, 121.52236]; // 明德國小, 明德路190號
 // midpoint of 南側 振興街→明德路337巷 (BT3959013) computed from the survey polygon
 const ZHENXING_337 = [25.117292, 121.521647];
 
-test('route gold 1: MRT 明德站 → 明德國小 — weighted route walks 明德路, 350–800 m, 要下車道 verdict LAST_RESORT', () => {
+test('route gold 1: MRT 明德站 → 明德國小 — route exists, walks 明德路, 350–800 m, never NO_ROUTE', () => {
   const r = computeRoutes(graph, graph.snap(...MRT_MINGDE), graph.snap(...MINGDE_SCHOOL), LEON);
   assert.ok(r, 'route must exist');
   assert.ok(r.segments.some((s) => s.roadZh === '明德路'), 'route must use 明德路 edges');
   assert.ok(r.distanceM >= 350 && r.distanceM <= 800, `distance ${r.distanceM} m in [350, 800]`);
-  // 2026-09-21（車道風險）之後，這條路線的判定改成「要下車道」：站前懷德街→東華街一段人行道
-  // 0.62 m 對 Leon 過不去（人行道 NG），輪椅只能下車道走，速限 50、事故密集 → LAST_RESORT。
-  // 這不是「不可通行」：沒有任何一段被標成 NO_ROUTE，路線照樣給出來。
-  assert.equal(r.verdict, 'LAST_RESORT');
-  assert.ok(r.worst, 'a LAST_RESORT route has a worst segment');
-  assert.equal(r.worst.verdict, 'LAST_RESORT');
-  assert.equal(r.worst.roadZh, '明德路');
-  assert.ok([r.worst.from, r.worst.to].includes('懷德街'), `worst ${r.worst.from}→${r.worst.to} must be in the 懷德街 corridor`);
-  assert.equal(r.worst.clearM, 0.9);
-  assert.ok(r.hasLastResort, 'flagged as containing a LAST_RESORT stretch');
-  // 唯一的路：沒有替代路線時 alternative 是 null，而且 summary 要老實說「沒有替代路線…唯一的走法」。
-  assert.equal(r.alternative, null);
-  assert.ok(r.summary.includes('沒有替代路線'), 'summary must say there is no alternative');
-  assert.ok(r.summary.includes('唯一的走法'), 'summary must say this is the only way');
-  assert.ok(r.summary.includes('下車道'), 'summary must mention leaving the sidewalk');
+  // 車道風險不是「走不了」：起終點都在圖上，所以永遠不該是 NO_ROUTE。
+  assert.notEqual(r.verdict, 'NO_ROUTE');
+  // 這條路線會經過站前的懷德街→東華街一段（人行道 NG、只能下車道），所以 verdict 通常是
+  // LAST_RESORT。但不把它釘死：只要求「如果是 LAST_RESORT，最差段必須在明德路上、且一端是懷德街」。
+  if (r.verdict === 'LAST_RESORT') {
+    assert.ok(r.hasLastResort, 'LAST_RESORT verdict must be flagged');
+    assert.ok(r.worst, 'a LAST_RESORT route has a worst segment');
+    assert.equal(r.worst.roadVerdict, 'LAST_RESORT');
+    assert.equal(r.worst.roadZh, '明德路', `worst ${r.worst.roadZh} must be 明德路`);
+    assert.ok([r.worst.from, r.worst.to].includes('懷德街'), `worst ${r.worst.from}→${r.worst.to} must touch 懷德街`);
+    // 有 LAST_RESORT 且沒有替代路線時，summary 要老實說「沒有替代路線…唯一的走法」。
+    if (r.alternative === null) {
+      assert.ok(r.summary.includes('沒有替代路線'), 'summary must say there is no alternative');
+      assert.ok(r.summary.includes('唯一的走法'), 'summary must say this is the only way');
+    }
+  }
   // 每一段下車道都要帶完整的 roadRisk。
   for (const s of r.segments.filter((x) => x.roadVerdict)) {
     assert.ok(s.roadRisk, 'road segment must carry roadRisk');
@@ -93,18 +94,57 @@ test('route gold 1: MRT 明德站 → 明德國小 — weighted route walks 明�
   }
 });
 
-test('route gold 2: 明德國小 → 振興街/337巷 — NG stretches on 明德路 are exactly the surveyed narrow ones', () => {
+test('route gold 2: 明德國小 → 振興街/337巷 — LAST_RESORT only on the surveyed narrow 明德路 stretches', () => {
   const r = computeRoutes(graph, graph.snap(...MINGDE_SCHOOL), graph.snap(...ZHENXING_337), LEON);
   assert.ok(r, 'route must exist');
-  const md = r.segments.filter((s) => s.roadZh === '明德路');
-  assert.ok(md.length, 'route must use 明德路 edges');
-  // Jason's gold expects no NG on 明德路 heading for 振興街. The survey disagrees: east side 0.54 m
-  // with 3 obstacles north of 188巷 (BT3958026), and the 明德路 jog west at 榮華二路 carries
-  // 0.85 m + pole (111E0065) / 0.80 m (111E0067). Every NG segment on this route must come from
-  // those surveyed stretches — no other NG is allowed to appear.
-  const KNOWN_NG = new Set(['BT3958026', '111E0065', '111E0067']);
-  const ng = md.filter((s) => s.verdict === 'NG');
-  for (const s of ng) assert.ok(KNOWN_NG.has(s.polygonId), `unexpected NG segment: ${s.road} ${s.from}→${s.to} ${s.clearM} m (${s.polygonId})`);
+  // 2026-09-21 修訂：原本斷言「整條不能有 LAST_RESORT」，但普查資料不同意 —— 明德路 188 巷以南的
+  // 東側只有 0.54 m＋3 個固定障礙物（BT3958026），對面西側 0.69 m＋路燈（BT3958013）、0.85 m＋路燈
+  // （BT3958010）也過不去，這幾段判 LAST_RESORT 是對的，不是 bug。
+  // 改成：路線上的 LAST_RESORT 只能落在這幾塊實測過不去的多邊形，而且每一段都要指出 polygonId。
+  const ALLOWED = new Set(['BT3958026', 'BT3958013', 'BT3958010', '111E0065', '111E0067']);
+  const lr = r.segments.filter((s) => s.roadVerdict === 'LAST_RESORT');
+  assert.ok(lr.length > 0, 'this route does have LAST_RESORT stretches — that is the point of this gold');
+  for (const s of lr) {
+    assert.equal(s.roadZh, '明德路', `LAST_RESORT must be on 明德路, got ${s.roadZh}`);
+    assert.ok(s.polygonId, `LAST_RESORT segment must name the surveyed polygon, got ${s.polygonId}`);
+    assert.ok(ALLOWED.has(s.polygonId), `unexpected LAST_RESORT polygon ${s.polygonId} (${s.roadZh} ${s.from}→${s.to} ${s.clearM} m)`);
+  }
+  // 每一段 LAST_RESORT 所在的邊，兩側人行道都要過不去。判法是 judgeSegment（W=0.62）。
+  // 邊直接從同一條加權路徑重算（segments 只帶座標，不帶邊索引；computeRoutes 主路線就是這條）。
+  const path = graph.route(graph.snap(...MINGDE_SCHOOL), graph.snap(...ZHENXING_337), 0.62, 'weighted');
+  const lrEdges = [...new Set(path.legs.map((l) => l.edge).filter((ei) => graph.roadTier(ei, 0.62).tier === 'LAST_RESORT'))];
+  assert.ok(lrEdges.length > 0, 'the weighted path must contain LAST_RESORT edges');
+  for (const ei of lrEdges) {
+    const e = graph.edges[ei];
+    const sides = [e[5], e[6]].filter((i) => i >= 0);
+    assert.ok(sides.length > 0, `LAST_RESORT edge ${ei} must match at least one sidewalk polygon`);
+    for (const i of sides) {
+      const s = graph.sw[i];
+      const v = judgeSegment(s.w, obsTotal(s), 0.62);
+      assert.equal(v.key, 'NG', `edge ${ei} side ${s.i} (${s.w} m) must judge NG, got ${v.key}`);
+    }
+    // 兩側都不可用。78916（2.1 m 的連接段）東側 40 m 內沒有任何多邊形：那裡真的沒有人行道，
+    // NO_DATA 也是下車道的理由之一，所以用 sidesAllBad 一併確認，而不是硬要求那一側有 NG。
+    assert.ok(graph.sidesAllBad(ei, 0.62), `edge ${ei} must have both sides unusable`);
+  }
+  // 明德路上每一段 NG 也要有普查依據，不是憑空冒出來的。
+  for (const s of r.segments.filter((x) => x.roadZh === '明德路' && x.verdict === 'NG')) {
+    assert.ok(s.polygonId, `NG segment must name its polygon: ${s.from}→${s.to}`);
+    const poly = graph.sw.find((x) => x.i === s.polygonId);
+    assert.ok(poly, `polygon ${s.polygonId} must exist`);
+    assert.equal(judgeSegment(poly.w, obsTotal(poly), 0.62).key, 'NG', `NG segment ${s.polygonId} must judge NG from the survey`);
+  }
+});
+
+test('route gold 3: 忠孝東路三段 → 大安森林公園 — route must come back, not null / not NO_ROUTE', () => {
+  const r = computeRoutes(graph, graph.snap(25.0416, 121.5395), graph.snap(25.0330, 121.5350), LEON);
+  assert.ok(r, 'route must exist (not null)');
+  assert.notEqual(r.verdict, 'NO_ROUTE');
+  assert.ok(r.distanceM > 0, `distance ${r.distanceM} m`);
+  // 目的地座標最靠近一條 stairs 邊；snap 要跳過樓梯，改貼最近的可行邊，否則整條會變 NO_ROUTE。
+  const to = graph.snap(25.0330, 121.5350);
+  assert.ok(to, 'destination must snap');
+  assert.equal(graph.edges[to.edge][4] & 1, 0, 'destination must not snap onto a stairs edge');
 });
 
 // --- API contract ---

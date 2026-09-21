@@ -119,11 +119,11 @@ housenumber → road degradation chain (OSM has almost no Taiwan housenumbers), 
 輪椅實際上會下到車道走；路線層要回答的是「下車道有多危險」，不是把那段擋掉。**只有樓梯是真的
 走不了。** 沒有替代路線時，任何一段都不會被標成不可通行——它就是那條唯一的路，卡片會老實說。
 
-判定只在該邊**兩側人行道都**是 NG 或 NO_DATA 時觸發（只要有一側走得過去，走的就是人行道）：
+判定只在該邊**兩側人行道都**是 NG 或 NO_DATA **且這條邊有車道（等級 1／2）**時觸發（只要有一側走得過去，走的就是人行道）。OSM 的 footway／path／pedestrian 本來就是走路用的路，沒有車道可下，兩側沒多邊形也只算 NO_DATA：
 
 | Verdict | Rule |
 |---|---|
-| 🚸 **ROAD_CAUTION**（可下車道，注意來車） | 速限 ≤ 30 km/h **且** 近三年事故密度 < `HIGH_DENSITY`（預設 3 件／100 m） |
+|  **ROAD_CAUTION**（可下車道，注意來車） | 速限 ≤ 30 km/h **且** 近三年事故密度 < 門檻（`meta.roadRisk.highDensity`，由等級 1／2 且有事故的邊的密度 p90 算出） |
 | ⚠️ **LAST_RESORT**（下車道很危險，只有沒別條路時才走） | 其他：速限 50 以上，或密度達門檻 |
 
 任一情況 `pedAccidents > 0` 時，段落會多一句「此段三年內有行人事故 N 件」。路線 verdict 取最差段，
@@ -134,11 +134,17 @@ housenumber → road degradation chain (OSM has almost no Taiwan housenumbers), 
 …件事故），這是唯一的走法」。`/api/route` 每段多 `roadRisk: { speedLimit, speedSource,
 accidentDensity, pedAccidents, roadVerdict }`，路線多 `alternative`（null 或路線物件）；既有欄位全部保留。
 
-每條邊的兩個風險屬性在 build 階段算好、存進 `data/taipei-route.json`：`speedLimit` 是邊 30 m 內事故
-列的速限眾數（排除 0），沒有事故才用 OSM `maxspeed`，再沒有則依道路等級預設（住宅區 30、其餘 50），
-來源記在 `speedSource: accident|osm|default`；`accidentDensity` 是近三年去重後事故數 ÷ 邊長（每 100 m，
-**分母下限 30 m**，因為事故座標本身就有數公尺定位誤差，5 m 的交叉路口短邊不該算出「1000 件／100 m」）。
-密度門檻是 `src/route/road-risk.mjs` 匯出的 `HIGH_DENSITY`（預設 3）。
+每條邊的兩個風險屬性在 build 階段算好、存進 `data/taipei-route.json`。事故只指派給**最近的一條車道邊**
+（等級 1／2；步行路與樓梯不收事故），路口一件事故不會被每一條接到路口的邊重複算：`speedLimit` 是
+「指派到這條邊的事故」的速限眾數（排除 0），沒有事故才用 OSM `maxspeed`，再沒有則依道路等級預設
+（住宅區 30、其餘 50），來源記在 `speedSource: accident|osm|default`；`accidentDensity` 是近三年
+指派到該邊的事故數 ÷ 邊長（每 100 m，**分母下限 30 m**，因為事故座標本身就有數公尺定位誤差，
+5 m 的交叉路口短邊不該算出「1000 件／100 m」）。密度門檻不寫死：build 取「等級 1／2 且至少有 1 件事故
+的邊」的密度 p90、四捨五入到小數 1 位，寫進 `meta.roadRisk.highDensity`，執行期用這個值；
+`src/route/road-risk.mjs` 的 `HIGH_DENSITY`（3）只是圖檔沒有這個值時的 fallback。
+
+為什麼不接即時車流（VD）：臺北市 VD 即時資料 2024/11/14 起停更，TDX 需要申請金鑰；這一版用
+112–114 年事故明細當靜態風險代理。
 
 ### Route data pipeline
 

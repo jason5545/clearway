@@ -394,11 +394,12 @@ function renderRoute(r) {
     return segRow(s, badges);
   }).join('');
   const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>側</th><th>淨寬</th><th>障礙物</th><th class="road">車道風險</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
-  // 要下車道時，卡片頂端先講清楚：有替代路線就說多走多遠，沒有就老實說這是唯一的走法。
+  // 要下車道時，卡片頂端先講清楚：有替代路線就說多走多遠；沒有替代路線的那句「這是唯一的走法」
+  // 已經在 summary（noAlternativeSentence）裡講過，這裡不再重複，只留旗標本身。
   const roadFlag = rt.hasLastResort
     ? `<div class="road-flag LAST_RESORT">${rt.alternative
       ? `這條路線有段要下車道；下面是避開它的走法（多走 ${rt.alternative.extraMeters} m）。`
-      : '沒有替代路線，這段要下車道，這是唯一的走法。'}</div>`
+      : '這條路線有段要下車道。'}</div>`
     : (rt.roadSegments?.length ? '<div class="road-flag">這條路線有段人行道走不通，要下到車道走；下面是最短的走法。</div>' : '');
   const alts = rt.alternative
     ? `<div class="alt"><b>避開下車道的替代路線：</b>${rt.alternative.icon} ${routeLabel(rt.alternative.verdict)}，${rt.alternative.distanceM} m（主路線 ${rt.distanceM} m，多走 ${rt.alternative.extraMeters} m）。${esc(rt.alternative.summary)}</div>`
