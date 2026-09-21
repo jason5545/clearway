@@ -54,8 +54,26 @@ const SOURCES = [
   {
     file: 'osm_taipei_walk.json',
     url: null, // Overpass, see below
-    note: 'OSM walkable highway ways for Taipei City (ODbL)',
+    note: 'OSM walkable highway ways for Taipei City (ODbL) — maxspeed is read from these tags at build time',
     count: (buf) => JSON.parse(buf.toString('utf8')).elements.length,
+  },
+  {
+    file: 'a1_112.csv',
+    url: 'https://data.taipei/api/dataset/2f238b4f-1b27-4085-93e9-d684ef0e2735/resource/abf81068-1bb7-414f-868e-29dffd7561bf/download',
+    note: '臺北市死傷交通事故明細 112 年（A1+A2，每位當事者一列）',
+    count: csvRows,
+  },
+  {
+    file: 'a1_113.csv',
+    url: 'https://data.taipei/api/dataset/2f238b4f-1b27-4085-93e9-d684ef0e2735/resource/1a08afea-6b2e-4c07-a7a2-17dfba7541f5/download',
+    note: '臺北市死傷交通事故明細 113 年（A1+A2，每位當事者一列）',
+    count: csvRows,
+  },
+  {
+    file: 'a1_114.csv',
+    url: 'https://data.taipei/api/dataset/2f238b4f-1b27-4085-93e9-d684ef0e2735/resource/83d6d29c-6801-41a2-95c6-47d551646db3/download',
+    note: '臺北市死傷交通事故明細 114 年（A1+A2，每位當事者一列；年度尚在進行中）',
+    count: csvRows,
   },
 ];
 
@@ -70,6 +88,13 @@ way[highway~"^(footway|path|pedestrian|residential|living_street|unclassified|te
 out body;
 >;
 out skel qt;`;
+
+// 資料列數（扣掉表頭）。112／113 年檔是 50 欄，114 年是 47 欄，欄位名稱我用 indexOf 找，
+// 所以多出來的欄位不影響解析。
+function csvRows(buf) {
+  const lines = buf.toString('utf8').replace(/^\uFEFF/, '').split('\n').filter((l) => l.trim());
+  return Math.max(0, lines.length - 1);
+}
 
 function unzipEntry(zipPath, entry) {
   return execFileSync('unzip', ['-p', zipPath, entry], { maxBuffer: 64 * 1024 * 1024 });
