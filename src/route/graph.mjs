@@ -3,23 +3,87 @@
 import { readFileSync } from 'node:fs';
 import proj4 from 'proj4';
 import { judgeSegment, ROUTE_VERDICTS } from './judge.mjs';
+import { downToRoadVerdict, mustUseRoad, ROAD_WEIGHT, ACCIDENT_RADIUS_M } from './road-risk.mjs';
 
 const TWD97 = '+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
 export const toTWD97 = (lon, lat) => proj4('WGS84', TWD97, [lon, lat]);
 
-export const EDGE_WEIGHT = { OK: 1.0, NO_DATA: 1.5, CAUTION: 2.0, NG: 5.0 }; // stairs: Infinity
+// 路線層權重係數：OK 1.0、CAUTION 2.0、ROAD_CAUTION 4.0、LAST_RESORT 10.0、NO_DATA 1.5、
+// NG 5.0；樓梯不可走。NO_DATA 留 1.5 是因為它多半不是人行道資料缺漏，而是小巷、廣場、
+// 私有通道等本來就沒有普查的人行空間，不該一律當成「要下到車道」。
+// 真正「兩側人行道都不合格或沒資料」而必須下車道的邊，會拿到 ROAD_CAUTION／LAST_RESORT。
+export const EDGE_WEIGHT = { OK: 1.0, NO_DATA: 1.5, CAUTION: 2.0, ROAD_CAUTION: ROAD_WEIGHT.ROAD_CAUTION, NG: 5.0, LAST_RESORT: ROAD_WEIGHT.LAST_RESORT }; // stairs: Infinity
 const SNAP_MAX_M = 100;
+
+const SPEED_SOURCES = ['default', 'osm', 'accident'];
+const SPEED_VALUES = [0, 20, 30, 40, 50, 60, 70];
+
+/** 交通工具名稱（供卡片顯示）。 */
+export const VEHICLE_LABEL = { H01: '行人', C03: '機車', B03: '小客車' };
+
+/**
+ * 風險屬性打包欄位：每條邊一個短字串 `速限值.來源碼|三年事故件數|行人事故件數`，例 `4.2|17|3`。
+ * 存的是「件數」不是密度——密度要用邊長換算，而邊長本來就在同一條邊的第 4 欄，所以在讀取時
+ * 才算密度，件數保持精確、字串也短。
+ */
+export function packRisk(speedLimit, speedSource, accidentCount, pedAccidents) {
+  const si = Math.max(0, SPEED_SOURCES.indexOf(speedSource));
+  const vi = Math.max(0, SPEED_VALUES.indexOf(speedLimit));
+  return `${vi}.${si}|${Math.min(99999, accidentCount ?? 0)}|${Math.min(999, pedAccidents ?? 0)}`;
+}
+
+/** 解開打包欄位 → { speedLimit, speedSource, accidentCount, pedAccidents }（不含密度）。 */
+export function unpackRisk(code) {
+  const s = typeof code === 'string' ? code : String(code ?? '');
+  const [a, c, p] = s.split('|');
+  const [vi, si] = a.split('.');
+  return {
+    speedLimit: SPEED_VALUES[+vi] ?? 0,
+    speedSource: SPEED_SOURCES[+si] ?? 'default',
+    accidentCount: +c || 0,
+    pedAccidents: +p || 0,
+  };
+}
+
+/**
+ * 密度：近三年事故數 ÷ 邊長，換算成每 100 m。
+ * 分母下限定成 30 m（＝事故的半徑）：事故座標本身就有幾公尺的定位誤差，30 m 半徑分不出
+ * 30 m 以內的距離差，所以不該有一條 5 m 的邊拿到「1000 件／100 m」這種數字。這條下限
+ * 只在分母生效，件數不變。
+ */
+export function densityOf(accidentCount, lenM) {
+  const denom = Math.max(lenM, ACCIDENT_RADIUS_M) / 100;
+  return +((accidentCount ?? 0) / denom).toFixed(2);
+}
+
+/** 節點座標以「公寸」為單位的差分字串解回 WGS84 [lat, lng]。
+ *  格式："x0,y0,dx1,dy1,dx2,dy2,…"，x 向東、y 向北，單位 0.1 m（EPSG:3826），
+ *  差分是與前一個節點的差，依序累加即可。1 公寸 ≈ 0.9 cm，遠小於人行道判定的尺度。
+ *  這樣存比 [[lat,lng],…] 的浮點陣列小 3 倍，讀進記憶體後仍是原本的 [lat, lng]。 */
+export function decodeNodes(s) {
+  const v = String(s).split(',').map(Number);
+  const n = v.length >> 1;
+  const out = new Array(n);
+  let x = v[0], y = v[1];
+  for (let i = 0; i < n; i++) {
+    if (i) { x += v[2 * i]; y += v[2 * i + 1]; }
+    const [lng, lat] = proj4(TWD97, 'WGS84', [x / 10, y / 10]);
+    out[i] = [+lat.toFixed(6), +lng.toFixed(6)];
+  }
+  return out;
+}
 
 export class RouteGraph {
   /** data: parsed taipei-route.json. */
   constructor(data) {
     this.names = data.names;
     this.sw = data.sw;
-    this.nodes = data.nodes; // [[lat, lng]]
-    this.ramps = data.ramps; // per node: 0 not a junction, 1 RAMP, 2 UNKNOWN
-    this.edges = data.edges; // [a, b, nameIdx, len, flags, L, R]
-    this.xy = data.nodes.map(([lat, lng]) => toTWD97(lng, lat));
-    this.adj = Array.from({ length: data.nodes.length }, () => []);
+    // nodes: [lat6, lng6] pairs, or an "x0,y0,dx,dy,…" delta string in decimetres (see decodeNodes)
+    this.nodes = Array.isArray(data.nodes) ? data.nodes : decodeNodes(data.nodes);
+    this.ramps = typeof data.ramps === 'string' ? [...data.ramps].map(Number) : data.ramps; // per node: 0 not a junction, 1 RAMP, 2 UNKNOWN
+    this.edges = data.edges; // [a, b, nameIdx, len, flags, L, R, riskCode]
+    this.xy = this.nodes.map(([lat, lng]) => toTWD97(lng, lat));
+    this.adj = Array.from({ length: this.nodes.length }, () => []);
     this.edges.forEach((e, i) => { this.adj[e[0]].push(i); this.adj[e[1]].push(i); });
     // snap index: edge bboxes on a 100 m grid
     this.grid = new Map();
@@ -39,7 +103,6 @@ export class RouteGraph {
     return new RouteGraph(JSON.parse(readFileSync(path, 'utf8')));
   }
 
-  /** Nearest edge within SNAP_MAX_M. Returns { edge, frac, distM } (frac: 0 at a → 1 at b) or null. */
   snap(lat, lng) {
     const [px, py] = toTWD97(lng, lat);
     const cx = Math.floor(px / 100), cy = Math.floor(py / 100);
@@ -60,6 +123,8 @@ export class RouteGraph {
   /**
    * Per-chair tier of one edge: stairs → 'STAIRS'; else the better of the two matched sides
    * (lower verdict rank, ties → wider clear width); no side matched → NO_DATA.
+   * Every sidewalk verdict here is a real sidewalk judgment; the down-to-road verdicts
+   * (ROAD_CAUTION／LAST_RESORT) are layered on top by roadTier(), which is what routing uses.
    * Returns { tier, side: 'L'|'R'|null, swIdx }.
    */
   edgeTier(ei, chairWidthM) {
@@ -77,6 +142,42 @@ export class RouteGraph {
     return { tier: sides[0].v.key, side: sides[0].side, swIdx: sides[0].swIdx };
   }
 
+  /** 這條邊的車道風險屬性（build 階段算好、存在 data/taipei-route.json 的每條邊第 8 欄）。 */
+  edgeRisk(ei) {
+    const r = unpackRisk(this.edges[ei][7]);
+    return { ...r, accidentDensity: densityOf(r.accidentCount, this.edges[ei][3]) };
+  }
+
+  /**
+   * Routing tier: 只有在「兩側人行道都不合格或沒有資料」時，輪椅才真的會下到車道，這時才用
+   * 車道風險判定（ROAD_CAUTION／LAST_RESORT）。只要有一側人行道走得過去，走的是人行道，
+   * 就是原來的人行道判定。樓梯不變。
+   * allowLastResort=false 時 LAST_RESORT 回 Infinity（用來算「避開下車道」的替代路線）。
+   * Returns { tier, road: boolean, sidewalkTier, side, swIdx }.
+   */
+  roadTier(ei, chairWidthM, allowLastResort = true) {
+    const t = this.edgeTier(ei, chairWidthM);
+    if (t.tier === 'STAIRS') return { ...t, road: false, sidewalkTier: 'STAIRS' };
+    const bothBad = this.sidesAllBad(ei, chairWidthM);
+    if (!bothBad) return { ...t, road: false, sidewalkTier: t.tier };
+    const risk = this.edgeRisk(ei);
+    const rv = downToRoadVerdict(risk);
+    const tier = (!allowLastResort && rv.key === 'LAST_RESORT') ? 'BLOCKED' : rv.key;
+    return { tier, road: true, sidewalkTier: t.tier, side: t.side, swIdx: t.swIdx, risk };
+  }
+
+  /** 兩側人行道判定是不是都不合格（NG）或沒有資料（NO_DATA）。沒有匹配到任何一側也算。 */
+  sidesAllBad(ei, chairWidthM) {
+    const e = this.edges[ei];
+    if (e[4] & 1) return false;
+    const idx = [e[5], e[6]].filter((i) => i >= 0);
+    if (!idx.length) return true; // 兩側都沒有普查資料 → 只能下車道
+    return idx.every((i) => {
+      const s = this.sw[i];
+      return mustUseRoad(judgeSegment(s.w, s.o[0] + s.o[1] + s.o[2] + s.o[3], chairWidthM).key);
+    });
+  }
+
   /**
    * Dijkstra between two snapped points. mode 'shortest' = pure length; 'fewest-ng' = length × EDGE_WEIGHT.
    * Returns { distM, legs: [{ edge, f0, f1 }] } (f0→f1 fractions along each edge, in travel order) or null.
@@ -84,8 +185,9 @@ export class RouteGraph {
   route(fromSnap, toSnap, chairWidthM, mode = 'shortest') {
     const weigh = (ei, partLen) => {
       if (mode === 'shortest') return partLen;
-      const t = this.edgeTier(ei, chairWidthM);
-      return t.tier === 'STAIRS' ? Infinity : partLen * EDGE_WEIGHT[t.tier];
+      const t = this.roadTier(ei, chairWidthM, mode !== 'avoid-lastresort');
+      if (t.tier === 'STAIRS' || t.tier === 'BLOCKED') return Infinity;
+      return partLen * EDGE_WEIGHT[t.tier];
     };
     const fE = this.edges[fromSnap.edge], tE = this.edges[toSnap.edge];
     const fLen = fE[3], tLen = tE[3];
