@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { ElsSession } from './src/els.mjs';
 import { Registry, check } from './src/lookup.mjs';
+import { routeApi } from './src/route/api.mjs';
 import * as cache from './src/cache.mjs';
 import { CHAIR_PRESETS } from './src/chairs.mjs';
 
@@ -53,6 +54,24 @@ async function api(req, res, url) {
       return json(res, 200, result);
     } catch (e) {
       if (e.needCaptcha) return json(res, 200, { needCaptcha: true, message: 'This address is not in the cache yet. Solve the registry captcha to run a live query.' });
+      console.error(e);
+      return json(res, 500, { error: e.message });
+    }
+  }
+  if (url.pathname === '/api/route') {
+    const from = q.get('from') ?? '';
+    const to = q.get('to') ?? '';
+    const floor = q.get('floor') ?? '1';
+    const chair = q.get('chair') ?? 'Leon';
+    let customChair = null;
+    if (q.get('length') && q.get('width') && q.get('radius')) customChair = { length: +q.get('length'), width: +q.get('width'), turnRadius: +q.get('radius') };
+    try {
+      const result = await routeApi(registry, { from, to, floor, chair, customChair });
+      if (result.elevator && !result.elevator.error) cache.pushRecent({ address: result.elevator.address.zh, floor: result.elevator.floor, english: result.elevator.address.en });
+      return json(res, 200, result);
+    } catch (e) {
+      if (e.needCaptcha) return json(res, 200, { needCaptcha: true, message: 'The destination address is not in the cache yet. Solve the registry captcha to run a live query.' });
+      if (e.status) return json(res, e.status, { error: e.message });
       console.error(e);
       return json(res, 500, { error: e.message });
     }
