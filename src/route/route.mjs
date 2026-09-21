@@ -73,14 +73,14 @@ const PLAIN = {
 export function summarizeRoute(graph, path, chair, label) {
   const chairWidthM = +(chair.width / 1000).toFixed(3);
   const segments = legsToSegments(graph, path.legs, chairWidthM);
-  let verdict = ROUTE_VERDICTS.OK, worst = null, narrowest = null;
-  for (const s of segments) {
+  let verdict = ROUTE_VERDICTS.OK, worst = null, narrowest = null, worstIdx = -1, narrowestIdx = -1;
+  segments.forEach((s, i) => {
     const v = ROUTE_VERDICTS[s.verdict];
     verdict = worseRoute(verdict, v);
-    if (!worst || v.rank > ROUTE_VERDICTS[worst.verdict].rank || (v.rank === ROUTE_VERDICTS[worst.verdict].rank && (s.clearM ?? 99) < (worst.clearM ?? 99))) worst = s;
-    if (s.clearM != null && (!narrowest || s.clearM < narrowest.clearM)) narrowest = s;
-  }
-  if (verdict.key === 'OK') worst = null;
+    if (!worst || v.rank > ROUTE_VERDICTS[worst.verdict].rank || (v.rank === ROUTE_VERDICTS[worst.verdict].rank && (s.clearM ?? 99) < (worst.clearM ?? 99))) { worst = s; worstIdx = i; }
+    if (s.clearM != null && (!narrowest || s.clearM < narrowest.clearM)) { narrowest = s; narrowestIdx = i; }
+  });
+  if (verdict.key === 'OK') { worst = null; worstIdx = -1; }
   const distM = +segments.reduce((a, s) => a + s.meters, 0).toFixed(0);
   const summaryParts = [PLAIN[verdict.key]()];
   if (worst && worst.clearM != null) summaryParts.push(`Worst: ${roadEn(worst.roadZh === '(unnamed path)' ? '' : worst.roadZh) || worst.roadZh} ${worst.from ?? ''}→${worst.to ?? ''} (${worst.side ?? ''}), ${worst.clearM} m clear — ${worst.reason}`);
@@ -88,7 +88,7 @@ export function summarizeRoute(graph, path, chair, label) {
   if (narrowest && narrowest !== worst) summaryParts.push(`Narrowest measured section: ${narrowest.road} ${narrowest.from ?? ''}→${narrowest.to ?? ''}, ${narrowest.clearM} m.`);
   return {
     kind: label, verdict: verdict.key, icon: verdict.icon, summary: summaryParts.join(' '),
-    distanceM: distM, worst, narrowest, segments,
+    distanceM: distM, worst, worstIdx, narrowest, narrowestIdx, segments,
   };
 }
 

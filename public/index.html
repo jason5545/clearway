@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Can My Wheelchair Fit?</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#5b6470; --line:#dfe3e8; --accent:#2457d6;
           --fits:#1f8a4c; --straight:#c98a00; --squeeze:#d9480f; --cant:#b3261e; --none:#5b6470; }
@@ -69,6 +71,30 @@
   .lg.FITS { border-top-color:var(--fits); } .lg.STRAIGHT_IN { border-top-color:var(--straight); } .lg.SQUEEZE { border-top-color:var(--squeeze); } .lg.CANT_ENTER { border-top-color:var(--cant); } .lg.NO_ELEVATOR { border-top-color:var(--none); }
   .status { font-size:13px; color:var(--muted); margin-top:10px; }
   @media (max-width:760px) { form { grid-template-columns:1fr 1fr; } form > .addr { grid-column:1 / -1; } }
+  /* Route mode */
+  .modes { display:flex; gap:8px; margin:0 0 14px; }
+  .modes button { background:#fff; color:var(--ink); border:1px solid var(--line); padding:9px 18px; font-weight:600; }
+  .modes button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .addr-from { display:none; }
+  form.route { grid-template-columns: 1fr 1fr 120px 200px auto; }
+  form.route .addr-from { display:block; }
+  @media (max-width:900px) { form.route { grid-template-columns:1fr 1fr; } form.route .addr, form.route .addr-from { grid-column:auto; } }
+  #route-card { display:none; margin-top:22px; background:var(--card); border:1px solid var(--line); border-left:10px solid var(--line); border-radius:14px; padding:22px 24px; }
+  #route-card.on { display:block; }
+  #route-card.OK { border-left-color:var(--fits); } #route-card.CAUTION { border-left-color:var(--straight); }
+  #route-card.NG { border-left-color:var(--cant); } #route-card.NO_DATA { border-left-color:var(--none); }
+  .OK #route-verdict { color:var(--fits); } .CAUTION #route-verdict { color:var(--straight); } .NG #route-verdict { color:var(--cant); } .NO_DATA #route-verdict { color:var(--none); }
+  #route-verdict { font-size:34px; font-weight:800; margin:0 0 6px; }
+  .final-line { font-size:17px; font-weight:700; margin:0 0 12px; padding:10px 12px; border-radius:9px; background:#f2f4f7; }
+  #route-map { width:100%; height:340px; border-radius:10px; border:1px solid var(--line); margin:10px 0 4px; background:#eef1f4; }
+  table.segs { width:100%; border-collapse:collapse; font-size:14px; margin-top:10px; }
+  table.segs th { text-align:left; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.4px; padding:6px 8px; border-bottom:2px solid var(--line); }
+  table.segs td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.seg-worst td { background:#fdeceb; }
+  tr.seg-narrowest td { background:#fff7e0; }
+  .badge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.4px; padding:1px 7px; border-radius:6px; color:#fff; margin-left:6px; }
+  .badge.worst { background:var(--cant); } .badge.narrowest { background:var(--straight); }
+  .alt { border:1px dashed var(--line); border-radius:10px; padding:10px 14px; margin-top:10px; font-size:14px; color:var(--ink); }
 </style>
 </head>
 <body>
@@ -76,9 +102,18 @@
   <h1>Can My Wheelchair Fit?</h1>
   <p class="sub">Can my wheelchair get into the elevator at this address? — Taiwan national elevator registry + JIS cabin dimensions.</p>
 
+  <div class="modes">
+    <button type="button" id="mode-elevator" class="on">Elevator</button>
+    <button type="button" id="mode-route">Route (A → B)</button>
+  </div>
+
   <form id="form" autocomplete="off">
+    <div class="addr-from">
+      <label for="from-input">From (A) — address or lat,lng</label>
+      <input id="from-input" data-testid="from-input" type="text" placeholder="25.10984,121.51878 (MRT Mingde)">
+    </div>
     <div class="addr">
-      <label for="address-input">Address (Taipei)</label>
+      <label for="address-input" id="address-label">Address (Taipei)</label>
       <input id="address-input" data-testid="address-input" type="text" placeholder="No. 123, Songren Rd., Xinyi Dist., Taipei City" required>
     </div>
     <div>
@@ -120,6 +155,11 @@
     <span id="captcha-msg"></span>
   </div>
 
+  <section id="route-card" data-testid="route-card">
+    <p id="route-verdict" data-testid="route-verdict"></p>
+    <div id="route-body"></div>
+  </section>
+
   <section id="result-card" data-testid="result-card">
     <p id="result-verdict" data-testid="result-verdict"></p>
     <div id="result-body">
@@ -158,8 +198,8 @@ function showChairDims() {
   $('custom').classList.toggle('on', sel.value === 'Custom');
   $('chair-dims').textContent = `${c.name}: ${c.length} × ${c.width} mm, turning radius ${c.turnRadius} mm`;
 }
-sel.addEventListener('change', () => { showChairDims(); recompute(); });
-for (const id of ['c-len', 'c-wid', 'c-rad']) $(id).addEventListener('input', () => { showChairDims(); recompute(); });
+sel.addEventListener('change', () => { showChairDims(); if (mode === 'route' && lastRouteInputs) runRoute(); else recompute(); });
+for (const id of ['c-len', 'c-wid', 'c-rad']) $(id).addEventListener('input', () => { showChairDims(); if (mode === 'route' && lastRouteInputs) runRoute(); else recompute(); });
 showChairDims();
 
 function setCard(key, verdictText, html) {
@@ -248,14 +288,116 @@ async function run() {
   } catch (e) { status.textContent = 'Error: ' + e.message; }
   finally { btn.disabled = false; }
 }
-$('form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+$('form').addEventListener('submit', (e) => { e.preventDefault(); mode === 'route' ? runRoute() : run(); });
+
+// ---------- Route mode (A → B) ----------
+let mode = 'elevator';
+let lastRouteInputs = null;
+const routeCard = $('route-card'), routeVerdictEl = $('route-verdict'), routeBody = $('route-body');
+function setMode(m) {
+  mode = m;
+  $('mode-elevator').classList.toggle('on', m === 'elevator');
+  $('mode-route').classList.toggle('on', m === 'route');
+  $('form').classList.toggle('route', m === 'route');
+  $('address-label').textContent = m === 'route' ? 'To (B) — address or lat,lng' : 'Address (Taipei)';
+  if (m === 'elevator') routeCard.classList.remove('on');
+}
+$('mode-elevator').addEventListener('click', () => setMode('elevator'));
+$('mode-route').addEventListener('click', () => setMode('route'));
+
+const ROUTE_COLORS = { OK: '#1f8a4c', CAUTION: '#c98a00', NG: '#b3261e', NO_DATA: '#8a919c' };
+let map = null, mapLayers = [];
+function drawRouteMap(r) {
+  const el = $('route-map');
+  if (!window.L) { el.innerHTML = '<p class="note" style="padding:14px">Map tiles need a network connection — the segment list below is the complete result.</p>'; return; }
+  if (!map) {
+    map = L.map(el).setView([r.from.lat, r.from.lng], 16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors (ODbL)' }).addTo(map);
+  }
+  for (const l of mapLayers) l.remove();
+  mapLayers = [];
+  const pts = [];
+  for (const alt of r.alternatives ?? []) {
+    for (const s of alt.segments) {
+      const line = L.polyline(s.path, { color: '#2457d6', weight: 3, opacity: 0.45, dashArray: '5 7' }).addTo(map);
+      mapLayers.push(line);
+    }
+  }
+  for (const s of r.segments) {
+    const line = L.polyline(s.path, { color: ROUTE_COLORS[s.verdict] ?? '#8a919c', weight: 7, opacity: 0.85 }).addTo(map)
+      .bindPopup(`${esc(s.road)} ${esc(s.from ?? '')}→${esc(s.to ?? '')} — ${s.clearM != null ? s.clearM + ' m clear' : 'no data'} — ${s.verdict}`);
+    mapLayers.push(line);
+    pts.push(...s.path);
+  }
+  for (const [label, p, color] of [['A', r.from, '#2457d6'], ['B', r.to, '#b3261e']]) {
+    const mk = L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(map).bindTooltip(label);
+    mapLayers.push(mk);
+    pts.push([p.lat, p.lng]);
+  }
+  if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15));
+}
+
+function segRow(s, badges) {
+  const obs = s.obstacles ? s.obstacles.pole + s.obstacles.lamp + s.obstacles.hydrant + s.obstacles.busStop : null;
+  return `<tr class="${badges.includes('worst') ? 'seg-worst' : badges.includes('narrowest') ? 'seg-narrowest' : ''}">
+    <td>${s.icon} ${s.verdict}</td>
+    <td>${esc(s.road)}${s.road !== s.roadZh ? ` <span style="color:var(--muted)">${esc(s.roadZh)}</span>` : ''}${badges.map((b) => `<span class="badge ${b}">${b === 'worst' ? 'WORST' : 'NARROWEST'}</span>`).join('')}</td>
+    <td>${s.from != null ? `${esc(s.from)} → ${esc(s.to)}` : '—'}</td>
+    <td>${esc(s.side ?? '—')}</td>
+    <td>${s.clearM != null ? s.clearM.toFixed(2) + ' m' : 'no data'}</td>
+    <td>${obs ? obs : ''}</td>
+    <td>${Math.round(s.meters)} m</td>
+  </tr>`;
+}
+
+function renderRoute(r) {
+  const rt = r.route;
+  routeCard.className = 'on ' + rt.verdict;
+  routeVerdictEl.textContent = `${rt.icon} ${rt.verdict}`;
+  const elev = r.elevator;
+  const fin = r.final;
+  const finLine = `<div class="final-line">Last 100 m: ${esc(fin.verdict)} — route ${esc(rt.verdict)}, elevator ${esc(elev?.verdict ?? 'n/a (B is a coordinate)')}. The worse one decides.</div>`;
+  const summary = `<p class="tagline">${esc(rt.summary)}</p>`;
+  const where = `<p class="where">A: ${esc(rt.from.input)} → (${rt.from.lat}, ${rt.from.lng})${rt.from.snapM ? `, snapped ${rt.from.snapM} m` : ''}<br>
+    B: ${esc(rt.to.input)} → (${rt.to.lat}, ${rt.to.lng})${rt.to.snapM ? `, snapped ${rt.to.snapM} m` : ''}${rt.to.level === 'road' ? ' — street-level geocode (Nominatim has no housenumber for it)' : ''}<br>
+    Chair: ${esc(rt.chair.name)} (${rt.chair.width} mm) · ${rt.distanceM} m</p>`;
+  const mapHtml = '<div id="route-map"></div>';
+  const rows = rt.segments.map((s, i) => {
+    const badges = [];
+    if (i === rt.worstIdx) badges.push('worst');
+    else if (i === rt.narrowestIdx) badges.push('narrowest');
+    return segRow(s, badges);
+  }).join('');
+  const table = `<table class="segs"><thead><tr><th>Verdict</th><th>Road</th><th>Section</th><th>Side</th><th>Clear</th><th>Obstacles</th><th>Dist</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const alts = (rt.alternatives ?? []).map((a) => `<div class="alt"><b>Fewest-blocked route:</b> ${a.icon} ${a.verdict}, ${a.distanceM} m (shortest shown above: ${rt.icon} ${rt.verdict}, ${rt.distanceM} m). ${esc(a.summary)}</div>`).join('');
+  routeBody.innerHTML = finLine + summary + where + mapHtml + table + alts;
+  drawRouteMap(rt);
+}
+
+async function runRoute() {
+  const c = chair();
+  const p = new URLSearchParams({ from: $('from-input').value.trim(), to: addr.value.trim(), floor: floor.value || '1', chair: c.name });
+  if (c.name === 'Custom') { p.set('length', c.length); p.set('width', c.width); p.set('radius', c.turnRadius); }
+  btn.disabled = true; status.textContent = 'Routing…';
+  try {
+    const r = await (await fetch('/api/route?' + p)).json();
+    if (r.needCaptcha) { status.textContent = r.message; openCaptcha(); return; }
+    if (r.error) { routeCard.className = 'on'; routeVerdictEl.textContent = ''; routeBody.innerHTML = `<p class="placeholder">${esc(r.error)}</p>`; status.textContent = ''; return; }
+    lastRouteInputs = { from: p.get('from'), to: p.get('to') };
+    renderRoute(r);
+    if (r.elevator && !r.elevator.error) { last = r.elevator; renderVerdict(r.elevator); }
+    status.textContent = '';
+    loadChips();
+  } catch (e) { status.textContent = 'Error: ' + e.message; }
+  finally { btn.disabled = false; }
+}
 
 // Captcha (human-in-the-loop): only on a cache miss with the live session not yet passed.
 function openCaptcha() { $('captcha').classList.add('on'); $('captcha-img').src = '/api/captcha?t=' + Date.now(); $('captcha-code').value = ''; $('captcha-code').focus(); $('captcha-msg').textContent = ''; }
 $('captcha-refresh').addEventListener('click', () => { $('captcha-img').src = '/api/captcha?t=' + Date.now(); });
 $('captcha-submit').addEventListener('click', async () => {
   const r = await (await fetch('/api/captcha/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: $('captcha-code').value }) })).json();
-  if (r.ok) { $('captcha-msg').textContent = 'Session open — querying…'; run(); }
+  if (r.ok) { $('captcha-msg').textContent = 'Session open — querying…'; mode === 'route' ? runRoute() : run(); }
   else { $('captcha-msg').textContent = r.error ? 'Error: ' + r.error : 'Wrong code, try the new image.'; $('captcha-img').src = '/api/captcha?t=' + Date.now(); }
 });
 
