@@ -86,7 +86,90 @@ the page shows the registry captcha, you type it, and the app runs the live sequ
 5-minute keep-alive). "Live query" bypasses the cache.
 
 API: `GET /api/check?address=&floor=&chair=Leon|KP-40|KP-80|eFlexx|EVO[&length=&width=&radius=][&live=1]`,
+`GET /api/route?from=&to=&floor=&chair=…` (A → B route judgment, see below),
 `GET /api/session` → `{alive, passedAt}`, `GET /api/captcha`, `POST /api/captcha/check {code}`, `GET /api/recent`.
+
+## Route: A → B plus the last 100 m (Taipei)
+
+The elevator layer answers "can I get in at B". The route layer answers "can I roll from A to B at
+all". Both accept a Taipei address or a `lat,lng`; the route card lists every section with its
+evidence, and the **last-100-m verdict** is the worse of the route verdict and the elevator verdict
+at B (both are shown).
+
+Section rule (chair width W, sidewalk net clear width C in metres, fixed obstacles counted per
+section — Taipower poles, street lights, fire hydrants, bus-stop signs within 1 m of the polygon):
+
+| Verdict | Rule |
+|---|---|
+| ✅ **OK** | C ≥ W + 0.30 |
+| ⚠️ **CAUTION** | W + 0.20 ≤ C < W + 0.30 — edge-to-edge, zero margin, full attention; **any fixed obstacle in the section flips it to NG** |
+| ❌ **NG** | C < W + 0.20, or a CAUTION-width section with a fixed obstacle |
+| ❓ **NO DATA** | no sidewalk survey polygon matched — unknown is not OK |
+
+Route verdict = the worst section on the route. Two routes are computed: **shortest** (pure
+distance) and **fewest-blocked** (distance × weight: OK 1.0, NO DATA 1.5, CAUTION 2.0, NG 5.0,
+stairs unroutable) — the card shows both when they differ, so you can see how much a detour buys.
+Endpoints snap to the nearest OSM way within 100 m (else 422). Geocoding is Nominatim with a
+housenumber → road degradation chain (OSM has almost no Taiwan housenumbers), 1 req/s, cached in
+`cache/geocode.json`.
+
+### Route data pipeline
+
+```bash
+npm run fetch-route-data    # downloads the 7 raw datasets into data/raw/ (gitignored), prints counts + sha256
+npm run build-route-graph   # builds data/taipei-route.json (committed, ~14.5 MB)
+```
+
+The build works in EPSG:3826 metres (TWD97 TM2, `proj4`) and emits WGS84 nodes. Each OSM way becomes
+edges between consecutive nodes; each edge's midpoint probes 1–6 m left/right for sidewalk polygons
+(min clear width wins per side; unmatched → NO DATA); at routing time each edge uses its better
+side, which the card shows. Junction nodes (degree ≥ 3) get a RAMP flag when a curb ramp is within
+8 m, else UNKNOWN — there is no licensed "missing ramp" dataset, so absence is never an NG.
+
+### Route data sources
+
+* **臺北市人行道固定設施物_人行道範圍圖** — sidewalk extent polygons with net clear width
+  (`SWW_WTH`), 15,053 MultiPolygons, EPSG:3826.
+  [data.taipei](https://data.taipei/dataset/detail?id=715d3a83-8445-4496-b6bf-b0900538b7e7),
+  政府資料開放授權條款第 1 版.
+* **臺北市人行道固定設施物_無障礙斜坡道** — 34,684 curb ramp points.
+  [data.taipei](https://data.taipei/dataset/detail?id=8ab0c662-b560-4310-a825-001ae7fdc524),
+  政府資料開放授權條款第 1 版.
+* **台灣電力公司電桿坐標及桿號** — nationwide CSV (316 MB), filtered to 28,745 Taipei poles.
+  [data.gov.tw/dataset/33305](https://data.gov.tw/dataset/33305), 政府資料開放授權條款第 1 版.
+* **臺北市路燈位置分布圖** — 146,372 street lights.
+  [data.gov.tw/dataset/128270](https://data.gov.tw/dataset/128270), 政府資料開放授權條款第 1 版.
+* **大臺北地區消防栓分布點位圖** — 21,940 Taipei hydrants.
+  [data.taipei](https://data.taipei/dataset/detail?id=c106a00b-5a21-4393-b213-475a0ece9f2b),
+  政府資料開放授權條款第 1 版.
+* **臺北市公車站牌位置圖** — 3,401 bus-stop signs; the SHP is parsed with a minimal built-in
+  reader (no dependency). [data.gov.tw/dataset/121156](https://data.gov.tw/dataset/121156),
+  政府資料開放授權條款第 1 版.
+* **OpenStreetMap** walkable ways (`footway|path|pedestrian|residential|living_street|
+  unclassified|tertiary|secondary|primary` + `_link`, plus `steps` flagged unroutable;
+  motorway/trunk excluded), 48,439 ways → 261,192 edges. © OpenStreetMap contributors, **ODbL**.
+  The map in Route mode renders OSM tiles (tile.openstreetmap.org) via Leaflet.
+
+Deliberately **not** used: 新工處's tppano.gov.taipei route network — it has no open license, and
+verification on 明德路 found it marks sections as narrow as 0.45 m clear as passable, so its
+"90 cm passable" line cannot be trusted as a judgment source. Project Sidewalk Taipei — zero labels
+on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base layer.
+
+### Route known limitations
+
+* Net clear width is one value per surveyed section — the narrowest point inside a section is
+  averaged into it.
+* No arcade (騎樓) data anywhere; no transformer-box (變電箱) point data exists in open data; no
+  curb heights or slopes — ramps are yes/no points only.
+* Edge ↔ polygon matching uses edge midpoints with 1–6 m probes: on wide roads a side can be
+  missed (one-sided match or NO DATA), and a long edge inherits its midpoint's section.
+* The survey's PSTART/PEND text is not an ordered milepost — route distances come from OSM edge
+  lengths, never from those fields.
+* Nominatim geocoding for Taiwan is road-level at best for most addresses; enter `lat,lng` when the
+  exact doorway matters.
+* Taipei City only. The route UI is English-first like the rest of the Build Day demo; a zh-TW
+  production UI is the intended next step.
+
 
 ## Demo-driver contract
 
