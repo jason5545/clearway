@@ -5,6 +5,7 @@
 //   (TWD97 TM2); WGS84 is only the output encoding. Run: npm run build-route-graph
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import proj4 from 'proj4';
 
 const RAW = new URL('../data/raw/', import.meta.url).pathname;
@@ -263,9 +264,10 @@ const matched = edges.filter((e) => e.L >= 0 || e.R >= 0).length;
 const both = edges.filter((e) => e.L >= 0 && e.R >= 0).length;
 const out = {
   meta: {
-    built: new Date().toISOString(),
     crs: 'WGS84 (nodes); matching done in EPSG:3826',
     counts: { sidewalks: sw.length, nodes: nodesT.length, edges: edges.length },
+    sources: Object.fromEntries(['tpe_sidewalk_range.json', 'tpe_ramp.json', 'taipower_poles_all.csv', 'taipei_lights.json', 'tpe_fire_hydrants.csv', 'busstop.zip', 'osm_taipei_walk.json']
+      .map((f) => [f, createHash('sha256').update(readFileSync(RAW + f)).digest('hex')])),
   },
   names,
   sw: swOut,
