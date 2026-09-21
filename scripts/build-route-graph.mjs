@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import proj4 from 'proj4';
-import { downToRoadVerdict, densityPercentiles, HIGH_DENSITY, ACCIDENT_RADIUS_M, ACCIDENT_YEARS } from '../src/route/road-risk.mjs';
+import { downToRoadVerdict, densityPercentiles, densityP90, ACCIDENT_RADIUS_M, ACCIDENT_YEARS, EDGE_CLASS, highwayClass, nearestLaneEdge } from '../src/route/road-risk.mjs';
 import { judgeSegment } from '../src/route/judge.mjs';
 import { packRisk, densityOf } from '../src/route/graph.mjs';
 
@@ -175,7 +175,7 @@ const ways = [];
 const STAIRS = new Set(['steps']);
 for (const e of osm.elements) {
   if (e.type === 'node') osmNodes.set(e.id, toTWD97(e.lon, e.lat));
-  else if (e.type === 'way' && e.tags?.highway) ways.push({ nodes: e.nodes, name: htmlDecode(e.tags.name), hw: e.tags.highway, maxspeed: e.tags.maxspeed ?? '' });
+  else if (e.type === 'way' && e.tags?.highway) ways.push({ nodes: e.nodes, name: htmlDecode(e.tags.name), hw: e.tags.highway, cls: highwayClass(e.tags.highway), maxspeed: e.tags.maxspeed ?? '' });
 }
 console.log(`  ${osmNodes.size} nodes, ${ways.length} ways`);
 
@@ -201,26 +201,37 @@ for (const w of ways) {
     const [ax, ay] = nodesT[a], [bx, by] = nodesT[b];
     const len = Math.hypot(bx - ax, by - ay);
     if (len < 0.01) continue;
-    edges.push({ a, b, name: w.name, len, stairs, hw: w.hw, maxspeed: w.maxspeed });
+    edges.push({ a, b, name: w.name, len, stairs, hw: w.hw, cls: w.cls, maxspeed: w.maxspeed });
     degree[a]++; degree[b]++;
   }
 }
 console.log(`  ${nodesT.length} graph nodes, ${edges.length} edges (${edges.filter((e) => e.stairs).length} stairs)`);
+{
+  const byClass = { [EDGE_CLASS.WALK]: 0, [EDGE_CLASS.LANE]: 0, [EDGE_CLASS.ARTERIAL]: 0 };
+  for (const e of edges) byClass[e.cls]++;
+  console.log(`  road class: walk ${byClass[EDGE_CLASS.WALK].toLocaleString('en-US')} (footway/path/pedestrian/steps), lane ${byClass[EDGE_CLASS.LANE].toLocaleString('en-US')} (residential/living_street/unclassified), arterial ${byClass[EDGE_CLASS.ARTERIAL].toLocaleString('en-US')} (tertiary/secondary/primary + _link)`);
+}
 
-// ---------- 5. edge ↔ sidewalk (midpoint probes 1–6 m each side, min clear width wins) ----------
+// ---------- 5. edge ↔ sidewalk (midpoint probes 1–12 m each side, min clear width wins) ----------
+// 第 4 個改動（probe 6 → 12 m）：兩側人行道常常不在路緣 6 m 內（明德路的西側人行道在 7.0–7.5 m），
+// 6 m 會只對到一側、把「只有一側不合格」誤判成「兩側都不合格 → 要下車道」。放寬到 12 m 後，
+// 這裡同時把 6 m 與 12 m 各印一組核對數字：對到多邊形的邊數，以及「對到的多邊形道路名（sw.road）
+// 與邊的 OSM name 都非空、而且不同」的邊數。12 m 的不一致比例比 6 m 高超過 2 個百分點就停手。
 console.log('matching edges to sidewalk polygons …');
+const PROBE_6_M = 6, PROBE_M = 12;
 {
   const grid = new Grid(100);
   sw.forEach((s, i) => grid.insertBBox(s.bbox, i));
-  for (const e of edges) {
+  /** 對一條邊的左右兩側各探測 1…maxOff m，回傳 { L, R }（多邊形索引，找不到 = -1）。淨寬最小者勝。 */
+  function matchSides(e, maxOff) {
     const [ax, ay] = nodesT[e.a], [bx, by] = nodesT[e.b];
     const mx = (ax + bx) / 2, my = (ay + by) / 2;
     const ux = (bx - ax) / e.len, uy = (by - ay) / e.len;
     const nx = -uy, ny = ux; // left normal (CCW)
-    e.L = -1; e.R = -1;
+    const out = { L: -1, R: -1 };
     for (const side of [1, -1]) {
       let best = -1;
-      for (let off = 1; off <= 6; off++) {
+      for (let off = 1; off <= maxOff; off++) {
         const px = mx + nx * side * off, py = my + ny * side * off;
         for (const i of grid.at(px, py)) {
           const s = sw[i];
@@ -230,8 +241,42 @@ console.log('matching edges to sidewalk polygons …');
           if (best < 0 || s.w < sw[best].w) best = i;
         }
       }
-      if (side === 1) e.L = best; else e.R = best;
+      if (side === 1) out.L = best; else out.R = best;
     }
+    return out;
+  }
+  // 實際存進圖檔的是 12 m 的結果（第 4 個改動）。
+  for (const e of edges) {
+    const m = matchSides(e, PROBE_M);
+    e.L = m.L; e.R = m.R;
+  }
+  // 同一個探測器各跑 6 m 與 12 m 一次，核對放寬有沒有把邊對到隔壁道路的多邊形。
+  // 「不一致」只算「邊有名字、多邊形也有名字、而且兩個名字不同」；任一邊沒名字的不列入分母。
+  function probeStats(maxOff) {
+    let matched = 0, named = 0, mismatch = 0;
+    for (const e of edges) {
+      const m = matchSides(e, maxOff);
+      const idx = [m.L, m.R].filter((i) => i >= 0);
+      if (idx.length) matched++;
+      if (!e.name) continue; // 邊沒有 OSM name → 不算
+      for (const i of idx) {
+        const roadName = sw[i].road;
+        if (!roadName) continue; // 多邊形沒有道路名 → 不算
+        named++;
+        if (roadName !== e.name) mismatch++;
+      }
+    }
+    return { matched, named, mismatch };
+  }
+  const s6 = probeStats(PROBE_6_M), s12 = probeStats(PROBE_M);
+  const rate = (s) => (s.named ? (s.mismatch / s.named) * 100 : 0);
+  const pct = (x) => `${x.toFixed(2)}%`;
+  console.log(`  probe 6 m : matched ${s6.matched.toLocaleString('en-US')} edges (${((s6.matched / edges.length) * 100).toFixed(1)}%), named pairs ${s6.named.toLocaleString('en-US')}, name mismatch ${s6.mismatch.toLocaleString('en-US')} (${pct(rate(s6))})`);
+  console.log(`  probe 12 m: matched ${s12.matched.toLocaleString('en-US')} edges (${((s12.matched / edges.length) * 100).toFixed(1)}%), named pairs ${s12.named.toLocaleString('en-US')}, name mismatch ${s12.mismatch.toLocaleString('en-US')} (${pct(rate(s12))})`);
+  console.log(`  mismatch delta (12 m − 6 m): ${pct(rate(s12) - rate(s6))} pp (guard: more than +2.00 pp → stop, do not commit)`);
+  if (rate(s12) - rate(s6) > 2) {
+    console.error('  !! 12 m probe name mismatch exceeds 6 m by more than 2 pp — the wider probe is picking up neighbouring roads. Stopping; not committing.');
+    process.exit(2);
   }
 }
 
@@ -259,9 +304,11 @@ const nodeRamp = new Array(nodesT.length).fill(0); // 0 not a junction, 1 RAMP, 
 // 也就是預設輪椅）。真正的路線判定在執行期用實際椅寬重算，這裡只為了建檔統計與可重現的報表。
 const REF_CHAIR_W = 0.62;
 const NG_OR_NODATA = new Set(['NG', 'NO_DATA']);
-/** 這條邊兩側的人行道是不是都不能走（都 NG 或都 NO_DATA，或根本沒匹配到側面）。 */
+/** 這條邊兩側的人行道是不是都走不了（都 NG 或都 NO_DATA，或根本沒匹配到側面）。
+ *  只對有車道的邊成立：步行路（footway／path／pedestrian）沒有車道可下，兩側沒多邊形是 NO_DATA。 */
 function sidesAllBad(e) {
   if (e.stairs) return false;
+  if (e.cls === EDGE_CLASS.WALK) return false;
   const idx = [e.L, e.R].filter((i) => i >= 0);
   if (!idx.length) return true; // 兩側都沒有普查資料 → 只能下車道
   return idx.every((i) => {
@@ -305,26 +352,46 @@ for (const a of accidents) { const [x, y] = toTWD97(a.wgs[0], a.wgs[1]); a.t = [
 console.log(`  事故列 ${accRows.toLocaleString('en-US')} 筆（去重前），可用座標 ${accRowsUsable.toLocaleString('en-US')} 筆`);
 console.log(`  去重後事故 ${accidents.length.toLocaleString('en-US')} 件，其中含行人 ${accidents.filter((a) => a.ped).length.toLocaleString('en-US')} 件`);
 
-const accGrid = new Grid(ACCIDENT_RADIUS_M);
-accidents.forEach((a, i) => accGrid.insertBBox([a.t[0], a.t[1], a.t[0], a.t[1]], i));
-
-/** 邊 30 m 內的事故（事故點到線段距離 ≤ 30 m）。 */
-function accidentsNear(e) {
+// 事故只指派給「30 m 內距離最近的一條車道邊」（等級 1／2）。步行路與樓梯不收事故。
+// 舊版用「30 m 內所有邊」，路口一件事故會被每一條接到路口的邊重複算一次，密度因此虛高。
+const laneEdges = edges.map((e, gi) => ({ e, gi })).filter(({ e }) => e.cls !== EDGE_CLASS.WALK && !e.stairs); // 事故只可能落在這些邊上
+const laneGeom = laneEdges.map(({ e }) => ({ a: nodesT[e.a], b: nodesT[e.b], cls: e.cls }));
+// 車道邊格網：每條車道邊的 bbox 外擴 30 m 塞進 30 m 格網；事故查自己那格與鄰格，就能拿到所有
+// 「可能」在 30 m 內的車道邊。真正的距離比較與「同距取小索引」由 nearestLaneEdge 決定。
+const laneGrid = new Grid(ACCIDENT_RADIUS_M);
+laneEdges.forEach(({ e }, i) => {
   const [ax, ay] = nodesT[e.a], [bx, by] = nodesT[e.b];
-  const x0 = Math.min(ax, bx) - ACCIDENT_RADIUS_M, x1 = Math.max(ax, bx) + ACCIDENT_RADIUS_M;
-  const y0 = Math.min(ay, by) - ACCIDENT_RADIUS_M, y1 = Math.max(ay, by) + ACCIDENT_RADIUS_M;
-  const out = []; const seen = new Set();
-  for (let cx = Math.floor(x0 / ACCIDENT_RADIUS_M); cx <= Math.floor(x1 / ACCIDENT_RADIUS_M); cx++) {
-    for (let cy = Math.floor(y0 / ACCIDENT_RADIUS_M); cy <= Math.floor(y1 / ACCIDENT_RADIUS_M); cy++) {
-      for (const i of accGrid.atCell(cx, cy)) {
-        if (seen.has(i)) continue; seen.add(i);
-        const a = accidents[i];
-        if (a.t[0] < x0 || a.t[0] > x1 || a.t[1] < y0 || a.t[1] > y1) continue;
-        if (distSeg(a.t[0], a.t[1], ax, ay, bx, by) <= ACCIDENT_RADIUS_M) out.push(a);
-      }
+  laneGrid.insertBBox([Math.min(ax, bx) - ACCIDENT_RADIUS_M, Math.min(ay, by) - ACCIDENT_RADIUS_M,
+    Math.max(ax, bx) + ACCIDENT_RADIUS_M, Math.max(ay, by) + ACCIDENT_RADIUS_M], i);
+});
+
+const accidentEdge = new Int32Array(accidents.length).fill(-1); // 事故索引 → 邊索引（-1 = 丟掉）
+let assignedCount = 0, droppedCount = 0;
+{
+  const t0 = Date.now();
+  for (let i = 0; i < accidents.length; i++) {
+    const [px, py] = accidents[i].t;
+    const cx = Math.floor(px / ACCIDENT_RADIUS_M), cy = Math.floor(py / ACCIDENT_RADIUS_M);
+    const cand = new Set();
+    for (let u = cx - 1; u <= cx + 1; u++) for (let v = cy - 1; v <= cy + 1; v++) {
+      for (const li of laneGrid.atCell(u, v)) cand.add(li);
     }
+    // 依車道邊索引遞增排序：nearestLaneEdge 同距取較小索引，這個順序讓它等於「較小的全域邊索引」。
+    const candIdx = [...cand].sort((x, y) => x - y);
+    const pick = nearestLaneEdge(px, py, candIdx.map((li) => laneGeom[li]));
+    if (pick < 0) { droppedCount++; continue; } // 30 m 內沒有車道邊
+    accidentEdge[i] = laneEdges[candIdx[pick]].gi;
+    assignedCount++;
   }
-  return out;
+  console.log(`  指派用時 ${Date.now() - t0} ms`);
+}
+
+for (const e of edges) { e.accidentCount = 0; e.pedAccidents = 0; }
+for (let i = 0; i < accidents.length; i++) {
+  const gi = accidentEdge[i];
+  if (gi < 0) continue;
+  edges[gi].accidentCount++;
+  if (accidents[i].ped) edges[gi].pedAccidents++;
 }
 
 const parseSpeed = (v) => { const m = String(v ?? '').match(/(\d{2,3})/); return m ? +m[1] : 0; };
@@ -336,43 +403,64 @@ function modalSpeed(vals) {
   return best;
 }
 
+// 每條邊的密度（每 100 m、近三年；分母下限 30 m，理由見 densityOf）。步行路與樓梯不收事故 → 密度 0。
+for (const { e } of laneEdges) e.accidentDensity = densityOf(e.accidentCount, e.len);
+for (const e of edges) if (e.cls === EDGE_CLASS.WALK || e.stairs) e.accidentDensity = 0;
+
+// 指派到每條邊的事故速限（這條邊速限眾數的來源）。
+const speedOfAssigned = new Map();
+for (let i = 0; i < accidents.length; i++) {
+  const gi = accidentEdge[i];
+  if (gi < 0) continue;
+  if (!speedOfAssigned.has(gi)) speedOfAssigned.set(gi, []);
+  speedOfAssigned.get(gi).push(accidents[i].sp);
+}
+
 const speedSources = { accident: 0, osm: 0, default: 0 };
-const densities = [];
-let edgesWithAccident = 0, edgesPedAccident = 0, matchedEdges = 0;
-{
-  const t0 = Date.now();
-  for (const e of edges) {
-    const near = accidentsNear(e);
-    e.accidentCount = near.length;
-    e.pedAccidents = near.filter((a) => a.ped).length;
-    e.accidentDensity = densityOf(near.length, e.len); // 每 100 m、近三年（分母下限 30 m，理由見 densityOf）
-    if (e.accidentCount) edgesWithAccident++;
-    if (e.pedAccidents) edgesPedAccident++;
-    const sp = modalSpeed(near.map((a) => a.sp).filter((v) => v));
-    if (sp) { e.speedLimit = sp; e.speedSource = 'accident'; }
-    else {
-      const osmSpeed = parseSpeed(e.maxspeed);
-      if (osmSpeed) { e.speedLimit = osmSpeed; e.speedSource = 'osm'; }
-      else { e.speedLimit = DEFAULT_SPEED(e.hw); e.speedSource = 'default'; }
-    }
-    speedSources[e.speedSource]++;
-    densities.push(e.accidentDensity);
-    // 兩側人行道都不合格或沒資料 → 真的要下車道，這時才有車道風險判定
-    const bad = sidesAllBad(e);
-    e.downToRoad = bad;
-    e.roadVerdict = bad ? downToRoadVerdict(e).key : null;
-    if (bad) matchedEdges++;
+let edgesWithAccident = 0, edgesPedAccident = 0;
+const densities = []; // 全部車道邊（等級 1／2）的密度
+const densitiesWithAccident = []; // 等級 1／2 且至少 1 件事故的邊（用來定高密度門檻）
+for (let gi = 0; gi < edges.length; gi++) {
+  const e = edges[gi];
+  if (e.accidentCount) edgesWithAccident++;
+  if (e.pedAccidents) edgesPedAccident++;
+  // 速限：指派到這條邊的事故速限眾數 → OSM maxspeed → 等級預設。
+  const sp = modalSpeed((speedOfAssigned.get(gi) ?? []).filter((v) => v));
+  if (sp) { e.speedLimit = sp; e.speedSource = 'accident'; }
+  else {
+    const osmSpeed = parseSpeed(e.maxspeed);
+    if (osmSpeed) { e.speedLimit = osmSpeed; e.speedSource = 'osm'; }
+    else { e.speedLimit = DEFAULT_SPEED(e.hw); e.speedSource = 'default'; }
   }
-  console.log(`  對到邊（兩側都要下車道） ${matchedEdges.toLocaleString('en-US')} / ${edges.length.toLocaleString('en-US')} 條`);
-  console.log(`  連結用時 ${Date.now() - t0} ms`);
+  speedSources[e.speedSource]++;
+}
+for (const { e } of laneEdges) {
+  densities.push(e.accidentDensity);
+  if (e.accidentCount > 0) densitiesWithAccident.push(e.accidentDensity);
+}
+
+// 高密度門檻：從實際分布算，不寫死（等級 1／2 且至少有 1 件事故的邊的密度 p90，取到小數 1 位）。
+const highDensity = densityP90(densitiesWithAccident);
+
+// 下車道判定：只有「有車道（等級 1／2）」且兩側人行道都不合格或沒資料的邊才算。
+let downToRoadCount = 0, roadCautionCount = 0, lastResortCount = 0;
+for (const e of edges) {
+  const bad = sidesAllBad(e);
+  e.downToRoad = bad;
+  e.roadVerdict = bad ? downToRoadVerdict(e, highDensity).key : null;
+  if (bad) {
+    downToRoadCount++;
+    if (e.roadVerdict === 'LAST_RESORT') lastResortCount++; else roadCautionCount++;
+  }
 }
 
 const pct = densityPercentiles(densities);
-console.log(`  密度（每 100 m、近三年事故）p50 ${pct.p50}／p90 ${pct.p90}／p99 ${pct.p99}`);
+console.log(`  事故：去重後 ${accidents.length.toLocaleString('en-US')} 件，指派到車道邊 ${assignedCount.toLocaleString('en-US')} 件，30 m 內沒有車道邊而丟掉 ${droppedCount.toLocaleString('en-US')} 件`);
+console.log(`  密度（每 100 m、近三年事故，全部車道邊）p50 ${pct.p50}／p90 ${pct.p90}／p99 ${pct.p99}`);
+console.log(`  高密度門檻（等級 1／2 且有事故的邊的密度 p90，小數 1 位）meta.highDensity = ${highDensity}`);
 console.log(`  有事故的邊 ${edgesWithAccident.toLocaleString('en-US')}（${((edgesWithAccident / edges.length) * 100).toFixed(1)}%），有行人事故的邊 ${edgesPedAccident.toLocaleString('en-US')}`);
 console.log(`  速限來源：事故 ${speedSources.accident}（${((speedSources.accident / edges.length) * 100).toFixed(1)}%）／OSM ${speedSources.osm}／預設 ${speedSources.default}`);
-console.log(`  高密度門檻 HIGH_DENSITY ${HIGH_DENSITY}／100 m：全市邊達標 ${densities.filter((d) => d >= HIGH_DENSITY).length.toLocaleString('en-US')} 條`);
-
+console.log(`  下車道邊數 ${downToRoadCount.toLocaleString('en-US')}（${((downToRoadCount / edges.length) * 100).toFixed(1)}%）：ROAD_CAUTION ${roadCautionCount.toLocaleString('en-US')}（${((roadCautionCount / edges.length) * 100).toFixed(1)}%）、LAST_RESORT ${lastResortCount.toLocaleString('en-US')}（${((lastResortCount / edges.length) * 100).toFixed(1)}%）`);
 // ---------- 7. emit ----------
 const names = []; const nameIdx = new Map();
 const ni = (s) => {
@@ -394,7 +482,8 @@ const nodesOut = (() => {
   });
   return parts.join(',');
 })();
-const edgesOut = edges.map((e) => [e.a, e.b, ni(e.name), +e.len.toFixed(1), e.stairs ? 1 : 0, e.L, e.R,
+// 第 5 欄 flags：bit0 = 樓梯，bit1–2 = 道路等級碼（0 步行路／1 巷道／2 幹道），見 road-risk.mjs EDGE_CLASS。
+const edgesOut = edges.map((e) => [e.a, e.b, ni(e.name), +e.len.toFixed(1), (e.cls << 1) | (e.stairs ? 1 : 0), e.L, e.R,
   packRisk(e.speedLimit, e.speedSource, e.accidentCount, e.pedAccidents)]);
 
 const matched = edges.filter((e) => e.L >= 0 || e.R >= 0).length;
@@ -404,12 +493,14 @@ const out = {
     crs: 'WGS84 (nodes); matching done in EPSG:3826',
     counts: { sidewalks: sw.length, nodes: nodesT.length, edges: edges.length, accidents: accidents.length },
     roadRisk: {
-      years: ACCIDENT_YEARS, radiusM: ACCIDENT_RADIUS_M, highDensity: HIGH_DENSITY,
+      years: ACCIDENT_YEARS, radiusM: ACCIDENT_RADIUS_M, highDensity,
       referenceChairWidthM: REF_CHAIR_W,
       densityPercentiles: pct,
       densityAllEdges: pct,
       speedSources,
-      edgesWithAccident, edgesPedAccident, edgesDownToRoad: edges.filter((e) => e.downToRoad).length,
+      edgesWithAccident, edgesPedAccident, edgesDownToRoad: downToRoadCount,
+      edgesRoadCaution: roadCautionCount, edgesLastResort: lastResortCount,
+      accidentsAssigned: assignedCount, accidentsDropped: droppedCount,
     },
     sources: Object.fromEntries(['tpe_sidewalk_range.json', 'tpe_ramp.json', 'taipower_poles_all.csv', 'taipei_lights.json', 'tpe_fire_hydrants.csv', 'busstop.zip', 'osm_taipei_walk.json', 'a1_112.csv', 'a1_113.csv', 'a1_114.csv']
       .map((f) => [f, createHash('sha256').update(readFileSync(RAW + f)).digest('hex')])),
@@ -431,8 +522,8 @@ console.log(`edges NO DATA:         ${edges.length - matched} (${(((edges.length
 console.log(`stairs edges:          ${edges.filter((e) => e.stairs).length}`);
 console.log(`sidewalk segments:     ${sw.length}`);
 console.log(`accidents (3 yrs):     ${accidents.length}`);
-console.log(`edges down to road:    ${edges.filter((e) => e.downToRoad).length} (ROAD_CAUTION ${edges.filter((e) => e.roadVerdict === 'ROAD_CAUTION').length}, LAST_RESORT ${edges.filter((e) => e.roadVerdict === 'LAST_RESORT').length})`);
+console.log(`edges down to road:    ${downToRoadCount} (ROAD_CAUTION ${roadCautionCount}, LAST_RESORT ${lastResortCount})`);
 console.log(`speed source:          accident ${speedSources.accident}, osm ${speedSources.osm}, default ${speedSources.default}`);
-console.log(`density p50/p90/p99:   ${pct.p50} / ${pct.p90} / ${pct.p99} (每 100 m、近三年)`);
+console.log(`density p50/p90/p99:   ${pct.p50} / ${pct.p90} / ${pct.p99} (每 100 m、近三年、全部車道邊)`);
 console.log(`output:                ${(Buffer.byteLength(text, 'utf8') / 1e6).toFixed(2)} MB / ${(text.length / 1048576).toFixed(2)} MiB → data/taipei-route.json`);
 console.log(`  (下車道判定用參考椅寬 ${REF_CHAIR_W} m；路線層用實際椅寬重算。)`);
