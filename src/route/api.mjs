@@ -61,15 +61,21 @@ export async function routeApi(registry, { from, to, floor = '1', chair = 'Leon'
   if (!route) throw new RouteInputError('這兩點之間找不到不經樓梯的路線。');
 
   const elevator = isLatLng(to) ? null : await check(registry, { address: to, floor, chair, live: false, customChair });
+  const endFrom = { input: from, lat: gFrom.lat, lng: gFrom.lng, label: gFrom.label, level: gFrom.level, snapM: +sFrom.distM.toFixed(1) };
+  const endTo = { input: to, lat: gTo.lat, lng: gTo.lng, label: gTo.label, level: gTo.level, snapM: +sTo.distM.toFixed(1) };
+  // 替代路線（避開 LAST_RESORT）如果存在，也要有自己的起終點，卡片才能單獨畫它。
+  const alternative = route.alternative ? { ...route.alternative, from: endFrom, to: endTo, chair: { name: customChair ? 'Custom' : chair, width: chairSpec.width } } : null;
   return {
     route: {
       ...route,
-      from: { input: from, lat: gFrom.lat, lng: gFrom.lng, label: gFrom.label, level: gFrom.level, snapM: +sFrom.distM.toFixed(1) },
-      to: { input: to, lat: gTo.lat, lng: gTo.lng, label: gTo.label, level: gTo.level, snapM: +sTo.distM.toFixed(1) },
+      alternative,
+      alternatives: alternative ? [alternative] : [],
+      from: endFrom,
+      to: endTo,
       chair: { name: customChair ? 'Custom' : chair, width: chairSpec.width },
     },
     elevator,
-    final: finalVerdict(route, elevator),
+    final: finalVerdict(alternative ?? route, elevator),
   };
 }
 

@@ -63,21 +63,34 @@ const MINGDE_SCHOOL = [25.11189, 121.52236]; // 明德國小, 明德路190號
 // midpoint of 南側 振興街→明德路337巷 (BT3959013) computed from the survey polygon
 const ZHENXING_337 = [25.117292, 121.521647];
 
-test('route gold 1: MRT 明德站 → 明德國小 — shortest route walks 明德路, 350–800 m, verdict NG', () => {
+test('route gold 1: MRT 明德站 → 明德國小 — weighted route walks 明德路, 350–800 m, 要下車道 verdict LAST_RESORT', () => {
   const r = computeRoutes(graph, graph.snap(...MRT_MINGDE), graph.snap(...MINGDE_SCHOOL), LEON);
   assert.ok(r, 'route must exist');
   assert.ok(r.segments.some((s) => s.roadZh === '明德路'), 'route must use 明德路 edges');
   assert.ok(r.distanceM >= 350 && r.distanceM <= 800, `distance ${r.distanceM} m in [350, 800]`);
-  assert.equal(r.verdict, 'NG');
-  assert.ok(r.worst, 'an NG route has a worst segment');
-  // Jason's gold pins the worst at 懷德街↔東華街一段 (the 0.62 m station-front stretch). The survey's
-  // narrowest on-route stretch is 0.63 m on the next block east (西側 明德路188巷→懷德街, BT3958016,
-  // 152 m long) — both are NG; the tie-break picks the narrower one. Either way the worst stretch
-  // must be NG, on 明德路, and in the 懷德街 corridor.
-  assert.equal(r.worst.verdict, 'NG');
+  // 2026-09-21（車道風險）之後，這條路線的判定改成「要下車道」：站前懷德街→東華街一段人行道
+  // 0.62 m 對 Leon 過不去（人行道 NG），輪椅只能下車道走，速限 50、事故密集 → LAST_RESORT。
+  // 這不是「不可通行」：沒有任何一段被標成 NO_ROUTE，路線照樣給出來。
+  assert.equal(r.verdict, 'LAST_RESORT');
+  assert.ok(r.worst, 'a LAST_RESORT route has a worst segment');
+  assert.equal(r.worst.verdict, 'LAST_RESORT');
   assert.equal(r.worst.roadZh, '明德路');
   assert.ok([r.worst.from, r.worst.to].includes('懷德街'), `worst ${r.worst.from}→${r.worst.to} must be in the 懷德街 corridor`);
-  assert.ok(r.worst.clearM <= 0.63, `worst clear width ${r.worst.clearM} m`);
+  assert.equal(r.worst.clearM, 0.9);
+  assert.ok(r.hasLastResort, 'flagged as containing a LAST_RESORT stretch');
+  // 唯一的路：沒有替代路線時 alternative 是 null，而且 summary 要老實說「沒有替代路線…唯一的走法」。
+  assert.equal(r.alternative, null);
+  assert.ok(r.summary.includes('沒有替代路線'), 'summary must say there is no alternative');
+  assert.ok(r.summary.includes('唯一的走法'), 'summary must say this is the only way');
+  assert.ok(r.summary.includes('下車道'), 'summary must mention leaving the sidewalk');
+  // 每一段下車道都要帶完整的 roadRisk。
+  for (const s of r.segments.filter((x) => x.roadVerdict)) {
+    assert.ok(s.roadRisk, 'road segment must carry roadRisk');
+    for (const k of ['speedLimit', 'speedSource', 'accidentDensity', 'pedAccidents']) {
+      assert.ok(s.roadRisk[k] !== undefined, `roadRisk.${k} present`);
+    }
+    assert.ok(['ROAD_CAUTION', 'LAST_RESORT'].includes(s.roadVerdict));
+  }
 });
 
 test('route gold 2: 明德國小 → 振興街/337巷 — NG stretches on 明德路 are exactly the surveyed narrow ones', () => {
