@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Can My Wheelchair Fit?</title>
+<title>我的輪椅進得去嗎？</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
@@ -99,59 +99,59 @@
 </head>
 <body>
 <main>
-  <h1>Can My Wheelchair Fit?</h1>
-  <p class="sub">Can my wheelchair get into the elevator at this address? — Taiwan national elevator registry + JIS cabin dimensions.</p>
+  <h1>我的輪椅進得去嗎？</h1>
+  <p class="sub">從 A 到 B 的人行道走不走得通、到了 B 電梯進不進得去。資料：內政部全國電梯登記系統、JIS 車廂尺寸、臺北市人行道普查。</p>
 
   <div class="modes">
-    <button type="button" id="mode-elevator" class="on">Elevator</button>
-    <button type="button" id="mode-route">Route (A → B)</button>
+    <button type="button" id="mode-elevator" class="on">電梯</button>
+    <button type="button" id="mode-route">路線（A → B）</button>
   </div>
 
   <form id="form" autocomplete="off">
     <div class="addr-from">
-      <label for="from-input">From (A) — address or lat,lng</label>
-      <input id="from-input" data-testid="from-input" type="text" placeholder="25.10984,121.51878 (MRT Mingde)">
+      <label for="from-input">出發點 A（地址或 lat,lng）</label>
+      <input id="from-input" data-testid="from-input" type="text" placeholder="25.10984,121.51878（捷運明德站）">
     </div>
     <div class="addr">
-      <label for="address-input" id="address-label">Address (Taipei)</label>
-      <input id="address-input" data-testid="address-input" type="text" placeholder="No. 123, Songren Rd., Xinyi Dist., Taipei City" required>
+      <label for="address-input" id="address-label">地址（臺北市）</label>
+      <input id="address-input" data-testid="address-input" type="text" placeholder="台北市信義區松仁路123號" required>
     </div>
     <div>
-      <label for="floor-input">Floor</label>
+      <label for="floor-input">樓層</label>
       <input id="floor-input" data-testid="floor-input" type="number" value="1" min="-5" max="120">
     </div>
     <div>
-      <label for="wheelchair-select">Wheelchair</label>
+      <label for="wheelchair-select">輪椅</label>
       <select id="wheelchair-select" data-testid="wheelchair-select">
         <option value="Leon" selected>Karma Leon</option>
         <option value="KP-40">Karma KP-40</option>
         <option value="KP-80">Karma KP-80</option>
         <option value="eFlexx">Karma eFlexx</option>
         <option value="EVO">Karma EVO</option>
-        <option value="Custom">Custom…</option>
+        <option value="Custom">自訂…</option>
       </select>
     </div>
-    <div><button id="check-button" data-testid="check-button" type="submit">Check</button></div>
+    <div><button id="check-button" data-testid="check-button" type="submit">查詢</button></div>
     <div class="row-full">
       <img id="chair-photo" class="chair-photo" width="72" height="66" alt="" src="/chairs/Leon.png">
       <span id="chair-dims"></span>
       <span class="custom" id="custom">
-        <label>L <input id="c-len" type="number" value="1060"></label>
-        <label>W <input id="c-wid" type="number" value="620"></label>
-        <label>R <input id="c-rad" type="number" value="800"></label> mm
+        <label>長 <input id="c-len" type="number" value="1060"></label>
+        <label>寬 <input id="c-wid" type="number" value="620"></label>
+        <label>迴轉半徑 <input id="c-rad" type="number" value="800"></label> mm
       </span>
-      <label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="live" style="width:auto"> Live query (bypass cache)</label>
+      <label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="live" style="width:auto"> 即時查詢（略過快取）</label>
     </div>
   </form>
 
   <div class="chips" id="chips"></div>
 
   <div id="captcha">
-    <span>Not cached yet — please type the registry captcha:</span>
+    <span>這個地址還沒有快取，請輸入登記系統的驗證碼：</span>
     <img id="captcha-img" alt="captcha">
-    <input id="captcha-code" type="text" placeholder="code" maxlength="8">
-    <button type="button" id="captcha-submit">Submit</button>
-    <button type="button" id="captcha-refresh" style="background:#6b7280">New image</button>
+    <input id="captcha-code" type="text" placeholder="驗證碼" maxlength="8">
+    <button type="button" id="captcha-submit">送出</button>
+    <button type="button" id="captcha-refresh" style="background:#6b7280">換一張</button>
     <span id="captcha-msg"></span>
   </div>
 
@@ -163,15 +163,15 @@
   <section id="result-card" data-testid="result-card">
     <p id="result-verdict" data-testid="result-verdict"></p>
     <div id="result-body">
-      <p class="placeholder">Enter an address and a floor, then press Check. Five possible answers:</p>
+      <p class="placeholder">輸入地址和樓層，按查詢。五種可能的答案：</p>
       <div class="legend">
-        <div class="lg FITS"><span class="lg-icon">✅</span><b>FITS</b><span>Through the door, fits inside, room to turn</span></div>
-        <div class="lg STRAIGHT_IN"><span class="lg-icon">⚠️</span><b>STRAIGHT-IN ONLY</b><span>Fits, but ride in and back out — no turning</span></div>
-        <div class="lg SQUEEZE"><span class="lg-icon">⚠️❌</span><b>SQUEEZE</b><span>Cabin shorter than the chair — footrests off</span></div>
-        <div class="lg CANT_ENTER"><span class="lg-icon">❌</span><b>CAN'T ENTER</b><span>Door narrower than the chair</span></div>
-        <div class="lg NO_ELEVATOR"><span class="lg-icon">❌</span><b>NO ELEVATOR</b><span>Nothing registered, or no car serves that floor</span></div>
+        <div class="lg FITS"><span class="lg-icon">✅</span><b>進得去</b><span>進得了門、放得下、轉得了身</span></div>
+        <div class="lg STRAIGHT_IN"><span class="lg-icon">⚠️</span><b>只能直進倒出</b><span>放得下，但轉不了身，要倒退出來</span></div>
+        <div class="lg SQUEEZE"><span class="lg-icon">⚠️❌</span><b>深度不足</b><span>車廂比椅子短，腳踏要拆</span></div>
+        <div class="lg CANT_ENTER"><span class="lg-icon">❌</span><b>進不了門</b><span>門比椅子窄</span></div>
+        <div class="lg NO_ELEVATOR"><span class="lg-icon">❌</span><b>沒有可用電梯</b><span>沒有登記，或沒有一部到那一層</span></div>
       </div>
-      <p class="note">Source: Taiwan's national elevator registry, decoded with the JIS A 4301 cabin table. Every answer shows its evidence.</p>
+      <p class="note">來源：內政部全國電梯登記系統，車廂尺寸依 JIS A 4301 容量等級換算。每個答案都附證據。</p>
     </div>
   </section>
   <p class="status" id="status"></p>
@@ -196,7 +196,7 @@ function showChairDims() {
   $('chair-photo').src = `/chairs/${CHAIR_PRESETS[sel.value] ? sel.value : 'Leon'}.png`;
   $('chair-photo').style.visibility = CHAIR_PRESETS[sel.value] ? 'visible' : 'hidden';
   $('custom').classList.toggle('on', sel.value === 'Custom');
-  $('chair-dims').textContent = `${c.name}: ${c.length} × ${c.width} mm, turning radius ${c.turnRadius} mm`;
+  $('chair-dims').textContent = `${c.name === 'Custom' ? '自訂' : c.name}：長 ${c.length} × 寬 ${c.width} mm，迴轉半徑 ${c.turnRadius} mm`;
 }
 sel.addEventListener('change', () => { showChairDims(); if (mode === 'route' && lastRouteInputs) runRoute(); else recompute(); });
 for (const id of ['c-len', 'c-wid', 'c-rad']) $(id).addEventListener('input', () => { showChairDims(); if (mode === 'route' && lastRouteInputs) runRoute(); else recompute(); });
@@ -212,11 +212,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<'
 function tagline(r) {
   const ev = r.evidence || {};
   switch (r.verdictKey) {
-    case 'FITS': return 'Roll in, turn around, roll out. No problem.';
-    case 'STRAIGHT_IN': return 'You get in, but you back out — no room to turn around.';
-    case 'SQUEEZE': return `Take the footrests off first — the cabin is ${ev.chair.length - ev.cabin.depth} mm shorter than your chair.`;
-    case 'CANT_ENTER': return 'The door is too narrow for this chair. Not with this elevator.';
-    case 'NO_ELEVATOR': return r.needsConfirmation ? 'No elevator at this number — but a likely match next door. Confirm below.' : 'No usable elevator here — plan for stairs, or ask the site before you go.';
+    case 'FITS': return '進得去、轉得了身、開得出來，沒問題。';
+    case 'STRAIGHT_IN': return '進得去，但轉不了身，要倒退出來。';
+    case 'SQUEEZE': return `先把腳踏拆掉，車廂比你的椅子短 ${ev.chair.length - ev.cabin.depth} mm。`;
+    case 'CANT_ENTER': return '門對這台椅子太窄，這部電梯進不去。';
+    case 'NO_ELEVATOR': return r.needsConfirmation ? '這個門牌沒有電梯，但隔壁有很像的一棟，請在下面確認。' : '這裡沒有可用電梯，先當作要走樓梯，或出門前問現場。';
     default: return '';
   }
 }
@@ -224,34 +224,34 @@ function tagline(r) {
 function renderVerdict(r) {
   const ev = r.evidence || {};
   const where = r.building
-    ? `<p class="where"><b>${esc(r.building.en)}</b> — ${esc(r.address.en)}, floor ${r.floor}</p>`
-    : `<p class="where"><b>${esc(r.address.en)}</b>, floor ${r.floor}</p>`;
+    ? `<p class="where"><b>${esc(r.building.zh)}</b>，${esc(r.address.zh)}，${r.floor} 樓</p>`
+    : `<p class="where"><b>${esc(r.address.zh)}</b>，${r.floor} 樓</p>`;
   const why = `<ul class="why">${(r.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
   let evidence = '';
   if (ev.spec) {
     evidence = `<div class="evidence">
-      <div><span>Registry spec</span><code>${esc(ev.spec)}</code></div>
-      <div><span>Cabin (W × D)</span>${ev.cabin.width} × ${ev.cabin.depth} mm</div>
-      <div><span>Door</span>${ev.door} mm</div>
-      <div><span>Your chair (L × W, R)</span>${ev.chair.length} × ${ev.chair.width}, R${ev.chair.turnRadius}</div>
-      <div><span>Floors served</span>${esc(ev.floors)}</div>
-      <div><span>Elevators serving floor</span>${ev.counts.servingFloor} of ${ev.counts.elevators} (${ev.counts.rows} registered devices)</div>
-      <div><span>Device ID</span>${esc(ev.deviceId)}</div>
-      <div><span>Occupancy permit</span>${esc(r.building?.licenseLabel)}</div>
+      <div><span>登記規格</span><code>${esc(ev.spec)}</code></div>
+      <div><span>車廂（寬 × 深）</span>${ev.cabin.width} × ${ev.cabin.depth} mm</div>
+      <div><span>門寬</span>${ev.door} mm</div>
+      <div><span>你的椅子（長 × 寬，迴轉半徑）</span>${ev.chair.length} × ${ev.chair.width}，R${ev.chair.turnRadius}</div>
+      <div><span>服務樓層</span>${esc(ev.floors)}</div>
+      <div><span>到這層的電梯</span>${ev.counts.servingFloor} / ${ev.counts.elevators} 部（登記設備 ${ev.counts.rows} 部）</div>
+      <div><span>設備編號</span>${esc(ev.deviceId)}</div>
+      <div><span>使用執照</span>${esc(r.building?.licenseLabel)}</div>
     </div>
-    <p class="note">${esc((ev.notes || []).join(' '))} Cabin size is a reference estimate from the JIS A 4301 capacity class (${esc(ev.code)}); the turning rule (2 × radius) is our own reference threshold.</p>`;
+    <p class="note">${esc((ev.notes || []).join(''))}車廂尺寸是依 JIS A 4301 容量等級（${esc(ev.code)}）換算的參考值；迴轉規則（迴轉半徑的 2 倍）是我們自訂的參考門檻。</p>`;
   } else if (r.candidates && r.candidates.length) {
-    const candNums = r.candidates.map((c) => Number((c.address.en.match(/No\. (\d+)/) || [])[1])).filter(Boolean);
-    evidence = (r.address.number ? `<div class="map">${renderStreetMap({ queried: r.address.number, candidates: candNums, nearby: r.nearby || [], streetEn: r.street?.en || '' })}</div>` : '') + r.candidates.map((c, i) => `<div class="candidate ${c.strength}">
-      <div class="cand-head"><span class="strength">${esc(c.strength)}</span> <b>${esc(c.building.en)}</b> — ${esc(c.address.en)} · ${c.elevators.length} elevator(s), permit ${esc(c.building.licenseLabel)}</div>
+    const candNums = r.candidates.map((c) => Number((c.address.zh.match(/(\d+)號/) || [])[1])).filter(Boolean);
+    evidence = (r.address.number ? `<div class="map">${renderStreetMap({ queried: r.address.number, candidates: candNums, nearby: r.nearby || [], streetZh: r.street?.zh || '' })}</div>` : '') + r.candidates.map((c, i) => `<div class="candidate ${c.strength}">
+      <div class="cand-head"><span class="strength">${esc(c.strength)}</span> <b>${esc(c.building.zh)}</b>，${esc(c.address.zh)} · ${c.elevators.length} 部電梯，使用執照 ${esc(c.building.licenseLabel)}</div>
       <div class="cand-why">${esc(c.why)}</div>
       <div class="cand-spec">${c.elevators.map((e) => `${esc(e.id)} · ${esc(e.spec)} · ${esc(e.floors)}`).join('<br>')}</div>
-      <button type="button" class="confirm" data-address="${esc(c.address.en)}">Yes, this is my building — check floor ${r.floor}</button>
-    </div>`).join('') + `<p class="note">If unsure, check the permit sticker inside the elevator car on site (it carries the device ID and a QR code) — that sticker is the ground truth.</p>`;
+      <button type="button" class="confirm" data-address="${esc(c.address.zh)}">對，就是這棟，查 ${r.floor} 樓</button>
+    </div>`).join('') + `<p class="note">不確定的話，到現場看電梯車廂裡的使用許可貼紙（上面有設備編號和 QR code），那張貼紙才是最終依據。</p>`;
   } else if (ev.counts) {
-    evidence = `<p class="note">Registry devices at this address: ${ev.counts.rows}; passenger elevators: ${ev.counts.elevators}.</p>`;
+    evidence = `<p class="note">這個地址登記設備 ${ev.counts.rows} 部，客梯 ${ev.counts.elevators} 部。</p>`;
   }
-  if (r.otherBuildings && r.otherBuildings.length) evidence += `<p class="note">Other buildings registered at this address: ${r.otherBuildings.map((b) => `${esc(b.en)} (${b.elevators} elevators)`).join(', ')}.</p>`;
+  if (r.otherBuildings && r.otherBuildings.length) evidence += `<p class="note">同一地址登記的其他建物：${r.otherBuildings.map((b) => `${esc(b.zh)}（${b.elevators} 部電梯）`).join('、')}。</p>`;
   const diagram = ev.cabin ? renderCabinDiagram({ cabinWidth: ev.cabin.width, cabinDepth: ev.cabin.depth, doorWidth: ev.door, chairLength: ev.chair.length, chairWidth: ev.chair.width, verdict: r.verdictKey }) : '';
   const photo = ev.chair && CHAIR_PRESETS[r.chair?.name] ? `<figure class="chair-fig"><img width="120" height="110" src="/chairs/${esc(r.chair.name)}.png" alt="${esc(r.chair.name)}"><figcaption>Karma ${esc(r.chair.name)} · ${ev.chair.length} × ${ev.chair.width} mm</figcaption></figure>` : '';
   const tag = `<p class="tagline">${esc(tagline(r))}</p>`;
@@ -276,16 +276,16 @@ async function run() {
   const c = chair();
   const p = new URLSearchParams({ address: addr.value.trim(), floor: floor.value || '1', chair: c.name, live: $('live').checked ? '1' : '0' });
   if (c.name === 'Custom') { p.set('length', c.length); p.set('width', c.width); p.set('radius', c.turnRadius); }
-  btn.disabled = true; status.textContent = 'Checking…';
+  btn.disabled = true; status.textContent = '查詢中…';
   try {
     const r = await (await fetch('/api/check?' + p)).json();
     if (r.needCaptcha) { status.textContent = r.message; openCaptcha(); return; }
     if (r.error) { setCard('', '', `<p class="placeholder">${esc(r.error)}</p>`); status.textContent = ''; return; }
     last = r; $('captcha').classList.remove('on');
     renderVerdict(r);
-    status.textContent = 'Registry trace — ' + (r.steps || []).map((s) => s.skipped ? `${s.step}: "${s.query}" → skipped (not cached, no live session)` : `${s.step}: "${s.query}" → ${s.rows} rows${s.cached ? ' (cache)' : ' (live)'}`).join(' · ');
+    status.textContent = '登記系統查詢軌跡：' + (r.steps || []).map((s) => s.skipped ? `${s.step}「${s.query}」→ 略過（沒有快取，也沒有即時連線）` : `${s.step}「${s.query}」→ ${s.rows} 筆${s.cached ? '（快取）' : '（即時）'}`).join(' · ');
     loadChips();
-  } catch (e) { status.textContent = 'Error: ' + e.message; }
+  } catch (e) { status.textContent = '錯誤：' + e.message; }
   finally { btn.disabled = false; }
 }
 $('form').addEventListener('submit', (e) => { e.preventDefault(); mode === 'route' ? runRoute() : run(); });
@@ -299,17 +299,19 @@ function setMode(m) {
   $('mode-elevator').classList.toggle('on', m === 'elevator');
   $('mode-route').classList.toggle('on', m === 'route');
   $('form').classList.toggle('route', m === 'route');
-  $('address-label').textContent = m === 'route' ? 'To (B) — address or lat,lng' : 'Address (Taipei)';
+  $('address-label').textContent = m === 'route' ? '目的地 B（地址或 lat,lng）' : '地址（臺北市）';
   if (m === 'elevator') routeCard.classList.remove('on');
 }
 $('mode-elevator').addEventListener('click', () => setMode('elevator'));
 $('mode-route').addEventListener('click', () => setMode('route'));
 
 const ROUTE_COLORS = { OK: '#1f8a4c', CAUTION: '#c98a00', NG: '#b3261e', NO_DATA: '#8a919c' };
+const ROUTE_LABELS = { OK: '可通行', CAUTION: '貼邊小心', NG: '過不去', NO_DATA: '無資料' };
+const routeLabel = (k) => ROUTE_LABELS[k] ?? k;
 let map = null, mapLayers = [];
 function drawRouteMap(r) {
   const el = $('route-map');
-  if (!window.L) { el.innerHTML = '<p class="note" style="padding:14px">Map tiles need a network connection — the segment list below is the complete result.</p>'; return; }
+  if (!window.L) { el.innerHTML = '<p class="note" style="padding:14px">地圖底圖需要網路連線，下面的分段清單就是完整結果。</p>'; return; }
   if (!map) {
     map = L.map(el).setView([r.from.lat, r.from.lng], 16);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors (ODbL)' }).addTo(map);
@@ -325,7 +327,7 @@ function drawRouteMap(r) {
   }
   for (const s of r.segments) {
     const line = L.polyline(s.path, { color: ROUTE_COLORS[s.verdict] ?? '#8a919c', weight: 7, opacity: 0.85 }).addTo(map)
-      .bindPopup(`${esc(s.road)} ${esc(s.from ?? '')}→${esc(s.to ?? '')} — ${s.clearM != null ? s.clearM + ' m clear' : 'no data'} — ${s.verdict}`);
+      .bindPopup(`${esc(s.roadZh)} ${esc(s.from ?? '')}→${esc(s.to ?? '')}，${s.clearM != null ? '淨寬 ' + s.clearM + ' m' : '無資料'}，${routeLabel(s.verdict)}`);
     mapLayers.push(line);
     pts.push(...s.path);
   }
@@ -340,11 +342,11 @@ function drawRouteMap(r) {
 function segRow(s, badges) {
   const obs = s.obstacles ? s.obstacles.pole + s.obstacles.lamp + s.obstacles.hydrant + s.obstacles.busStop : null;
   return `<tr class="${badges.includes('worst') ? 'seg-worst' : badges.includes('narrowest') ? 'seg-narrowest' : ''}">
-    <td>${s.icon} ${s.verdict}</td>
-    <td>${esc(s.road)}${s.road !== s.roadZh ? ` <span style="color:var(--muted)">${esc(s.roadZh)}</span>` : ''}${badges.map((b) => `<span class="badge ${b}">${b === 'worst' ? 'WORST' : 'NARROWEST'}</span>`).join('')}</td>
-    <td>${s.from != null ? `${esc(s.from)} → ${esc(s.to)}` : '—'}</td>
-    <td>${esc(s.side ?? '—')}</td>
-    <td>${s.clearM != null ? s.clearM.toFixed(2) + ' m' : 'no data'}</td>
+    <td>${s.icon} ${routeLabel(s.verdict)}</td>
+    <td>${esc(s.roadZh)}${badges.map((b) => `<span class="badge ${b}">${b === 'worst' ? '最差' : '最窄'}</span>`).join('')}</td>
+    <td>${s.from != null ? `${esc(s.from)} → ${esc(s.to)}` : '－'}</td>
+    <td>${esc(s.side ?? '－')}</td>
+    <td>${s.clearM != null ? s.clearM.toFixed(2) + ' m' : '無資料'}</td>
     <td>${obs ? obs : ''}</td>
     <td>${Math.round(s.meters)} m</td>
   </tr>`;
@@ -353,14 +355,14 @@ function segRow(s, badges) {
 function renderRoute(r) {
   const rt = r.route;
   routeCard.className = 'on ' + rt.verdict;
-  routeVerdictEl.textContent = `${rt.icon} ${rt.verdict}`;
+  routeVerdictEl.textContent = `${rt.icon} ${routeLabel(rt.verdict)}`;
   const elev = r.elevator;
   const fin = r.final;
-  const finLine = `<div class="final-line">Last 100 m: ${esc(fin.verdict)} — route ${esc(rt.verdict)}, elevator ${esc(elev?.verdict ?? 'n/a (B is a coordinate)')}. The worse one decides.</div>`;
+  const finLine = `<div class="final-line">最後一百公尺：${esc(fin.verdict)}。路線 ${esc(routeLabel(rt.verdict))}，電梯 ${esc(elev?.verdict ?? '不適用（B 是座標）')}，取較差的那個。</div>`;
   const summary = `<p class="tagline">${esc(rt.summary)}</p>`;
-  const where = `<p class="where">A: ${esc(rt.from.input)} → (${rt.from.lat}, ${rt.from.lng})${rt.from.snapM ? `, snapped ${rt.from.snapM} m` : ''}<br>
-    B: ${esc(rt.to.input)} → (${rt.to.lat}, ${rt.to.lng})${rt.to.snapM ? `, snapped ${rt.to.snapM} m` : ''}${rt.to.level === 'road' ? ' — street-level geocode (Nominatim has no housenumber for it)' : ''}<br>
-    Chair: ${esc(rt.chair.name)} (${rt.chair.width} mm) · ${rt.distanceM} m</p>`;
+  const where = `<p class="where">A：${esc(rt.from.input)} → (${rt.from.lat}, ${rt.from.lng})${rt.from.snapM ? `，貼齊路網 ${rt.from.snapM} m` : ''}<br>
+    B：${esc(rt.to.input)} → (${rt.to.lat}, ${rt.to.lng})${rt.to.snapM ? `，貼齊路網 ${rt.to.snapM} m` : ''}${rt.to.level === 'road' ? '（只定位到路段，地理編碼查不到這個門牌）' : ''}<br>
+    輪椅：${esc(rt.chair.name === 'Custom' ? '自訂' : rt.chair.name)}（寬 ${rt.chair.width} mm）· 全程 ${rt.distanceM} m</p>`;
   const mapHtml = '<div id="route-map"></div>';
   const rows = rt.segments.map((s, i) => {
     const badges = [];
@@ -368,8 +370,8 @@ function renderRoute(r) {
     else if (i === rt.narrowestIdx) badges.push('narrowest');
     return segRow(s, badges);
   }).join('');
-  const table = `<table class="segs"><thead><tr><th>Verdict</th><th>Road</th><th>Section</th><th>Side</th><th>Clear</th><th>Obstacles</th><th>Dist</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const alts = (rt.alternatives ?? []).map((a) => `<div class="alt"><b>Fewest-blocked route:</b> ${a.icon} ${a.verdict}, ${a.distanceM} m (shortest shown above: ${rt.icon} ${rt.verdict}, ${rt.distanceM} m). ${esc(a.summary)}</div>`).join('');
+  const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>側</th><th>淨寬</th><th>障礙物</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const alts = (rt.alternatives ?? []).map((a) => `<div class="alt"><b>最少過不去路段的路線：</b>${a.icon} ${routeLabel(a.verdict)}，${a.distanceM} m（上面顯示的最短路線：${rt.icon} ${routeLabel(rt.verdict)}，${rt.distanceM} m）。${esc(a.summary)}</div>`).join('');
   routeBody.innerHTML = finLine + summary + where + mapHtml + table + alts;
   drawRouteMap(rt);
 }
@@ -378,7 +380,7 @@ async function runRoute() {
   const c = chair();
   const p = new URLSearchParams({ from: $('from-input').value.trim(), to: addr.value.trim(), floor: floor.value || '1', chair: c.name });
   if (c.name === 'Custom') { p.set('length', c.length); p.set('width', c.width); p.set('radius', c.turnRadius); }
-  btn.disabled = true; status.textContent = 'Routing…';
+  btn.disabled = true; status.textContent = '規劃路線中…';
   try {
     const r = await (await fetch('/api/route?' + p)).json();
     if (r.needCaptcha) { status.textContent = r.message; openCaptcha(); return; }
@@ -388,7 +390,7 @@ async function runRoute() {
     if (r.elevator && !r.elevator.error) { last = r.elevator; renderVerdict(r.elevator); }
     status.textContent = '';
     loadChips();
-  } catch (e) { status.textContent = 'Error: ' + e.message; }
+  } catch (e) { status.textContent = '錯誤：' + e.message; }
   finally { btn.disabled = false; }
 }
 
@@ -397,14 +399,14 @@ function openCaptcha() { $('captcha').classList.add('on'); $('captcha-img').src 
 $('captcha-refresh').addEventListener('click', () => { $('captcha-img').src = '/api/captcha?t=' + Date.now(); });
 $('captcha-submit').addEventListener('click', async () => {
   const r = await (await fetch('/api/captcha/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: $('captcha-code').value }) })).json();
-  if (r.ok) { $('captcha-msg').textContent = 'Session open — querying…'; mode === 'route' ? runRoute() : run(); }
-  else { $('captcha-msg').textContent = r.error ? 'Error: ' + r.error : 'Wrong code, try the new image.'; $('captcha-img').src = '/api/captcha?t=' + Date.now(); }
+  if (r.ok) { $('captcha-msg').textContent = '連線建立，查詢中…'; mode === 'route' ? runRoute() : run(); }
+  else { $('captcha-msg').textContent = r.error ? '錯誤：' + r.error : '驗證碼不對，換一張再試。'; $('captcha-img').src = '/api/captcha?t=' + Date.now(); }
 });
 
 // Recent searches as plain click targets (manual fallback for the demo driver).
 async function loadChips() {
   const list = await (await fetch('/api/recent')).json();
-  $('chips').innerHTML = list.map((r) => `<button type="button" class="chip" data-address="${esc(r.english || r.address)}" data-floor="${r.floor}">${esc(r.english || r.address)} · ${r.floor}F</button>`).join('');
+  $('chips').innerHTML = list.map((r) => `<button type="button" class="chip" data-address="${esc(r.address || r.english)}" data-floor="${r.floor}">${esc(r.address || r.english)} · ${r.floor} 樓</button>`).join('');
   for (const b of $('chips').querySelectorAll('.chip')) b.addEventListener('click', () => { addr.value = b.dataset.address; floor.value = b.dataset.floor; run(); });
 }
 loadChips();

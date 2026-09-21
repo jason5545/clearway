@@ -61,10 +61,10 @@ export function renderCabinDiagram(input) {
     <path d="M${L.turn.cx + L.turn.r - 6},${L.turn.cy - 8} l6,8 l-8,5" fill="none" stroke="${c}" stroke-width="1.5"/>` : '';
   const sillLine = `<line x1="${sill.x1 - 8}" y1="${sill.y}" x2="${sill.x2 + 8}" y2="${sill.y}" stroke="#1b1f24" stroke-width="1" stroke-dasharray="2 3" opacity=".8"/>`;
   const caption = L.verdict === 'SQUEEZE'
-    ? `cabin depth ${input.cabinDepth} < chair ${input.chairLength} — ${L.overhangMm} mm over the sill`
-    : L.verdict === 'CANT_ENTER' ? `door ${input.doorWidth} < chair ${input.chairWidth} + 50 — cannot enter`
-    : L.verdict === 'STRAIGHT_IN' ? `fits ${input.cabinWidth}×${input.cabinDepth}, no room to turn`
-    : `fits ${input.cabinWidth}×${input.cabinDepth} and can turn`;
+    ? `車廂深 ${input.cabinDepth} 小於椅長 ${input.chairLength}，超出門檻 ${L.overhangMm} mm`
+    : L.verdict === 'CANT_ENTER' ? `門寬 ${input.doorWidth} 小於椅寬 ${input.chairWidth} 加 50，進不了門`
+    : L.verdict === 'STRAIGHT_IN' ? `放得進 ${input.cabinWidth}×${input.cabinDepth}，轉不了身`
+    : `放得進 ${input.cabinWidth}×${input.cabinDepth}，轉得了身`;
   return `<svg class="cabin-diagram" width="${BOX.w}" height="${BOX.h}" viewBox="0 0 ${BOX.w} ${BOX.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${caption}">
   <rect x="${cabin.x}" y="${cabin.y}" width="${cabin.w}" height="${cabin.h}" fill="${c}" opacity="${dashed ? 0.06 : 0.12}"/>
   <path d="${outline}" fill="none" stroke="${c}" stroke-width="3" ${dashed ? 'stroke-dasharray="6 5"' : ''}/>
@@ -80,7 +80,7 @@ export function renderCabinDiagram(input) {
   </g>
   <text x="${cabin.x + cabin.w / 2}" y="${cabin.y - 8}" text-anchor="middle" font-size="11" fill="#5b6470">${input.cabinWidth} mm</text>
   <text x="${cabin.x - 6}" y="${cabin.y + cabin.h / 2}" text-anchor="end" font-size="11" fill="#5b6470" transform="rotate(-90 ${cabin.x - 6} ${cabin.y + cabin.h / 2})">${input.cabinDepth} mm</text>
-  <text x="${door.x - 4}" y="${door.y + 12}" text-anchor="end" font-size="10" fill="${c}">door ${input.doorWidth}</text>
+  <text x="${door.x - 4}" y="${door.y + 12}" text-anchor="end" font-size="10" fill="${c}">門 ${input.doorWidth}</text>
   <text x="${BOX.w / 2}" y="${BOX.h - 6}" text-anchor="middle" font-size="11" fill="#1b1f24">${caption}</text>
 </svg>`;
 }
@@ -91,7 +91,7 @@ export function renderCabinDiagram(input) {
  * candidates: numbers that hold the candidate elevators. Fixed size, pure inline SVG.
  */
 export const MAP_BOX = { w: 560, h: 120 };
-export function renderStreetMap({ queried, candidates = [], nearby = [], streetEn = '' }) {
+export function renderStreetMap({ queried, candidates = [], nearby = [], streetEn = '', streetZh = '' }) {
   const nums = new Set([queried, ...candidates, ...nearby.map((n) => n.number)]);
   for (let d = -4; d <= 4; d += 2) nums.add(queried + d);
   const list = [...nums].filter((n) => n > 0 && Math.abs(n - queried) <= 6).sort((a, b) => a - b);
@@ -106,19 +106,19 @@ export function renderStreetMap({ queried, candidates = [], nearby = [], streetE
     const stroke = isC ? '#1f8a4c' : isQ ? '#5b6470' : '#b9c0c8';
     const dash = info ? '' : 'stroke-dasharray="4 3"';
     const txt = isC || isQ ? '#fff' : '#1b1f24';
-    const line2 = isC ? `${info?.elevators ?? candidates.length} elevator${(info?.elevators ?? 1) === 1 ? '' : 's'}` : isQ ? `${info?.devices ?? 0} parking` : info ? `${info.elevators} elev / ${info.devices} dev` : 'no record';
+    const line2 = isC ? `${info?.elevators ?? candidates.length} 部電梯` : isQ ? `${info?.devices ?? 0} 部停車設備` : info ? `${info.elevators} 電梯 / ${info.devices} 設備` : '無登記';
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash}/>
-      <text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" font-size="15" font-weight="700" fill="${txt}">No. ${n}</text>
+      <text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" font-size="15" font-weight="700" fill="${txt}">${n}號</text>
       <text x="${x + w / 2}" y="${y + 40}" text-anchor="middle" font-size="10.5" fill="${txt}">${line2}</text>`;
   }).join('');
   const qi = list.indexOf(queried), ci = candidates.length ? list.indexOf(candidates[0]) : -1;
   const link = qi >= 0 && ci >= 0 ? (() => {
     const xa = x0 + qi * slotW + slotW / 2, xb = x0 + ci * slotW + slotW / 2;
     return `<path d="M${xa},${100} C${xa},${118} ${xb},${118} ${xb},${100}" fill="none" stroke="#1f8a4c" stroke-width="2" stroke-dasharray="5 4"/>
-      <text x="${(xa + xb) / 2}" y="${116}" text-anchor="middle" font-size="10.5" fill="#1f8a4c" style="paint-order:stroke" stroke="#fff" stroke-width="3">same occupancy permit</text>`;
+      <text x="${(xa + xb) / 2}" y="${116}" text-anchor="middle" font-size="10.5" fill="#1f8a4c" style="paint-order:stroke" stroke="#fff" stroke-width="3">同一張使用執照</text>`;
   })() : '';
-  return `<svg class="street-map" width="${MAP_BOX.w}" height="${MAP_BOX.h}" viewBox="0 0 ${MAP_BOX.w} ${MAP_BOX.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="street map of nearby house numbers">
-  <text x="${MAP_BOX.w / 2}" y="16" text-anchor="middle" font-size="12" fill="#5b6470">${streetEn ? streetEn + ' — ' : ''}same side of the street (${queried % 2 ? 'odd' : 'even'} numbers), registry records</text>
+  return `<svg class="street-map" width="${MAP_BOX.w}" height="${MAP_BOX.h}" viewBox="0 0 ${MAP_BOX.w} ${MAP_BOX.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="鄰近門牌示意圖">
+  <text x="${MAP_BOX.w / 2}" y="16" text-anchor="middle" font-size="12" fill="#5b6470">${streetZh || streetEn ? (streetZh || streetEn) + '，' : ''}同側門牌（${queried % 2 ? '單' : '雙'}號），登記系統資料</text>
   <line x1="10" y1="92" x2="${MAP_BOX.w - 10}" y2="92" stroke="#b9c0c8" stroke-width="3"/>
   ${boxes}${link}
 </svg>`;

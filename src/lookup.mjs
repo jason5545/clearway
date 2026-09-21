@@ -145,9 +145,9 @@ async function sidewaysCandidates(registry, a, parkingRows, opts) {
     const an = stripBuildingWord(anchorName), en = stripBuildingWord(e.buildingName);
     const nameOverlap = !!(an && en && (an.includes(en) || en.includes(an)));
     let strength = 'WEAK', why;
-    if (sameLicense) { strength = 'STRONG'; why = `Same occupancy permit as the parking at No. ${number}: ${licenseLabel(anchorDetail.licenseNo)} = ${e.licenseLabel} (zero-padding differs, same number).`; }
-    else if (nameOverlap && adjacent) { strength = 'MEDIUM'; why = `Building name "${e.buildingNameEn}" overlaps "${romanizeBuilding(anchorName)}" and No. ${n} is next door on the same side.`; }
-    else { why = `Same side of the street, ${Math.abs((n ?? 0) - (number ?? 0))} numbers away — proximity only, not proof.`; }
+    if (sameLicense) { strength = 'STRONG'; why = `跟 ${number} 號的停車設備是同一張使用執照：${licenseLabel(anchorDetail.licenseNo)} = ${e.licenseLabel}（只差補零，同一個號碼）。`; }
+    else if (nameOverlap && adjacent) { strength = 'MEDIUM'; why = `建物名稱「${e.buildingName}」和「${anchorName}」重疊，而且 ${n} 號就在同側隔壁。`; }
+    else { why = `同一側，門牌差 ${Math.abs((n ?? 0) - (number ?? 0))} 號，只是位置接近，不算證據。`; }
     const key = `${e.address}|${e.buildingName}`;
     if (!groups.has(key)) groups.set(key, { address: { zh: e.address.replace(/^\d{3,6}/, ''), en: e.addressEn }, building: { zh: e.buildingName, en: e.buildingNameEn, licenseNo: e.licenseNo, licenseLabel: e.licenseLabel }, strength, why, elevators: [] });
     groups.get(key).elevators.push(e);
@@ -161,7 +161,7 @@ async function sidewaysCandidates(registry, a, parkingRows, opts) {
 /** Main entry: { address, floor, chair, live } → result JSON. */
 export async function check(registry, { address, floor, chair = 'Leon', live = false, customChair = null }) {
   const a = parseAddress(address);
-  if (!a || !a.parsed.road) return { error: 'Please enter an address with a street name.' };
+  if (!a || !a.parsed.road) return { error: '請輸入含路名的地址。' };
   const chairSpec = customChair ?? CHAIR_PRESETS[chair] ?? CHAIR_PRESETS.Leon;
   const floorN = Number(floor) || 1;
   const steps = [];
@@ -183,8 +183,8 @@ export async function check(registry, { address, floor, chair = 'Leon', live = f
   const usable = rows.filter((x) => !PARK_OR_LOT.test(x.buildingName));
   if (!usable.length) {
     const why = rows.length
-      ? `${rows.length} registered device(s) at this address belong to ${[...new Set(excluded.map((x) => romanizeBuilding(x.buildingName)))].join(', ')} — a park / car-park lift, not a building elevator.`
-      : `No device is registered at ${base.address.en} in the national elevator registry.`;
+      ? `這個地址登記的 ${rows.length} 部設備都屬於「${[...new Set(excluded.map((x) => x.buildingName))].join('、')}」，是公園或停車場的升降設備，不是建物電梯。`
+      : `全國電梯登記系統裡，${base.address.zh}沒有任何登記設備。`;
     return noElevator(base, why, rows);
   }
 
@@ -202,17 +202,17 @@ export async function check(registry, { address, floor, chair = 'Leon', live = f
         return {
           ...base, verdict: VERDICTS.NO_ELEVATOR.label, icon: VERDICTS.NO_ELEVATOR.icon, verdictKey: 'NO_ELEVATOR', needsConfirmation: true,
           reasons: [
-            `No passenger elevator is registered at No. ${a.parsed.number} — only ${side.anchor.parkingUnits} mechanical parking unit(s) of ${side.anchor.building.en} (permit ${side.anchor.building.licenseLabel}).`,
-            `Found ${top.building.en} with ${top.elevators.length} elevator(s) registered at ${top.address.en} — evidence: ${top.strength}. ${top.why}`,
-            'Is this your building? Confirm below and the verdict is computed for that building. The machine ranks evidence; you make the call.',
+            `${a.parsed.number} 號沒有登記客梯，只有「${side.anchor.building.zh}」的 ${side.anchor.parkingUnits} 部機械停車設備（使用執照 ${side.anchor.building.licenseLabel}）。`,
+            `在${top.address.zh}找到「${top.building.zh}」，登記了 ${top.elevators.length} 部電梯，證據強度 ${top.strength}。${top.why}`,
+            '這是你要去的那棟嗎？在下面確認後，會改用那棟的電梯判定。機器只排證據，決定由你下。',
           ],
           candidates: side.candidates.map((c) => ({ ...c, elevators: c.elevators.map((e) => ({ id: e.id, spec: e.spec.raw, floors: e.floors })) })),
-          anchor: side.anchor, nearby: side.nearby, street: { en: romanizeParsed({ ...a, parsed: { ...a.parsed, number: null, sub: null } }) }, building: null,
+          anchor: side.anchor, nearby: side.nearby, street: { zh: formatStreet(a.parsed, { withNumber: false }), en: romanizeParsed({ ...a, parsed: { ...a.parsed, number: null, sub: null } }) }, building: null,
           evidence: { counts: { rows: rows.length, elevators: 0, servingFloor: 0 } }, elevators: [], otherElevators: [],
         };
       }
     }
-    return noElevator(base, `${rows.length} device(s) registered at this address, but none is a passenger elevator (${parkingRows.length} parking / escalator units).`, rows);
+    return noElevator(base, `這個地址登記了 ${rows.length} 部設備，但沒有一部是客梯（${parkingRows.length} 部停車或電扶梯設備）。`, rows);
   }
 
   // License expansion: devices of the same 使用執照 registered under a sibling 門牌 (52號 + 54號).
@@ -230,7 +230,7 @@ export async function check(registry, { address, floor, chair = 'Leon', live = f
   }
 
   const serving = elevators.filter((e) => servesFloor(e.spec, floorN));
-  if (!serving.length) return noElevator(base, `${elevators.length} elevator(s) registered, but none serves floor ${floorLabel(floorN)} (coverage: ${[...new Set(elevators.map((e) => e.floors))].join(', ')}).`, rows, elevators);
+  if (!serving.length) return noElevator(base, `登記了 ${elevators.length} 部電梯，但沒有一部到 ${floorLabel(floorN)}（服務樓層：${[...new Set(elevators.map((e) => e.floors))].join('、')}）。`, rows, elevators);
 
   // Fan-out: several buildings under one 門牌 → prefer the one with most cars serving the floor; list the others.
   const byBuilding = new Map();
@@ -257,7 +257,7 @@ export async function check(registry, { address, floor, chair = 'Leon', live = f
 
 function noElevator(base, why, rows = [], elevators = []) {
   const reasons = [why];
-  if (!elevators.length) reasons.push('Buildings of 5 floors or fewer are legally exempt from installing an elevator in Taiwan — check with the site before you go.');
+  if (!elevators.length) reasons.push('五層樓以下的建物依法可以不設電梯，出門前先跟現場確認。');
   return {
     ...base, verdict: VERDICTS.NO_ELEVATOR.label, icon: VERDICTS.NO_ELEVATOR.icon, verdictKey: 'NO_ELEVATOR', reasons,
     building: null, evidence: { counts: { rows: rows.length, elevators: elevators.length, servingFloor: 0 } }, elevators: [], otherElevators: elevators,

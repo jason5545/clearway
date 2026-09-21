@@ -6,10 +6,10 @@
 //   C ≥ W + 0.30                          → OK
 //   no sidewalk polygon matched           → NO DATA (not OK)
 export const ROUTE_VERDICTS = {
-  OK: { key: 'OK', label: 'OK', icon: '✅', rank: 0 },
-  NO_DATA: { key: 'NO_DATA', label: 'NO DATA', icon: '❓', rank: 1 },
-  CAUTION: { key: 'CAUTION', label: 'CAUTION', icon: '⚠️', rank: 2 },
-  NG: { key: 'NG', label: 'NG', icon: '❌', rank: 3 },
+  OK: { key: 'OK', label: '可通行', icon: '✅', rank: 0 },
+  NO_DATA: { key: 'NO_DATA', label: '無資料', icon: '❓', rank: 1 },
+  CAUTION: { key: 'CAUTION', label: '貼邊小心', icon: '⚠️', rank: 2 },
+  NG: { key: 'NG', label: '過不去', icon: '❌', rank: 3 },
 };
 
 export const NG_MARGIN = 0.2; // C < W + NG_MARGIN → NG
@@ -22,19 +22,19 @@ export const CAUTION_MARGIN = 0.3; // C ≥ W + CAUTION_MARGIN → OK
  * Compared in integer millimetres so 0.82 m is CAUTION for a 0.62 m chair (not float-dust NG).
  */
 export function judgeSegment(clearM, obstacles, chairWidthM) {
-  if (clearM == null) return { ...ROUTE_VERDICTS.NO_DATA, reason: 'No sidewalk survey polygon covers this section.' };
+  if (clearM == null) return { ...ROUTE_VERDICTS.NO_DATA, reason: '這一段沒有人行道普查資料。' };
   const cmm = Math.round(clearM * 1000), wmm = Math.round(chairWidthM * 1000);
   const c = +clearM.toFixed(2);
   if (cmm < wmm + NG_MARGIN * 1000) {
-    return { ...ROUTE_VERDICTS.NG, reason: `Clear width ${c} m < chair ${chairWidthM} m + ${NG_MARGIN} m — the chair does not fit through.` };
+    return { ...ROUTE_VERDICTS.NG, reason: `淨寬 ${c} m，小於椅寬 ${chairWidthM} m 加 ${NG_MARGIN} m，輪椅過不去。` };
   }
   if (cmm < wmm + CAUTION_MARGIN * 1000) {
     if (obstacles > 0) {
-      return { ...ROUTE_VERDICTS.NG, reason: `Clear width ${c} m is edge-to-edge for a ${chairWidthM} m chair and the section has ${obstacles} fixed obstacle(s) — no room to get by.` };
+      return { ...ROUTE_VERDICTS.NG, reason: `淨寬 ${c} m 對 ${chairWidthM} m 的椅子只是剛好貼邊，這一段還有 ${obstacles} 個固定障礙物，繞不過去。` };
     }
-    return { ...ROUTE_VERDICTS.CAUTION, reason: `Clear width ${c} m — the chair passes edge-to-edge with zero margin; full attention the whole way.` };
+    return { ...ROUTE_VERDICTS.CAUTION, reason: `淨寬 ${c} m，剛好貼邊、沒有容錯，全程要專注。` };
   }
-  return { ...ROUTE_VERDICTS.OK, reason: `Clear width ${c} m ≥ chair ${chairWidthM} m + ${CAUTION_MARGIN} m margin.` };
+  return { ...ROUTE_VERDICTS.OK, reason: `淨寬 ${c} m ≥ 椅寬 ${chairWidthM} m 加 ${CAUTION_MARGIN} m 餘裕。` };
 }
 
 /** Worse of two route tiers (route verdict = worst section). */

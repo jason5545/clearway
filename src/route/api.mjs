@@ -5,7 +5,7 @@ import { check } from '../lookup.mjs';
 import { RouteGraph } from './graph.mjs';
 import { geocode, GeocodeError } from './geocode.mjs';
 import { computeRoutes } from './route.mjs';
-import { FINAL_RANK } from './judge.mjs';
+import { FINAL_RANK, ROUTE_VERDICTS } from './judge.mjs';
 
 export class RouteInputError extends Error { constructor(message) { super(message); this.status = 422; } }
 
@@ -15,7 +15,7 @@ export function getGraph() {
     try {
       graph = RouteGraph.load();
     } catch {
-      const e = new Error('data/taipei-route.json is missing — run `npm run fetch-route-data && npm run build-route-graph` first.');
+      const e = new Error('找不到 data/taipei-route.json，請先執行 npm run fetch-route-data && npm run build-route-graph。');
       e.status = 503;
       throw e;
     }
@@ -27,19 +27,21 @@ const isLatLng = (s) => /^\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*$/.test(s ?
 
 function snapOr422(g, point, label) {
   const s = g.snap(point.lat, point.lng);
-  if (!s) throw new RouteInputError(`${label}: no walkable OSM way within 100 m of (${point.lat}, ${point.lng}) — outside Taipei or too far from the road network.`);
+  if (!s) throw new RouteInputError(`${label}：(${point.lat}, ${point.lng}) 100 m 內沒有可步行的 OSM 路段，可能在臺北市外或離路網太遠。`);
   return s;
 }
 
 /** Worse of route verdict and elevator verdict; both are always reported in the reason. */
 function finalVerdict(route, elevator) {
-  if (!elevator) return { verdict: route.verdict, reason: 'Destination is a coordinate, not a street address — the last-100-m verdict is the route verdict alone.', route: route.verdict, elevator: null };
-  if (elevator.error) return { verdict: route.verdict, reason: `Route: ${route.verdict}. Elevator check failed: ${elevator.error}`, route: route.verdict, elevator: null };
+  const routeLabel = ROUTE_VERDICTS[route.verdict].label;
+  if (!elevator) return { verdict: routeLabel, verdictKey: route.verdict, reason: '目的地是座標不是門牌，最後一百公尺的判定只看路線。', route: route.verdict, elevator: null };
+  if (elevator.error) return { verdict: routeLabel, verdictKey: route.verdict, reason: `路線：${routeLabel}。電梯查詢失敗：${elevator.error}`, route: route.verdict, elevator: null };
   const r = FINAL_RANK[route.verdict], e = FINAL_RANK[elevator.verdictKey];
-  const verdict = e >= r ? elevator.verdict : route.verdict;
+  const worseIsElevator = e >= r;
   return {
-    verdict, route: route.verdict, elevator: elevator.verdictKey,
-    reason: `Route: ${route.verdict} (${route.summary}) Elevator at destination: ${elevator.verdict}. The worse of the two decides the last 100 m.`,
+    verdict: worseIsElevator ? elevator.verdict : routeLabel, verdictKey: worseIsElevator ? elevator.verdictKey : route.verdict,
+    route: route.verdict, elevator: elevator.verdictKey,
+    reason: `路線：${routeLabel}。目的地電梯：${elevator.verdict}。兩者取較差的當最後一百公尺的判定。`,
   };
 }
 
@@ -49,14 +51,14 @@ function finalVerdict(route, elevator) {
  */
 export async function routeApi(registry, { from, to, floor = '1', chair = 'Leon', customChair = null }) {
   const chairSpec = customChair ?? CHAIR_PRESETS[chair] ?? CHAIR_PRESETS.Leon;
-  if (!from?.trim()) throw new RouteInputError('from is required (Taipei address or lat,lng).');
-  if (!to?.trim()) throw new RouteInputError('to is required (Taipei address or lat,lng).');
+  if (!from?.trim()) throw new RouteInputError('請輸入出發點 A（臺北市地址或 lat,lng）。');
+  if (!to?.trim()) throw new RouteInputError('請輸入目的地 B（臺北市地址或 lat,lng）。');
   const g = getGraph();
   const [gFrom, gTo] = await Promise.all([geocode(from), geocode(to)]);
-  const sFrom = snapOr422(g, gFrom, 'from');
-  const sTo = snapOr422(g, gTo, 'to');
+  const sFrom = snapOr422(g, gFrom, '出發點 A');
+  const sTo = snapOr422(g, gTo, '目的地 B');
   const route = computeRoutes(g, sFrom, sTo, chairSpec);
-  if (!route) throw new RouteInputError('No route without stairs connects these two points.');
+  if (!route) throw new RouteInputError('這兩點之間找不到不經樓梯的路線。');
 
   const elevator = isLatLng(to) ? null : await check(registry, { address: to, floor, chair, live: false, customChair });
   return {

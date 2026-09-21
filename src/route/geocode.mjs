@@ -37,9 +37,9 @@ async function nominatim(q) {
   try {
     res = await fetch(url, { headers: { 'User-Agent': UA } });
   } catch (e) {
-    throw new GeocodeError(`Geocoder unreachable: ${e.message}`);
+    throw new GeocodeError(`連不上地理編碼服務：${e.message}`);
   }
-  if (!res.ok) throw new GeocodeError(`Geocoder HTTP ${res.status}.`);
+  if (!res.ok) throw new GeocodeError(`地理編碼服務回應 HTTP ${res.status}。`);
   const arr = await res.json();
   return arr.length ? { lat: +arr[0].lat, lng: +arr[0].lon, label: arr[0].display_name } : null;
 }
@@ -55,10 +55,10 @@ export async function geocode(input) {
   const m = q.match(LATLNG);
   if (m) {
     const lat = +m[1], lng = +m[2];
-    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new GeocodeError(`"${q}" is not a valid lat,lng.`);
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new GeocodeError(`「${q}」不是合法的 lat,lng。`);
     return { lat, lng, label: q, level: 'coordinate' };
   }
-  if (!q) throw new GeocodeError('Empty address.');
+  if (!q) throw new GeocodeError('地址是空的。');
   const hit = loadCache()[q];
   if (hit) return { ...hit, cached: true };
 
@@ -77,5 +77,5 @@ export async function geocode(input) {
       return entry;
     }
   }
-  throw new GeocodeError(`No geocode result for "${q}" — try a fuller Taipei address or lat,lng.`);
+  throw new GeocodeError(`「${q}」查不到座標，請輸入更完整的臺北市地址，或直接給 lat,lng。`);
 }

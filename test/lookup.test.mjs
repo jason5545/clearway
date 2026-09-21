@@ -21,37 +21,37 @@ test('address parsing: Chinese and English forms agree', () => {
 
 test('松仁路123號 12F: FITS for Leon, STRAIGHT-IN ONLY for KP-40, same P24 car', async () => {
   const a = await run('No. 123, Songren Rd., Xinyi Dist., Taipei City', 12);
-  assert.equal(a.verdict, 'FITS');
+  assert.equal(a.verdictKey, 'FITS');
   assert.equal(a.evidence.code, 'P24');
   assert.deepEqual([a.evidence.cabin.width, a.evidence.cabin.depth, a.evidence.door], [2000, 1750, 1100]);
   assert.equal(a.evidence.counts.elevators, 12);
   const b = await run('No. 123, Songren Rd., Xinyi Dist., Taipei City', 12, 'KP-40');
-  assert.equal(b.verdict, 'STRAIGHT-IN ONLY');
+  assert.equal(b.verdictKey, 'STRAIGHT_IN');
   assert.equal(b.evidence.code, 'P24');
   assert.ok(a.steps.every((s) => s.cached || s.skipped));
 });
 
 test('忠孝東路三段54號 4F: numeral expansion + license expansion → 4 elevators → SQUEEZE (MR)', async () => {
   const r = await run("No. 54, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City", 4);
-  assert.equal(r.verdict, 'SQUEEZE');
+  assert.equal(r.verdictKey, 'SQUEEZE');
   assert.equal(r.building.en, 'Zhongxiao Technology Building');
   assert.equal(r.matchedQuery, '忠孝東路3段54號');
   assert.equal(r.evidence.counts.rows, 9);
   assert.equal(r.evidence.counts.elevators, 4);
   assert.equal(r.evidence.cabin.depth, 1030);
-  assert.match(r.evidence.notes[0], /Machine-room \(MR\) variant/);
+  assert.match(r.evidence.notes[0], /機房型（MR）：使用執照/);
   assert.equal(r.steps[0].rows, 0);
 });
 
 test('振華街 3F: park lift excluded → NO ELEVATOR', async () => {
   const r = await run('Zhenhua St., Beitou Dist., Taipei City', 3);
-  assert.equal(r.verdict, 'NO ELEVATOR');
-  assert.match(r.reasons[0], /Zhenhua Park/);
+  assert.equal(r.verdictKey, 'NO_ELEVATOR');
+  assert.match(r.reasons[0], /振華/);
 });
 
 test('承德路二段215號 7F: sideways link → STRONG candidate at 217, needs confirmation', async () => {
   const r = await run('No. 215, Sec. 2, Chengde Rd., Datong Dist., Taipei City', 7);
-  assert.equal(r.verdict, 'NO ELEVATOR');
+  assert.equal(r.verdictKey, 'NO_ELEVATOR');
   assert.equal(r.needsConfirmation, true);
   assert.equal(r.candidates.length, 1);
   assert.equal(r.candidates[0].strength, 'STRONG');
@@ -59,19 +59,19 @@ test('承德路二段215號 7F: sideways link → STRONG candidate at 217, needs
   assert.equal(r.candidates[0].address.en, 'No. 217, Sec. 2, Chengde Rd., Datong Dist., Taipei City');
   // confirming runs the direct query
   const c = await run(r.candidates[0].address.en, 7);
-  assert.equal(c.verdict, 'STRAIGHT-IN ONLY');
+  assert.equal(c.verdictKey, 'STRAIGHT_IN');
   assert.equal(c.evidence.counts.elevators, 2);
 });
 
 test('承德路二段217號 7F direct hit, no chain', async () => {
   const r = await run('No. 217, Sec. 2, Chengde Rd., Datong Dist., Taipei City', 7);
-  assert.equal(r.verdict, 'STRAIGHT-IN ONLY');
+  assert.equal(r.verdictKey, 'STRAIGHT_IN');
   assert.equal(r.steps[0].step, 'exact');
   assert.equal(r.steps[0].rows, 2);
 });
 
 test('floor not served → NO ELEVATOR with coverage', async () => {
   const r = await run('No. 217, Sec. 2, Chengde Rd., Datong Dist., Taipei City', 12);
-  assert.equal(r.verdict, 'NO ELEVATOR');
-  assert.match(r.reasons[0], /none serves floor 12F/);
+  assert.equal(r.verdictKey, 'NO_ELEVATOR');
+  assert.match(r.reasons[0], /沒有一部到 12F/);
 });

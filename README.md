@@ -25,8 +25,9 @@ and the building's occupancy permit. Change the wheelchair preset and the verdic
 ## How it works
 
 1. **Address in** — Chinese (`台北市大安區忠孝東路三段54號`) or Chunghwa Post English
-   (`No. 54, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City`). Display is English, from static
-   romanisation tables.
+   (`No. 54, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City`). The UI is Traditional Chinese
+   (zh-TW) since 2026-09-21; the API keeps both `zh` and `en` (static romanisation tables) for every
+   address and building name, and verdict `key`s stay English (`FITS`, `NG`, …) for scripts and tests.
 2. **Registry lookup** (`src/els.mjs`) — the national elevator registry
    [ELS](https://cloudbm.nlma.gov.tw/ELS/ELSQuery.do): query page tokens → captcha (solved by the
    human, never by the machine) → list query → page size 200 → one detail page per elevator.
@@ -167,8 +168,7 @@ on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base 
   lengths, never from those fields.
 * Nominatim geocoding for Taiwan is road-level at best for most addresses; enter `lat,lng` when the
   exact doorway matters.
-* Taipei City only. The route UI is English-first like the rest of the Build Day demo; a zh-TW
-  production UI is the intended next step.
+* Taipei City only. The whole UI (elevator and route) is zh-TW; verdict keys in the API stay English.
 
 
 ## Demo-driver contract

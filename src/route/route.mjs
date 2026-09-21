@@ -33,11 +33,11 @@ export function legsToSegments(graph, legs, chairWidthM) {
     const obs = s ? Object.fromEntries(OBS_LABELS.map((k, i) => [k, s.o[i]])) : null;
     const obsTotal = obs ? obs.pole + obs.lamp + obs.hydrant + obs.busStop : 0;
     const v = t.tier === 'STAIRS'
-      ? { ...ROUTE_VERDICTS.NG, reason: 'Stairs — not passable by a wheelchair.' }
+      ? { ...ROUTE_VERDICTS.NG, reason: '樓梯，輪椅走不了。' }
       : judgeSegment(s ? s.w : null, obsTotal, chairWidthM);
     rows.push({
       key,
-      roadZh: roadZh || '(unnamed path)', road: roadZh ? roadEn(roadZh) : '(unnamed path)',
+      roadZh: roadZh || '（無名路徑）', road: roadZh ? roadEn(roadZh) : '(unnamed path)',
       side: s ? s.d : null, from: s ? graph.names[s.ps] : null, to: s ? graph.names[s.pe] : null,
       polygonId: s ? s.i : null,
       clearM: s ? s.w : null, obstacles: obs, verdict: v.key, icon: v.icon, reason: v.reason,
@@ -63,10 +63,10 @@ function legPath(graph, leg) {
 }
 
 const PLAIN = {
-  OK: () => 'Every surveyed section has at least your chair width + 0.30 m clear.',
-  CAUTION: () => 'Passable, but the tight sections are edge-to-edge: no margin, no obstacles allowed, full attention the whole way.',
-  NG: () => 'At least one section is too narrow for your chair (or blocked by a fixed obstacle).',
-  NO_DATA: () => 'Part of this route has no sidewalk survey data — those sections are unknown, not OK.',
+  OK: () => '沿途每一段有普查資料的人行道，淨寬都至少有椅寬加 0.30 m。',
+  CAUTION: () => '走得通，但最窄的幾段只是剛好貼邊：沒有容錯、不能有障礙物，全程要專注。',
+  NG: () => '至少有一段人行道對你的椅子太窄，或被固定障礙物擋住。',
+  NO_DATA: () => '這條路線有一部分沒有人行道普查資料，那幾段是未知，不是可通行。',
 };
 
 /** One computed path → the route card's JSON. */
@@ -83,11 +83,11 @@ export function summarizeRoute(graph, path, chair, label) {
   if (verdict.key === 'OK') { worst = null; worstIdx = -1; }
   const distM = +segments.reduce((a, s) => a + s.meters, 0).toFixed(0);
   const summaryParts = [PLAIN[verdict.key]()];
-  if (worst && worst.clearM != null) summaryParts.push(`Worst: ${roadEn(worst.roadZh === '(unnamed path)' ? '' : worst.roadZh) || worst.roadZh} ${worst.from ?? ''}→${worst.to ?? ''} (${worst.side ?? ''}), ${worst.clearM} m clear — ${worst.reason}`);
-  else if (worst) summaryParts.push(`Worst: ${worst.road} — ${worst.reason}`);
-  if (narrowest && narrowest !== worst) summaryParts.push(`Narrowest measured section: ${narrowest.road} ${narrowest.from ?? ''}→${narrowest.to ?? ''}, ${narrowest.clearM} m.`);
+  if (worst && worst.clearM != null) summaryParts.push(`最差的一段：${worst.roadZh} ${worst.from ?? ''}→${worst.to ?? ''}（${worst.side ?? ''}），淨寬 ${worst.clearM} m。${worst.reason}`);
+  else if (worst) summaryParts.push(`最差的一段：${worst.roadZh}。${worst.reason}`);
+  if (narrowest && narrowest !== worst) summaryParts.push(`實測最窄的一段：${narrowest.roadZh} ${narrowest.from ?? ''}→${narrowest.to ?? ''}，${narrowest.clearM} m。`);
   return {
-    kind: label, verdict: verdict.key, icon: verdict.icon, summary: summaryParts.join(' '),
+    kind: label, verdict: verdict.key, verdictLabel: verdict.label, icon: verdict.icon, summary: summaryParts.join(''),
     distanceM: distM, worst, worstIdx, narrowest, narrowestIdx, segments,
   };
 }

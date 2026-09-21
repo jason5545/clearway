@@ -22,7 +22,7 @@ test('SQUEEZE: tail crosses the sill by the real overhang', () => {
   assert.equal(l.overhangMm, 30);
   assert.ok(l.chair.y + l.chair.h > l.sill.y, 'chair tail is below the sill line');
   assert.equal(l.turn, null);
-  assert.match(renderCabinDiagram({ ...P8, ...LEON, verdict: 'SQUEEZE' }), /30 mm over the sill/);
+  assert.match(renderCabinDiagram({ ...P8, ...LEON, verdict: 'SQUEEZE' }), /超出門檻 30 mm/);
 });
 
 test("CAN'T ENTER: chair outside, dashed frame; NO ELEVATOR: no diagram", () => {
@@ -45,6 +45,6 @@ test('street map: queried + candidate boxes, link label, fixed size', async () =
   const { renderStreetMap, MAP_BOX } = await import('../src/diagram.mjs');
   const svg = renderStreetMap({ queried: 215, candidates: [217], nearby: [{ number: 215, devices: 9, elevators: 0, names: ['X'] }, { number: 217, devices: 2, elevators: 2, names: ['Y'] }], streetEn: 'Sec. 2, Chengde Rd.' });
   assert.match(svg, new RegExp(`width="${MAP_BOX.w}" height="${MAP_BOX.h}"`));
-  assert.match(svg, /No\. 215/); assert.match(svg, /No\. 217/); assert.match(svg, /9 parking/); assert.match(svg, /2 elevators/); assert.match(svg, /same occupancy permit/);
+  assert.match(svg, /215號/); assert.match(svg, /217號/); assert.match(svg, /9 部停車設備/); assert.match(svg, /2 部電梯/); assert.match(svg, /同一張使用執照/);
   assert.equal(renderStreetMap({ queried: 215 }), renderStreetMap({ queried: 215 }));
 });

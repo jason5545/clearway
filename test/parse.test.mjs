@@ -89,13 +89,13 @@ test('license normalization: 0202 == 00202', () => {
 
 test('judgment: demo verdicts', () => {
   const p24 = cabinForSpec(parseSpec('P24 1600-CO 150-16 S/1 -16F'));
-  assert.equal(judgeCabin(p24, CHAIR_PRESETS['Leon']).label, 'FITS');
-  assert.equal(judgeCabin(p24, CHAIR_PRESETS['KP-40']).label, 'STRAIGHT-IN ONLY');
+  assert.equal(judgeCabin(p24, CHAIR_PRESETS['Leon']).key, 'FITS');
+  assert.equal(judgeCabin(p24, CHAIR_PRESETS['KP-40']).key, 'STRAIGHT_IN');
   const p8 = cabinForSpec(parseSpec('P8   550-CO 90 -14 S/B1    -13'), { licenseYear: 83 });
   assert.equal(p8.depth, 1030);
-  assert.equal(judgeCabin(p8, CHAIR_PRESETS['Leon']).label, 'SQUEEZE');
-  assert.match(p8.notes[0], /Machine-room \(MR\)/);
+  assert.equal(judgeCabin(p8, CHAIR_PRESETS['Leon']).key, 'SQUEEZE');
+  assert.match(p8.notes[0], /機房型（MR）/);
   const p10 = cabinForSpec(parseSpec('P10 700-CO 90-13 S/B2 -11F'));
-  assert.equal(judgeCabin(p10, CHAIR_PRESETS['Leon']).label, 'STRAIGHT-IN ONLY');
-  assert.equal(judgeCabin({ width: 1400, depth: 1250, door: 800 }, { length: 1000, width: 800, turnRadius: 700 }).label, "CAN'T ENTER");
+  assert.equal(judgeCabin(p10, CHAIR_PRESETS['Leon']).key, 'STRAIGHT_IN');
+  assert.equal(judgeCabin({ width: 1400, depth: 1250, door: 800 }, { length: 1000, width: 800, turnRadius: 700 }).key, 'CANT_ENTER');
 });

@@ -53,7 +53,7 @@ async function api(req, res, url) {
       if (!result.error) cache.pushRecent({ address: result.address.zh, floor: result.floor, english: result.address.en });
       return json(res, 200, result);
     } catch (e) {
-      if (e.needCaptcha) return json(res, 200, { needCaptcha: true, message: 'This address is not in the cache yet. Solve the registry captcha to run a live query.' });
+      if (e.needCaptcha) return json(res, 200, { needCaptcha: true, message: '這個地址還沒有快取，請輸入登記系統的驗證碼後即時查詢。' });
       console.error(e);
       return json(res, 500, { error: e.message });
     }
@@ -70,7 +70,7 @@ async function api(req, res, url) {
       if (result.elevator && !result.elevator.error) cache.pushRecent({ address: result.elevator.address.zh, floor: result.elevator.floor, english: result.elevator.address.en });
       return json(res, 200, result);
     } catch (e) {
-      if (e.needCaptcha) return json(res, 200, { needCaptcha: true, message: 'The destination address is not in the cache yet. Solve the registry captcha to run a live query.' });
+      if (e.needCaptcha) return json(res, 200, { needCaptcha: true, message: '目的地地址還沒有快取，請輸入登記系統的驗證碼後即時查詢。' });
       if (e.status) return json(res, e.status, { error: e.message });
       console.error(e);
       return json(res, 500, { error: e.message });
