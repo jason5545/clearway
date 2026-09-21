@@ -1,13 +1,22 @@
-# Can My Wheelchair Fit? （我的輪椅進得去嗎）
+# Wheelchair Last 100 m（輪椅最後一百公尺）
 
-**Question:** "Can my wheelchair get into the elevator at *this address*?"
-**Answer:** one verdict with the evidence behind it, from Taiwan's national elevator registry.
+**問題：**「我的輪椅從 A 點出發，推得到 B 那棟樓門口、進得了電梯嗎？」
+**回答：**逐段的人行道判定，加上 B 那棟樓的電梯判定，每一項都附上證據。
 
-Every new place says "we have an elevator". This tool asks the registry which cars are actually
-registered at the address, decodes the registered spec string (capacity class, door, floors served)
-into a cabin size, and compares it with your wheelchair.
+這個專案接續 [Can My Wheelchair Fit?](https://github.com/jason5545/can-my-wheelchair-fit)。
+那個 repo 是 2026-09-20 Claude Taipei Build Day 當天的參賽版本，只回答「這個地址的電梯進不進得去」，
+凍結在比賽當天的狀態。這裡從同一份程式碼接著往下做，git 歷史保留完整：
 
-Built solo in 90 minutes at **Claude Taipei Build Day, 2026-09-20**, typed with one finger. The demo narration is my cloned voice.
+| 層 | 回答什麼 | 從哪裡來 |
+|---|---|---|
+| 電梯層 | B 的電梯車廂和門，我的輪椅進不進得去 | Build Day 版本（2026-09-20），原封不動 |
+| 路線層 | A 到 B 每一段人行道淨寬夠不夠、有沒有電桿路燈擋路 | 2026-09-21 起新增，臺北市 |
+| 車道風險 | 人行道過不去、只能下車道時，那一段車道有多危險 | 2026-09-21 起新增，臺北市交通事故明細 |
+
+介面是繁體中文；API 的判定 key 維持英文（`FITS`、`NG`、`LAST_RESORT`⋯）。
+判定規則以 Jason 自己的輪椅（Karma Leon，寬 0.62 m）和實地經驗校準，實地和普查資料不一致的地方會記錄下來。
+
+以下「Verdicts」到「Run」是電梯層，沿用 Build Day 的說明；「Route」之後是路線層和車道風險。
 
 ## Verdicts
 
@@ -63,6 +72,8 @@ and the building's occupancy permit. Change the wheelchair preset and the verdic
   does not depend on the venue network.
 
 ## Fairness note
+
+> 這一節只適用於 Build Day 當天的 commit（到 `db53c70` 為止）。路線層和車道風險是比賽後才寫的，不在比賽範圍內。
 
 Prompts, domain research (request sequence, field names, spec-string format, address-resolution
 facts), the raw HTML fixtures, public reference data and the dimension table (compiled beforehand from
