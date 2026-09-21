@@ -82,8 +82,16 @@
   #route-card { display:none; margin-top:22px; background:var(--card); border:1px solid var(--line); border-left:10px solid var(--line); border-radius:14px; padding:22px 24px; }
   #route-card.on { display:block; }
   #route-card.OK { border-left-color:var(--fits); } #route-card.CAUTION { border-left-color:var(--straight); }
+  #route-card.ROAD_CAUTION { border-left-color:#d97706; } #route-card.LAST_RESORT { border-left-color:#7f1d1d; }
   #route-card.NG { border-left-color:var(--cant); } #route-card.NO_DATA { border-left-color:var(--none); }
-  .OK #route-verdict { color:var(--fits); } .CAUTION #route-verdict { color:var(--straight); } .NG #route-verdict { color:var(--cant); } .NO_DATA #route-verdict { color:var(--none); }
+  .OK #route-verdict { color:var(--fits); } .CAUTION #route-verdict { color:var(--straight); }
+  .ROAD_CAUTION #route-verdict { color:#b45309; } .LAST_RESORT #route-verdict { color:#7f1d1d; }
+  .NG #route-verdict { color:var(--cant); } .NO_DATA #route-verdict { color:var(--none); }
+  .legend .ROAD_CAUTION b { color:#b45309; } .legend .LAST_RESORT b { color:#7f1d1d; }
+  .road-flag { display:inline-block; margin:0 0 10px; padding:8px 12px; border-radius:9px; background:#fff3d6; border:1px solid #e6c76a; font-size:14px; }
+  .road-flag.LAST_RESORT { background:#fdeaea; border-color:#e0a5a0; }
+  td .road-mini { display:block; color:#7f1d1d; font-size:12px; }
+  table.segs th.road, table.segs td.road { text-align:right; white-space:nowrap; }
   #route-verdict { font-size:34px; font-weight:800; margin:0 0 6px; }
   .final-line { font-size:17px; font-weight:700; margin:0 0 12px; padding:10px 12px; border-radius:9px; background:#f2f4f7; }
   #route-map { width:100%; height:340px; border-radius:10px; border:1px solid var(--line); margin:10px 0 4px; background:#eef1f4; }
@@ -158,6 +166,15 @@
   <section id="route-card" data-testid="route-card">
     <p id="route-verdict" data-testid="route-verdict"></p>
     <div id="route-body"></div>
+    <div class="legend">
+      <div class="lg OK"><span class="lg-icon">✅</span><b>可通行</b><span>人行道淨寬都夠</span></div>
+      <div class="lg CAUTION"><span class="lg-icon">⚠️</span><b>貼邊小心</b><span>走得過，但只剩幾公分</span></div>
+      <div class="lg ROAD_CAUTION"><span class="lg-icon">🚸</span><b>可下車道，注意來車</b><span>人行道走不通，改走車道；速限 30、事故少</span></div>
+      <div class="lg NG"><span class="lg-icon">❌</span><b>過不去</b><span>人行道太窄或有固定障礙物</span></div>
+      <div class="lg LAST_RESORT"><span class="lg-icon">⚠️</span><b>下車道很危險，只有沒別條路時才走</b><span>速限 50 以上，或三年內事故密集</span></div>
+      <div class="lg NO_DATA"><span class="lg-icon">❓</span><b>無資料</b><span>這段沒有人行道普查資料</span></div>
+    </div>
+    <p class="note">「下車道」不是判定，是最後手段：人行道走不通時，輪椅只能下到車道走，上面寫的是那一段車道的速限與近三年事故數。只有樓梯才是真的走不了。沒有替代路線時，任何一段都不會被標成不能走——它就是那條唯一的路。</p>
   </section>
 
   <section id="result-card" data-testid="result-card">
@@ -305,11 +322,11 @@ function setMode(m) {
 $('mode-elevator').addEventListener('click', () => setMode('elevator'));
 $('mode-route').addEventListener('click', () => setMode('route'));
 
-const ROUTE_COLORS = { OK: '#1f8a4c', CAUTION: '#c98a00', NG: '#b3261e', NO_DATA: '#8a919c' };
-const ROUTE_LABELS = { OK: '可通行', CAUTION: '貼邊小心', NG: '過不去', NO_DATA: '無資料' };
+const ROUTE_COLORS = { OK: '#1f8a4c', CAUTION: '#c98a00', ROAD_CAUTION: '#d97706', NG: '#b3261e', LAST_RESORT: '#7f1d1d', NO_DATA: '#8a919c' };
+const ROUTE_LABELS = { OK: '可通行', CAUTION: '貼邊小心', ROAD_CAUTION: '可下車道，注意來車', NG: '過不去', LAST_RESORT: '下車道很危險，只有沒別條路時才走', NO_DATA: '無資料' };
 const routeLabel = (k) => ROUTE_LABELS[k] ?? k;
 let map = null, mapLayers = [];
-function drawRouteMap(r) {
+function drawRouteMap(r, alternative = null) {
   const el = $('route-map');
   if (!window.L) { el.innerHTML = '<p class="note" style="padding:14px">地圖底圖需要網路連線，下面的分段清單就是完整結果。</p>'; return; }
   if (!map) {
@@ -319,18 +336,19 @@ function drawRouteMap(r) {
   for (const l of mapLayers) l.remove();
   mapLayers = [];
   const pts = [];
-  for (const alt of r.alternatives ?? []) {
-    for (const s of alt.segments) {
-      const line = L.polyline(s.path, { color: '#2457d6', weight: 3, opacity: 0.45, dashArray: '5 7' }).addTo(map);
+  // 有替代路線時，主路線（含下車道段）畫成虛線墊在下面，替代路線才是預設顯示的那條。
+  const drawSegs = (segs, dashed, opacity) => {
+    for (const s of segs) {
+      const line = L.polyline(s.path, {
+        color: ROUTE_COLORS[s.verdict] ?? '#8a919c', weight: dashed ? 3 : 7, opacity,
+        ...(dashed ? { dashArray: '5 7' } : {}),
+      }).addTo(map).bindPopup(`${esc(s.roadZh)} ${esc(s.from ?? '')}→${esc(s.to ?? '')}，${s.clearM != null ? '淨寬 ' + s.clearM + ' m' : '無資料'}，${routeLabel(s.verdict)}${s.roadRisk ? `，速限 ${s.roadRisk.speedLimit} km/h、${s.roadRisk.accidentDensity} 件／100 m` : ''}`);
       mapLayers.push(line);
+      pts.push(...s.path);
     }
-  }
-  for (const s of r.segments) {
-    const line = L.polyline(s.path, { color: ROUTE_COLORS[s.verdict] ?? '#8a919c', weight: 7, opacity: 0.85 }).addTo(map)
-      .bindPopup(`${esc(s.roadZh)} ${esc(s.from ?? '')}→${esc(s.to ?? '')}，${s.clearM != null ? '淨寬 ' + s.clearM + ' m' : '無資料'}，${routeLabel(s.verdict)}`);
-    mapLayers.push(line);
-    pts.push(...s.path);
-  }
+  };
+  if (alternative) drawSegs(r.segments, true, 0.5);
+  drawSegs(alternative ? alternative.segments : r.segments, false, 0.9);
   for (const [label, p, color] of [['A', r.from, '#2457d6'], ['B', r.to, '#b3261e']]) {
     const mk = L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(map).bindTooltip(label);
     mapLayers.push(mk);
@@ -341,6 +359,10 @@ function drawRouteMap(r) {
 
 function segRow(s, badges) {
   const obs = s.obstacles ? s.obstacles.pole + s.obstacles.lamp + s.obstacles.hydrant + s.obstacles.busStop : null;
+  const risk = s.roadRisk;
+  const roadCell = risk
+    ? `${risk.speedLimit} km/h<span class="road-mini">${risk.speedSource === 'accident' ? '事故資料' : risk.speedSource === 'osm' ? 'OSM maxspeed' : '依道路等級預設'}｜${risk.accidentDensity} 件／100 m${risk.pedAccidents > 0 ? `｜行人 ${risk.pedAccidents} 件` : ''}</span>`
+    : '－';
   return `<tr class="${badges.includes('worst') ? 'seg-worst' : badges.includes('narrowest') ? 'seg-narrowest' : ''}">
     <td>${s.icon} ${routeLabel(s.verdict)}</td>
     <td>${esc(s.roadZh)}${badges.map((b) => `<span class="badge ${b}">${b === 'worst' ? '最差' : '最窄'}</span>`).join('')}</td>
@@ -348,6 +370,7 @@ function segRow(s, badges) {
     <td>${esc(s.side ?? '－')}</td>
     <td>${s.clearM != null ? s.clearM.toFixed(2) + ' m' : '無資料'}</td>
     <td>${obs ? obs : ''}</td>
+    <td class="road">${roadCell}</td>
     <td>${Math.round(s.meters)} m</td>
   </tr>`;
 }
@@ -370,10 +393,18 @@ function renderRoute(r) {
     else if (i === rt.narrowestIdx) badges.push('narrowest');
     return segRow(s, badges);
   }).join('');
-  const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>側</th><th>淨寬</th><th>障礙物</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const alts = (rt.alternatives ?? []).map((a) => `<div class="alt"><b>最少過不去路段的路線：</b>${a.icon} ${routeLabel(a.verdict)}，${a.distanceM} m（上面顯示的最短路線：${rt.icon} ${routeLabel(rt.verdict)}，${rt.distanceM} m）。${esc(a.summary)}</div>`).join('');
-  routeBody.innerHTML = finLine + summary + where + mapHtml + table + alts;
-  drawRouteMap(rt);
+  const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>側</th><th>淨寬</th><th>障礙物</th><th class="road">車道風險</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
+  // 要下車道時，卡片頂端先講清楚：有替代路線就說多走多遠，沒有就老實說這是唯一的走法。
+  const roadFlag = rt.hasLastResort
+    ? `<div class="road-flag LAST_RESORT">${rt.alternative
+      ? `這條路線有段要下車道；下面是避開它的走法（多走 ${rt.alternative.extraMeters} m）。`
+      : '沒有替代路線，這段要下車道，這是唯一的走法。'}</div>`
+    : (rt.roadSegments?.length ? '<div class="road-flag">這條路線有段人行道走不通，要下到車道走；下面是最短的走法。</div>' : '');
+  const alts = rt.alternative
+    ? `<div class="alt"><b>避開下車道的替代路線：</b>${rt.alternative.icon} ${routeLabel(rt.alternative.verdict)}，${rt.alternative.distanceM} m（主路線 ${rt.distanceM} m，多走 ${rt.alternative.extraMeters} m）。${esc(rt.alternative.summary)}</div>`
+    : '';
+  routeBody.innerHTML = finLine + roadFlag + summary + where + mapHtml + table + alts;
+  drawRouteMap(rt, rt.alternative);
 }
 
 async function runRoute() {

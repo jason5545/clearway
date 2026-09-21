@@ -107,12 +107,38 @@ section — Taipower poles, street lights, fire hydrants, bus-stop signs within 
 | ❌ **NG** | C < W + 0.20, or a CAUTION-width section with a fixed obstacle |
 | ❓ **NO DATA** | no sidewalk survey polygon matched — unknown is not OK |
 
-Route verdict = the worst section on the route. Two routes are computed: **shortest** (pure
-distance) and **fewest-blocked** (distance × weight: OK 1.0, NO DATA 1.5, CAUTION 2.0, NG 5.0,
-stairs unroutable) — the card shows both when they differ, so you can see how much a detour buys.
+Route verdict = the worst section on the route. The main route is **weighted** (distance × weight:
+OK 1.0, NO DATA 1.5, CAUTION 2.0, ROAD CAUTION 4.0, NG 5.0, LAST RESORT 10.0, stairs unroutable).
 Endpoints snap to the nearest OSM way within 100 m (else 422). Geocoding is Nominatim with a
 housenumber → road degradation chain (OSM has almost no Taiwan housenumbers), 1 req/s, cached in
 `cache/geocode.json`.
+
+### 下車道：車道風險（2026-09-21）
+
+**「不可下車道」是最後手段，不是判定。** 人行道走不通（NG）或沒有普查資料（NO_DATA）的路段，
+輪椅實際上會下到車道走；路線層要回答的是「下車道有多危險」，不是把那段擋掉。**只有樓梯是真的
+走不了。** 沒有替代路線時，任何一段都不會被標成不可通行——它就是那條唯一的路，卡片會老實說。
+
+判定只在該邊**兩側人行道都**是 NG 或 NO_DATA 時觸發（只要有一側走得過去，走的就是人行道）：
+
+| Verdict | Rule |
+|---|---|
+| 🚸 **ROAD_CAUTION**（可下車道，注意來車） | 速限 ≤ 30 km/h **且** 近三年事故密度 < `HIGH_DENSITY`（預設 3 件／100 m） |
+| ⚠️ **LAST_RESORT**（下車道很危險，只有沒別條路時才走） | 其他：速限 50 以上，或密度達門檻 |
+
+任一情況 `pedAccidents > 0` 時，段落會多一句「此段三年內有行人事故 N 件」。路線 verdict 取最差段，
+等級是 `OK < CAUTION < ROAD_CAUTION < LAST_RESORT < NO_ROUTE`；**NO_ROUTE 只在起終點 snap 不到或
+圖不連通時出現**，不會因為 LAST_RESORT 而回 NO_ROUTE。主路線含 LAST_RESORT 段時，會再算一條
+「避開 LAST_RESORT」的替代路線：替代存在且長度 ≤ 主路線 1.5 倍就兩條都給，卡片預設顯示替代路線
+並寫「多走 N m 避開下車道」；否則只給主路線，卡片頂端寫「沒有替代路線，X 段要下車道（速限…、三年
+…件事故），這是唯一的走法」。`/api/route` 每段多 `roadRisk: { speedLimit, speedSource,
+accidentDensity, pedAccidents, roadVerdict }`，路線多 `alternative`（null 或路線物件）；既有欄位全部保留。
+
+每條邊的兩個風險屬性在 build 階段算好、存進 `data/taipei-route.json`：`speedLimit` 是邊 30 m 內事故
+列的速限眾數（排除 0），沒有事故才用 OSM `maxspeed`，再沒有則依道路等級預設（住宅區 30、其餘 50），
+來源記在 `speedSource: accident|osm|default`；`accidentDensity` 是近三年去重後事故數 ÷ 邊長（每 100 m，
+**分母下限 30 m**，因為事故座標本身就有數公尺定位誤差，5 m 的交叉路口短邊不該算出「1000 件／100 m」）。
+密度門檻是 `src/route/road-risk.mjs` 匯出的 `HIGH_DENSITY`（預設 3）。
 
 ### Route data pipeline
 
