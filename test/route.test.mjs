@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 import { judgeSegment } from '../src/route/judge.mjs';
 import { RouteGraph } from '../src/route/graph.mjs';
 import { computeRoutes } from '../src/route/route.mjs';
+import { routeApi } from '../src/route/api.mjs';
+import { NeedCaptchaError } from '../src/els.mjs';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/taipei-route.json', import.meta.url)));
 const graph = new RouteGraph(DATA);
@@ -220,4 +222,28 @@ test('/api/route: unsnappable point → 422', async () => {
 test('/api/route: missing from → 422', async () => {
   const res = await fetch(`${base}/api/route?to=25.11189,121.52236`);
   assert.equal(res.status, 422);
+});
+
+// --- 目的地還沒快取（needCaptcha）：路線不能被丟掉 ---
+// 用一個「每次 list/detail 都丟 NeedCaptchaError」的 registry stub，完全不連網。
+const captchaRegistry = {
+  session: { alive: false },
+  async list() { throw new NeedCaptchaError(); },
+  async detail() { throw new NeedCaptchaError(); },
+};
+
+test('routeApi: check() throws needCaptcha → route survives, elevator.needCaptcha, final.pending=elevator', async () => {
+  const r = await routeApi(captchaRegistry, { from: '25.0416,121.5395', to: '台北市大安區忠孝東路三段54號', floor: '4', chair: 'Leon' });
+  assert.ok(r.route, 'route must still be returned');
+  assert.ok(r.route.segments.length, 'route has segments');
+  assert.equal(r.route.verdict, r.final.verdictKey, 'final falls back to the route verdict while the elevator is pending');
+  assert.equal(r.elevator.needCaptcha, true, 'elevator reports needCaptcha instead of throwing');
+  assert.equal(r.final.pending, 'elevator', 'final flags the pending elevator');
+  assert.equal(r.final.elevator, null, 'no elevator verdict yet');
+});
+
+test('routeApi: coordinate destination → elevator null, final.verdictKey === route.verdict', async () => {
+  const r = await routeApi(captchaRegistry, { from: '25.0416,121.5395', to: '25.0330,121.5350', floor: '1', chair: 'Leon' });
+  assert.equal(r.elevator, null, 'a coordinate destination has no elevator data');
+  assert.equal(r.final.verdictKey, r.route.verdict, 'final is the route verdict alone');
 });

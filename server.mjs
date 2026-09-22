@@ -67,10 +67,9 @@ async function api(req, res, url) {
     if (q.get('length') && q.get('width') && q.get('radius')) customChair = { length: +q.get('length'), width: +q.get('width'), turnRadius: +q.get('radius') };
     try {
       const result = await routeApi(registry, { from, to, floor, chair, customChair });
-      if (result.elevator && !result.elevator.error) cache.pushRecent({ address: result.elevator.address.zh, floor: result.elevator.floor, english: result.elevator.address.en });
+      if (result.elevator && !result.elevator.error && !result.elevator.needCaptcha) cache.pushRecent({ address: result.elevator.address.zh, floor: result.elevator.floor, english: result.elevator.address.en });
       return json(res, 200, result);
     } catch (e) {
-      if (e.needCaptcha) return json(res, 200, { needCaptcha: true, message: '目的地地址還沒有快取，請輸入登記系統的驗證碼後即時查詢。' });
       if (e.status) return json(res, e.status, { error: e.message });
       console.error(e);
       return json(res, 500, { error: e.message });

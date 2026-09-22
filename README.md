@@ -3,6 +3,10 @@
 **問題：**「我的輪椅從 A 點出發，推得到 B 那棟樓門口、進得了電梯嗎？」
 **回答：**逐段的人行道判定，加上 B 那棟樓的電梯判定，每一項都附上證據。
 
+一張表單、一張卡片：**出發點 A 留空**只查目的地電梯（比賽版流程，不另外留入口）；**A 有填**就查整趟，
+卡片從 A 排到目的樓層，最上面只有一個總判定（路線和電梯取較差的）。目的地還沒有快取時，路線照樣顯示，
+電梯那一步等驗證碼，輸入後補上。
+
 這個專案接續 [Can My Wheelchair Fit?](https://github.com/jason5545/can-my-wheelchair-fit)。
 那個 repo 是 2026-09-20 Claude Taipei Build Day 當天的參賽版本，只回答「這個地址的電梯進不進得去」，
 凍結在比賽當天的狀態。這裡從同一份程式碼接著往下做，git 歷史保留完整：
@@ -16,7 +20,7 @@
 介面是繁體中文；API 的判定 key 維持英文（`FITS`、`NG`、`LAST_RESORT`⋯）。
 判定規則以 Jason 自己的輪椅（Karma Leon，寬 0.62 m）和實地經驗校準，實地和普查資料不一致的地方會記錄下來。
 
-以下「Verdicts」到「Run」是電梯層，沿用 Build Day 的說明；「Route」之後是路線層和車道風險。
+以下「Verdicts」到「Run」是電梯層的判定規則，沿用 Build Day 的說明；「Route」之後是路線層和車道風險。
 
 ## Verdicts
 
@@ -97,9 +101,23 @@ npm start            # http://localhost:3000  (binds 0.0.0.0)
 the page shows the registry captcha, you type it, and the app runs the live sequence (one session,
 5-minute keep-alive). "Live query" bypasses the cache.
 
+One form, one card. Leave **出發點 A** empty and the page only answers the elevator question at the
+destination — exactly the Build Day flow, no separate entry point. Fill A in and the same submit
+answers the whole trip: A → each sidewalk section → B's doorstep → B's elevator → the target floor,
+with a single total verdict at the top (the worse of the route verdict and the elevator verdict).
+The elevator is the last step *of the route card*, not a second card: when the destination has no
+cached registry data yet, the route still renders in full, the elevator step shows the captcha
+inline, and the total verdict says so until you type the code and it re-runs.
+
 API: `GET /api/check?address=&floor=&chair=Leon|KP-40|KP-80|eFlexx|EVO[&length=&width=&radius=][&live=1]`,
 `GET /api/route?from=&to=&floor=&chair=…` (A → B route judgment, see below),
 `GET /api/session` → `{alive, passedAt}`, `GET /api/captcha`, `POST /api/captcha/check {code}`, `GET /api/recent`.
+
+`/api/route` always answers **HTTP 200** with `{route, elevator, final}`. When the destination
+address is not cached yet, `elevator` is `{needCaptcha: true, message}` instead of a verdict and
+`final` carries `pending: 'elevator'` with `verdictKey` set to the route verdict alone — the route is
+never thrown away. When the destination is a `lat,lng`, `elevator` is `null` and the total verdict is
+the route verdict only.
 
 ## Route: A → B plus the last 100 m (Taipei)
 
@@ -107,6 +125,14 @@ The elevator layer answers "can I get in at B". The route layer answers "can I r
 all". Both accept a Taipei address or a `lat,lng`; the route card lists every section with its
 evidence, and the **last-100-m verdict** is the worse of the route verdict and the elevator verdict
 at B (both are shown).
+
+The card reads top to bottom as one trip: the total verdict, then **A 起點** (road-risk flag, summary,
+map, section table, alternative route), then **B 門口 → 電梯** (the elevator judgment, final answer,
+cabin diagram, door/cabin/chair numbers, elevators serving the floor, building and permit, spec
+string — the same data and the same functions as the elevator-only card), then a closing line naming
+the target floor. The elevator step has four states: a normal verdict; a candidate list with a
+confirm button (a neighbouring number holds the elevators); the registry captcha when the address is
+not cached yet; and "destination is a coordinate, no elevator data" when B is not a door number.
 
 Section rule (chair width W, sidewalk net clear width C in metres, fixed obstacles counted per
 section — Taipower poles, street lights, fire hydrants, bus-stop signs within 1 m of the polygon):
@@ -211,7 +237,7 @@ side, which the card shows. Junction nodes (degree ≥ 3) get a RAMP flag when a
 * **OpenStreetMap** walkable ways (`footway|path|pedestrian|residential|living_street|
   unclassified|tertiary|secondary|primary` + `_link`, plus `steps` flagged unroutable;
   motorway/trunk excluded), 48,439 ways → 261,192 edges. © OpenStreetMap contributors, **ODbL**.
-  The map in Route mode renders OSM tiles (tile.openstreetmap.org) via Leaflet.
+  The route card's map renders OSM tiles (tile.openstreetmap.org) via Leaflet.
 
 Deliberately **not** used: 新工處's tppano.gov.taipei route network — it has no open license, and
 verification on 明德路 found it marks sections as narrow as 0.45 m clear as passable, so its
@@ -236,9 +262,11 @@ on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base 
 ## Demo-driver contract
 
 The on-stage demo is driven by a Playwright script on the narration's timestamps (my muscle control
-is not reliable enough for live clicking). The page provides six `data-testid`s from first paint:
+is not reliable enough for live clicking). The page provides nine `data-testid`s from first paint:
 `address-input`, `floor-input`, `wheelchair-select` (native `<select>`, option values `Leon`, `KP-40`,
-`KP-80`, `eFlexx`, `EVO`), `check-button`, `result-card`, `result-verdict`.
+`KP-80`, `eFlexx`, `EVO`), `check-button`, `result-card`, `result-verdict` (the elevator-only card,
+shown when 出發點 A is empty), and `from-input`, `route-card`, `route-verdict` (the route card, shown
+when A is filled). Only one card is ever visible at a time.
 
 ## Known limitations
 

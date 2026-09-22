@@ -35,6 +35,9 @@ function snapOr422(g, point, label) {
 function finalVerdict(route, elevator) {
   const routeLabel = ROUTE_VERDICTS[route.verdict].label;
   if (!elevator) return { verdict: routeLabel, verdictKey: route.verdict, reason: '目的地是座標不是門牌，最後一百公尺的判定只看路線。', route: route.verdict, elevator: null };
+  // 目的地地址還沒快取、人也還沒輸入驗證碼：路線已經算好了，先回總判定＝路線判定，
+  // 前端在「B 門口 → 電梯」那一步顯示驗證碼，驗過再重跑。
+  if (elevator.needCaptcha) return { verdict: routeLabel, verdictKey: route.verdict, pending: 'elevator', reason: '路線已算好；電梯還沒查，輸入驗證碼後補上。', route: route.verdict, elevator: null };
   if (elevator.error) return { verdict: routeLabel, verdictKey: route.verdict, reason: `路線：${routeLabel}。電梯查詢失敗：${elevator.error}`, route: route.verdict, elevator: null };
   const r = FINAL_RANK[route.verdict], e = FINAL_RANK[elevator.verdictKey];
   const worseIsElevator = e >= r;
@@ -47,7 +50,10 @@ function finalVerdict(route, elevator) {
 
 /**
  * { from, to, floor, chair, customChair } →
- * { route: { verdict, summary, worst, segments, alternatives, … }, elevator: <check() result|null>, final: { verdict, reason } }
+ * { route: { verdict, summary, worst, segments, alternatives, … }, elevator: <check() result | {needCaptcha:true} | null>, final: { verdict, reason } }
+ *
+ * 目的地地址還沒快取時，電梯那一格回 { needCaptcha: true, message }，HTTP 200，路線照常回傳；
+ * final 會帶 pending: 'elevator'，前端在電梯那一步顯示驗證碼，驗過再重跑整趟。
  */
 export async function routeApi(registry, { from, to, floor = '1', chair = 'Leon', customChair = null }) {
   const chairSpec = customChair ?? CHAIR_PRESETS[chair] ?? CHAIR_PRESETS.Leon;
@@ -60,7 +66,17 @@ export async function routeApi(registry, { from, to, floor = '1', chair = 'Leon'
   const route = computeRoutes(g, sFrom, sTo, chairSpec);
   if (!route) throw new RouteInputError('這兩點之間找不到不經樓梯的路線。');
 
-  const elevator = isLatLng(to) ? null : await check(registry, { address: to, floor, chair, live: false, customChair });
+  // 目的地地址還沒快取時，接住 needCaptcha：路線不受影響，照常回傳，電梯那一格換成 needCaptcha 訊息。
+  // 卡片（final）在 finalVerdict 裡會帶 pending: 'elevator'；驗證碼是前端在電梯那一步處理的。
+  let elevator = null;
+  if (!isLatLng(to)) {
+    try {
+      elevator = await check(registry, { address: to, floor, chair, live: false, customChair });
+    } catch (e) {
+      if (!e.needCaptcha) throw e;
+      elevator = { needCaptcha: true, message: '目的地地址還沒有快取，請輸入登記系統的驗證碼。' };
+    }
+  }
   const endFrom = { input: from, lat: gFrom.lat, lng: gFrom.lng, label: gFrom.label, level: gFrom.level, snapM: +sFrom.distM.toFixed(1) };
   const endTo = { input: to, lat: gTo.lat, lng: gTo.lng, label: gTo.label, level: gTo.level, snapM: +sTo.distM.toFixed(1) };
   // 替代路線（避開 LAST_RESORT）如果存在，也要有自己的起終點，卡片才能單獨畫它。

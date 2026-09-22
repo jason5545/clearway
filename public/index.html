@@ -14,7 +14,7 @@
   main { max-width:960px; margin:0 auto; padding:28px 24px 48px; }
   h1 { font-size:30px; margin:0 0 4px; }
   .sub { color:var(--muted); margin:0 0 22px; }
-  form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; display:grid; grid-template-columns: 1fr 120px 200px auto; gap:12px 14px; align-items:end; }
+  form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; display:grid; grid-template-columns: 1fr 1fr 120px 200px auto; gap:12px 14px; align-items:end; }
   label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; font-weight:600; }
   input, select { width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); }
   input:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; }
@@ -70,23 +70,34 @@
   .lg-icon { font-size:22px; line-height:1; }
   .lg.FITS { border-top-color:var(--fits); } .lg.STRAIGHT_IN { border-top-color:var(--straight); } .lg.SQUEEZE { border-top-color:var(--squeeze); } .lg.CANT_ENTER { border-top-color:var(--cant); } .lg.NO_ELEVATOR { border-top-color:var(--none); }
   .status { font-size:13px; color:var(--muted); margin-top:10px; }
-  @media (max-width:760px) { form { grid-template-columns:1fr 1fr; } form > .addr { grid-column:1 / -1; } }
-  /* Route mode */
-  .modes { display:flex; gap:8px; margin:0 0 14px; }
-  .modes button { background:#fff; color:var(--ink); border:1px solid var(--line); padding:9px 18px; font-weight:600; }
-  .modes button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .addr-from { display:none; }
-  form.route { grid-template-columns: 1fr 1fr 120px 200px auto; }
-  form.route .addr-from { display:block; }
-  @media (max-width:900px) { form.route { grid-template-columns:1fr 1fr; } form.route .addr, form.route .addr-from { grid-column:auto; } }
+  /* Route mode: one form, one card — the elevator is the last step of the route. */
+  @media (max-width:760px) { form { grid-template-columns:1fr 1fr; } form > .addr, form > .addr-from { grid-column:1 / -1; } }
+  /* One form, one card: the elevator is the last step of the route. */
+  #elev-step { border-top:1px dashed var(--line); margin-top:18px; padding-top:16px; }
+  .step-head { font-size:20px; font-weight:800; margin:0 0 8px; }
+  #route-verdict-line { font-size:16px; margin:0 0 16px; color:var(--muted); }
+  #elev-captcha-note { margin:0; }
+  .hidden { display:none !important; }
+  /* The captcha now lives inside the elevator step of the route card. */
+  #route-card #captcha { margin-top:14px; }
+  #elev-body { margin-top:4px; }
+  #route-tail { margin:16px 0 0; font-weight:700; }
+  /* 電梯那一步還沒查（等驗證碼）時，總判定先標一半。 */
+  #route-card.pending { border-style:dashed; }
   #route-card { display:none; margin-top:22px; background:var(--card); border:1px solid var(--line); border-left:10px solid var(--line); border-radius:14px; padding:22px 24px; }
   #route-card.on { display:block; }
   #route-card.OK { border-left-color:var(--fits); } #route-card.CAUTION { border-left-color:var(--straight); }
   #route-card.ROAD_CAUTION { border-left-color:#d97706; } #route-card.LAST_RESORT { border-left-color:#7f1d1d; }
   #route-card.NG { border-left-color:var(--cant); } #route-card.NO_DATA { border-left-color:var(--none); }
+  /* final.verdictKey 可能是路線判定，也可能是電梯判定（取較差的），兩套顏色都要有。 */
+  #route-card.FITS { border-left-color:var(--fits); } #route-card.STRAIGHT_IN { border-left-color:var(--straight); }
+  #route-card.SQUEEZE { border-left-color:var(--squeeze); } #route-card.CANT_ENTER { border-left-color:var(--cant); }
+  #route-card.NO_ELEVATOR { border-left-color:var(--none); }
   .OK #route-verdict { color:var(--fits); } .CAUTION #route-verdict { color:var(--straight); }
   .ROAD_CAUTION #route-verdict { color:#b45309; } .LAST_RESORT #route-verdict { color:#7f1d1d; }
   .NG #route-verdict { color:var(--cant); } .NO_DATA #route-verdict { color:var(--none); }
+  .FITS #route-verdict { color:var(--fits); } .STRAIGHT_IN #route-verdict { color:var(--straight); }
+  .SQUEEZE #route-verdict { color:var(--squeeze); } .CANT_ENTER #route-verdict { color:var(--cant); } .NO_ELEVATOR #route-verdict { color:var(--none); }
   .legend .ROAD_CAUTION b { color:#b45309; } .legend .LAST_RESORT b { color:#7f1d1d; }
   .road-flag { display:inline-block; margin:0 0 10px; padding:8px 12px; border-radius:9px; background:#fff3d6; border:1px solid #e6c76a; font-size:14px; }
   .road-flag.LAST_RESORT { background:#fdeaea; border-color:#e0a5a0; }
@@ -110,18 +121,13 @@
   <h1>我的輪椅進得去嗎？</h1>
   <p class="sub">從 A 到 B 的人行道走不走得通、到了 B 電梯進不進得去。資料：內政部全國電梯登記系統、JIS 車廂尺寸、臺北市人行道普查。</p>
 
-  <div class="modes">
-    <button type="button" id="mode-elevator" class="on">電梯</button>
-    <button type="button" id="mode-route">路線（A → B）</button>
-  </div>
-
   <form id="form" autocomplete="off">
     <div class="addr-from">
-      <label for="from-input">出發點 A（地址或 lat,lng）</label>
+      <label for="from-input">出發點 A（選填：地址或 lat,lng；留空只查電梯）</label>
       <input id="from-input" data-testid="from-input" type="text" placeholder="25.10984,121.51878（捷運明德站）">
     </div>
     <div class="addr">
-      <label for="address-input" id="address-label">地址（臺北市）</label>
+      <label for="address-input" id="address-label">目的地（臺北市地址或 lat,lng）</label>
       <input id="address-input" data-testid="address-input" type="text" placeholder="台北市信義區松仁路123號" required>
     </div>
     <div>
@@ -154,18 +160,23 @@
 
   <div class="chips" id="chips"></div>
 
-  <div id="captcha">
-    <span>這個地址還沒有快取，請輸入登記系統的驗證碼：</span>
-    <img id="captcha-img" alt="captcha">
-    <input id="captcha-code" type="text" placeholder="驗證碼" maxlength="8">
-    <button type="button" id="captcha-submit">送出</button>
-    <button type="button" id="captcha-refresh" style="background:#6b7280">換一張</button>
-    <span id="captcha-msg"></span>
-  </div>
-
   <section id="route-card" data-testid="route-card">
     <p id="route-verdict" data-testid="route-verdict"></p>
-    <div id="route-body"></div>
+    <p id="route-verdict-line"></p>
+    <div id="route-steps"></div>
+    <div id="elev-step">
+      <p class="step-head">B 門口 → 電梯</p>
+      <div id="elev-body"></div>
+      <div id="captcha">
+        <span>目的地地址還沒有快取，請輸入登記系統的驗證碼：</span>
+        <img id="captcha-img" alt="captcha">
+        <input id="captcha-code" type="text" placeholder="驗證碼" maxlength="8">
+        <button type="button" id="captcha-submit">送出</button>
+        <button type="button" id="captcha-refresh" style="background:#6b7280">換一張</button>
+        <span id="captcha-msg"></span>
+      </div>
+    </div>
+    <p id="route-tail"></p>
     <div class="legend">
       <div class="lg OK"><span class="lg-icon">✅</span><b>可通行</b><span>人行道淨寬都夠</span></div>
       <div class="lg CAUTION"><span class="lg-icon">⚠️</span><b>貼邊小心</b><span>走得過，但只剩幾公分（障礙物旁邊也一樣）</span></div>
@@ -215,8 +226,11 @@ function showChairDims() {
   $('custom').classList.toggle('on', sel.value === 'Custom');
   $('chair-dims').textContent = `${c.name === 'Custom' ? '自訂' : c.name}：長 ${c.length} × 寬 ${c.width} mm，迴轉半徑 ${c.turnRadius} mm`;
 }
-sel.addEventListener('change', () => { showChairDims(); if (mode === 'route' && lastRouteInputs) runRoute(); else recompute(); });
-for (const id of ['c-len', 'c-wid', 'c-rad']) $(id).addEventListener('input', () => { showChairDims(); if (mode === 'route' && lastRouteInputs) runRoute(); else recompute(); });
+let lastRouteInputs = null;
+// 只有一張表單：from 留空就只查電梯（run()），有填就查整趟（runRoute()）。
+const isRoute = () => !!$('from-input').value.trim();
+sel.addEventListener('change', () => { showChairDims(); if (isRoute() && lastRouteInputs) runRoute(); else recompute(); });
+for (const id of ['c-len', 'c-wid', 'c-rad']) $(id).addEventListener('input', () => { showChairDims(); if (isRoute() && lastRouteInputs) runRoute(); else recompute(); });
 showChairDims();
 
 function setCard(key, verdictText, html) {
@@ -238,7 +252,7 @@ function tagline(r) {
   }
 }
 
-function renderVerdict(r) {
+function renderVerdictParts(r) {
   const ev = r.evidence || {};
   const where = r.building
     ? `<p class="where"><b>${esc(r.building.zh)}</b>，${esc(r.address.zh)}，${r.floor} 樓</p>`
@@ -273,7 +287,13 @@ function renderVerdict(r) {
   const photo = ev.chair && CHAIR_PRESETS[r.chair?.name] ? `<figure class="chair-fig"><img width="120" height="110" src="/chairs/${esc(r.chair.name)}.png" alt="${esc(r.chair.name)}"><figcaption>Karma ${esc(r.chair.name)} · ${ev.chair.length} × ${ev.chair.width} mm</figcaption></figure>` : '';
   const tag = `<p class="tagline">${esc(tagline(r))}</p>`;
   const html = tag + (diagram ? `<div class="split"><div class="text">${where + why + evidence}</div><div class="figure">${diagram}${photo}</div></div>` : where + why + evidence);
-  setCard(r.verdictKey, `${r.icon} ${r.verdict}`, html);
+  return { verdictText: `${r.icon} ${r.verdict}`, verdictKey: r.verdictKey, tag, evidence, html };
+}
+
+function renderVerdict(r) {
+  const p = renderVerdictParts(r);
+  showElevatorOnly(); // 畫電梯卡就一定只留它一張（路線卡收起），維持「同一時間只顯示一張卡片」。
+  setCard(p.verdictKey, p.verdictText, p.html);
   for (const b of body.querySelectorAll('button.confirm')) b.addEventListener('click', () => { addr.value = b.dataset.address; run(); });
 }
 
@@ -305,25 +325,29 @@ async function run() {
   } catch (e) { status.textContent = '錯誤：' + e.message; }
   finally { btn.disabled = false; }
 }
-$('form').addEventListener('submit', (e) => { e.preventDefault(); mode === 'route' ? runRoute() : run(); });
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (isRoute()) { showOnly('route'); runRoute(); } else { showElevatorOnly(); run(); }
+});
 
-// ---------- Route mode (A → B) ----------
-let mode = 'elevator';
-let lastRouteInputs = null;
-const routeCard = $('route-card'), routeVerdictEl = $('route-verdict'), routeBody = $('route-body');
-function setMode(m) {
-  mode = m;
-  $('mode-elevator').classList.toggle('on', m === 'elevator');
-  $('mode-route').classList.toggle('on', m === 'route');
-  $('form').classList.toggle('route', m === 'route');
-  $('address-label').textContent = m === 'route' ? '目的地 B（地址或 lat,lng）' : '地址（臺北市）';
-  if (m === 'elevator') routeCard.classList.remove('on');
+// ---------- Route: A → B, then the elevator step at B ----------
+const routeCard = $('route-card'), routeVerdictEl = $('route-verdict'), routeBody = $('route-steps');
+const routeVerdictLine = $('route-verdict-line'), elevBody = $('elev-body'), routeTail = $('route-tail');
+// 只查電梯時顯示 #result-card；查整趟時顯示 #route-card，並把 #result-card 藏起來、清乾淨。
+function showOnly(which) {
+  routeCard.classList.toggle('on', which === 'route');
+  card.classList.toggle('hidden', which === 'route');
+  if (which === 'route') { card.className = 'hidden'; verdictEl.textContent = ''; body.innerHTML = ''; }
 }
-$('mode-elevator').addEventListener('click', () => setMode('elevator'));
-$('mode-route').addEventListener('click', () => setMode('route'));
+function showElevatorOnly() { card.classList.remove('hidden'); routeCard.classList.remove('on'); }
 
 const ROUTE_COLORS = { OK: '#1f8a4c', CAUTION: '#c98a00', ROAD_CAUTION: '#d97706', NG: '#b3261e', LAST_RESORT: '#7f1d1d', NO_DATA: '#8a919c' };
-const ROUTE_LABELS = { OK: '可通行', CAUTION: '貼邊小心', ROAD_CAUTION: '可下車道，注意來車', NG: '過不去', LAST_RESORT: '下車道很危險，只有沒別條路時才走', NO_DATA: '無資料' };
+const ROUTE_LABELS = { OK: '可通行', CAUTION: '貼邊小心', ROAD_CAUTION: '可下車道，注意來車', NG: '過不去', LAST_RESORT: '下車道很危險，只有沒別條路時才走', NO_DATA: '無資料', NO_ROUTE: '找不到路' };
+// 總判定的 key 可能是路線判定，也可能是電梯判定（兩者取較差的），兩套圖示都要有。
+const ROUTE_ICONS = {
+  OK: '✅', CAUTION: '⚠️', ROAD_CAUTION: '🚸', NG: '❌', LAST_RESORT: '⚠️', NO_DATA: '❓', NO_ROUTE: '❌',
+  FITS: '✅', STRAIGHT_IN: '⚠️', SQUEEZE: '⚠️❌', CANT_ENTER: '❌', NO_ELEVATOR: '❌',
+};
 const routeLabel = (k) => ROUTE_LABELS[k] ?? k;
 let map = null, mapLayers = [];
 function drawRouteMap(r, alternative = null) {
@@ -375,13 +399,27 @@ function segRow(s, badges) {
   </tr>`;
 }
 
+function renderElevStep(r) {
+  const e = r.elevator;
+  if (!e) {
+    elevBody.innerHTML = '<p class="note">目的地是座標，沒有電梯資料；總判定只看路線。</p>';
+    return;
+  }
+  if (e.needCaptcha) {
+    elevBody.innerHTML = `<p class="note">${esc(e.message || '目的地地址還沒有快取，請輸入登記系統的驗證碼。')}</p>`;
+    return;
+  }
+  if (e.error) { elevBody.innerHTML = `<p class="note">電梯查詢失敗：${esc(e.error)}</p>`; return; }
+  const p = renderVerdictParts(e);
+  elevBody.innerHTML = `<p id="elev-verdict">${esc(p.verdictText)}</p>${p.html}`;
+  for (const b of elevBody.querySelectorAll('button.confirm')) b.addEventListener('click', () => { addr.value = b.dataset.address; runRoute(); });
+}
 function renderRoute(r) {
-  const rt = r.route;
-  routeCard.className = 'on ' + rt.verdict;
-  routeVerdictEl.textContent = `${rt.icon} ${routeLabel(rt.verdict)}`;
-  const elev = r.elevator;
-  const fin = r.final;
-  const finLine = `<div class="final-line">最後一百公尺：${esc(fin.verdict)}。路線 ${esc(routeLabel(rt.verdict))}，電梯 ${esc(elev?.verdict ?? '不適用（B 是座標）')}，取較差的那個。</div>`;
+  const rt = r.route, fin = r.final;
+  routeCard.className = 'on ' + fin.verdictKey;
+  routeVerdictEl.textContent = `${ROUTE_ICONS[fin.verdictKey] ?? '❓'} ${fin.verdict}`;
+  routeVerdictLine.textContent = fin.reason;
+  if (fin.pending === 'elevator') { routeCard.classList.toggle('pending', true); openCaptcha('route'); } else { routeCard.classList.toggle('pending', false); $('captcha').classList.remove('on'); }
   const summary = `<p class="tagline">${esc(rt.summary)}</p>`;
   const where = `<p class="where">A：${esc(rt.from.input)} → (${rt.from.lat}, ${rt.from.lng})${rt.from.snapM ? `，貼齊路網 ${rt.from.snapM} m` : ''}<br>
     B：${esc(rt.to.input)} → (${rt.to.lat}, ${rt.to.lng})${rt.to.snapM ? `，貼齊路網 ${rt.to.snapM} m` : ''}${rt.to.level === 'road' ? '（只定位到路段，地理編碼查不到這個門牌）' : ''}<br>
@@ -394,8 +432,6 @@ function renderRoute(r) {
     return segRow(s, badges);
   }).join('');
   const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>側</th><th>淨寬</th><th>障礙物</th><th class="road">車道風險</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
-  // 要下車道時，卡片頂端先講清楚：有替代路線就說多走多遠；沒有替代路線的那句「這是唯一的走法」
-  // 已經在 summary（noAlternativeSentence）裡講過，這裡不再重複，只留旗標本身。
   const roadFlag = rt.hasLastResort
     ? `<div class="road-flag LAST_RESORT">${rt.alternative
       ? `這條路線有段要下車道；下面是避開它的走法（多走 ${rt.alternative.extraMeters} m）。`
@@ -404,22 +440,25 @@ function renderRoute(r) {
   const alts = rt.alternative
     ? `<div class="alt"><b>避開下車道的替代路線：</b>${rt.alternative.icon} ${routeLabel(rt.alternative.verdict)}，${rt.alternative.distanceM} m（主路線 ${rt.distanceM} m，多走 ${rt.alternative.extraMeters} m）。${esc(rt.alternative.summary)}</div>`
     : '';
-  routeBody.innerHTML = finLine + roadFlag + summary + where + mapHtml + table + alts;
+  routeBody.innerHTML = roadFlag + summary + where + mapHtml + table + alts;
+  renderElevStep(r);
+  routeTail.textContent = `到 ${floor.value || '1'} 樓`;
   drawRouteMap(rt, rt.alternative);
 }
 
 async function runRoute() {
+  showOnly('route');
   const c = chair();
   const p = new URLSearchParams({ from: $('from-input').value.trim(), to: addr.value.trim(), floor: floor.value || '1', chair: c.name });
   if (c.name === 'Custom') { p.set('length', c.length); p.set('width', c.width); p.set('radius', c.turnRadius); }
   btn.disabled = true; status.textContent = '規劃路線中…';
   try {
     const r = await (await fetch('/api/route?' + p)).json();
-    if (r.needCaptcha) { status.textContent = r.message; openCaptcha(); return; }
-    if (r.error) { routeCard.className = 'on'; routeVerdictEl.textContent = ''; routeBody.innerHTML = `<p class="placeholder">${esc(r.error)}</p>`; status.textContent = ''; return; }
+    if (r.error) { showOnly('route'); routeCard.className = 'on'; routeVerdictEl.textContent = ''; routeVerdictLine.textContent = ''; routeBody.innerHTML = `<p class="placeholder">${esc(r.error)}</p>`; elevBody.innerHTML = ''; routeTail.textContent = ''; status.textContent = ''; return; }
     lastRouteInputs = { from: p.get('from'), to: p.get('to') };
+    showOnly('route');
+    if (r.elevator && !r.elevator.error && !r.elevator.needCaptcha) last = r.elevator;
     renderRoute(r);
-    if (r.elevator && !r.elevator.error) { last = r.elevator; renderVerdict(r.elevator); }
     status.textContent = '';
     loadChips();
   } catch (e) { status.textContent = '錯誤：' + e.message; }
@@ -427,11 +466,16 @@ async function runRoute() {
 }
 
 // Captcha (human-in-the-loop): only on a cache miss with the live session not yet passed.
-function openCaptcha() { $('captcha').classList.add('on'); $('captcha-img').src = '/api/captcha?t=' + Date.now(); $('captcha-code').value = ''; $('captcha-code').focus(); $('captcha-msg').textContent = ''; }
+// 它掛在「B 門口 → 電梯」這一步裡；只查電梯時整塊搬到結果卡下面（同一顆元素，沒有複製）。
+function openCaptcha(where = 'elevator') {
+  const box = $('captcha');
+  (where === 'route' ? $('elev-step') : $('result-card')).appendChild(box);
+  box.classList.add('on'); $('captcha-img').src = '/api/captcha?t=' + Date.now(); $('captcha-code').value = ''; $('captcha-code').focus(); $('captcha-msg').textContent = '';
+}
 $('captcha-refresh').addEventListener('click', () => { $('captcha-img').src = '/api/captcha?t=' + Date.now(); });
 $('captcha-submit').addEventListener('click', async () => {
   const r = await (await fetch('/api/captcha/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: $('captcha-code').value }) })).json();
-  if (r.ok) { $('captcha-msg').textContent = '連線建立，查詢中…'; mode === 'route' ? runRoute() : run(); }
+  if (r.ok) { $('captcha-msg').textContent = '連線建立，查詢中…'; lastRouteInputs ? runRoute() : run(); }
   else { $('captcha-msg').textContent = r.error ? '錯誤：' + r.error : '驗證碼不對，換一張再試。'; $('captcha-img').src = '/api/captcha?t=' + Date.now(); }
 });
 
@@ -439,7 +483,7 @@ $('captcha-submit').addEventListener('click', async () => {
 async function loadChips() {
   const list = await (await fetch('/api/recent')).json();
   $('chips').innerHTML = list.map((r) => `<button type="button" class="chip" data-address="${esc(r.address || r.english)}" data-floor="${r.floor}">${esc(r.address || r.english)} · ${r.floor} 樓</button>`).join('');
-  for (const b of $('chips').querySelectorAll('.chip')) b.addEventListener('click', () => { addr.value = b.dataset.address; floor.value = b.dataset.floor; run(); });
+  for (const b of $('chips').querySelectorAll('.chip')) b.addEventListener('click', () => { addr.value = b.dataset.address; floor.value = b.dataset.floor; if (isRoute()) { showOnly('route'); runRoute(); } else { showElevatorOnly(); run(); } });
 }
 loadChips();
 </script>
