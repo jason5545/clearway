@@ -14,15 +14,55 @@ const graph = new RouteGraph(DATA);
 const LEON = { length: 1060, width: 620, turnRadius: 800 }; // W = 0.62 m
 
 const swById = (id) => DATA.sw.filter((s) => s.i === id).map((s) => ({ ...s, road: DATA.names[s.r], ps: DATA.names[s.ps], pe: DATA.names[s.pe] }));
+// 每個多邊形的可通行寬度：build 已經算好存在第 7 欄 p（沒有障礙物 = null）。
+// 判定要用兩個輸入：障礙物數（s.o 四欄加總，規則 1）與可通行寬度（s.p，規則 2）。
+// 兩者都要傳：p 是 null 不代表沒有障礙物（155 個多邊形就是這樣）。
 const obsTotal = (s) => s.o[0] + s.o[1] + s.o[2] + s.o[3];
+const passable = (s) => s.p ?? null;
 
+// 6029cad 的門檻測試（三個參數的舊呼叫要照舊能用）：淨寬 C 對椅寬 W，障礙物只在 CAUTION 區間降級。
 test('judgeSegment thresholds (Leon W=0.62: NG <0.82, CAUTION 0.82–0.92, OK ≥0.92; obstacle flips CAUTION→NG)', () => {
   assert.equal(judgeSegment(0.81, 0, 0.62).key, 'NG');
   assert.equal(judgeSegment(0.82, 0, 0.62).key, 'CAUTION');
   assert.equal(judgeSegment(0.89, 1, 0.62).key, 'NG'); // fixed obstacle in a CAUTION band
-  assert.equal(judgeSegment(0.92, 0, 0.62).key, 'OK');
-  assert.equal(judgeSegment(0.92, 5, 0.62).key, 'OK'); // obstacles never downgrade OK
+  assert.equal(judgeSegment(0.92, 5, 0.62).key, 'OK'); // no p given → obstacles never downgrade OK
   assert.equal(judgeSegment(null, 0, 0.62).key, 'NO_DATA'); // unmatched side is not OK
+});
+
+// --- Hybrid rule (Jason 2026-09-22): the passable width beside the obstacles is judged too, ---
+// --- but it may only make the verdict WORSE (m = min(p, C), the worse of the two wins). ---
+test('obstacle margin: a pole mid-strip halves the walkable width', () => {
+  // 1.20 m strip, pole dead centre → 0.60 m to each boundary, minus half the 0.30 m pole → 0.45 m
+  assert.equal(judgeSegment(1.20, 1, 0.62, 0.45).key, 'NG'); // 0.45 < 0.82
+});
+
+test('obstacle margin: a pole tight against the kerb leaves almost the whole strip', () => {
+  // 1.20 m strip, pole at the kerb → 1.20 − half the pole (0.15) → ≈ 0.90 m
+  assert.equal(judgeSegment(1.20, 1, 0.62, 0.90).key, 'CAUTION'); // 0.82 ≤ 0.90 < 0.92
+});
+
+test('obstacle margin: no obstacle means only the net width is judged', () => {
+  assert.equal(judgeSegment(0.89, 0, 0.62).key, 'CAUTION'); // the station-front stretch
+});
+
+test('obstacle margin: a lamp at the kerb of a 1.50 m strip stays OK', () => {
+  // 1.50 m strip, lamp at the kerb → 1.50 − half the lamp (0.125) → ≈ 1.37 m
+  assert.equal(judgeSegment(1.50, 1, 0.62, 1.37).key, 'OK'); // ≥ 0.92
+});
+
+test('obstacle margin cannot upgrade: a passable width wider than the net width is capped at the net width', () => {
+  // 111E0065: 0.85 m of net width with a Taipower pole — the polygon is the sidewalk's TOTAL
+  // width, so the measured passable width (1.25 m) came out wider than the surveyed net width.
+  // It must never turn NG into CAUTION; capped at C it just confirms NG.
+  assert.equal(judgeSegment(0.85, 1, 0.62, 1.25).key, 'NG');
+  // And a cap alone is never an upgrade either: OK net width stays OK, it cannot be promoted.
+  assert.equal(judgeSegment(1.50, 1, 0.62, 1.60).key, 'OK');
+});
+
+test('obstacle margin downgrades a wide strip: only 0.67 m left beside the obstacle', () => {
+  // BT3958032: 1.08 m of net width looks fine, but a street light leaves 0.67 m beside it
+  // (Jason's 2026-09-22 field note: the east sidewalk cannot be used here).
+  assert.equal(judgeSegment(1.10, 2, 0.62, 0.67).key, 'NG');
 });
 
 // --- Gold: 明德路 segment attributes straight from data/taipei-route.json (survey rows Jason validated 2026-09-21) ---
@@ -41,7 +81,7 @@ test('gold segments: 明德路 survey rows judge as expected for Leon', () => {
     const s = list.find((x) => x.d === dir && x.ps === ps && x.pe === pe);
     assert.ok(s, `${id} ${dir} ${ps}→${pe} must exist`);
     assert.ok(Math.abs(s.w - w) < 0.005, `${id} clear width ${s.w} ≈ ${w}`);
-    assert.equal(judgeSegment(s.w, obsTotal(s), 0.62).key, want, `${id} verdict`);
+    assert.equal(judgeSegment(s.w, obsTotal(s), 0.62, passable(s)).key, want, `${id} verdict`);
   }
   const [caution] = swById('BT3857027');
   assert.equal(obsTotal(caution), 0, 'the 0.89 m station-front segment must have 0 obstacles to stay CAUTION');
@@ -53,8 +93,8 @@ test('gold segments: 明德路 survey rows judge as expected for Leon', () => {
 
 test('gold segment 0.89 m stays CAUTION for KP-40 (W=0.665) and EVO (W=0.66)', () => {
   const [s] = swById('BT3857027');
-  assert.equal(judgeSegment(s.w, obsTotal(s), 0.665).key, 'CAUTION'); // 0.865 ≤ 0.89 < 0.965
-  assert.equal(judgeSegment(s.w, obsTotal(s), 0.66).key, 'CAUTION'); // 0.86 ≤ 0.89 < 0.96
+  assert.equal(judgeSegment(s.w, obsTotal(s), 0.665, passable(s)).key, 'CAUTION'); // 0.865 ≤ 0.89 < 0.965
+  assert.equal(judgeSegment(s.w, obsTotal(s), 0.66, passable(s)).key, 'CAUTION'); // 0.86 ≤ 0.89 < 0.96
 });
 
 // --- Route golds ---
@@ -101,7 +141,8 @@ test('route gold 2: 明德國小 → 振興街/337巷 — LAST_RESORT only on th
   // 東側只有 0.54 m＋3 個固定障礙物（BT3958026），對面西側 0.69 m＋路燈（BT3958013）、0.85 m＋路燈
   // （BT3958010）也過不去，這幾段判 LAST_RESORT 是對的，不是 bug。
   // 改成：路線上的 LAST_RESORT 只能落在這幾塊實測過不去的多邊形，而且每一段都要指出 polygonId。
-  const ALLOWED = new Set(['BT3958026', 'BT3958013', 'BT3958010', '111E0065', '111E0067']);
+  // BT3958032／BT3958033：Jason 2026-09-22 實地，東側人行道過不去，下車道到下一個斜坡道再上來。
+  const ALLOWED = new Set(['BT3958026', 'BT3958013', 'BT3958010', 'BT3958032', 'BT3958033', '111E0065', '111E0067']);
   const lr = r.segments.filter((s) => s.roadVerdict === 'LAST_RESORT');
   assert.ok(lr.length > 0, 'this route does have LAST_RESORT stretches — that is the point of this gold');
   for (const s of lr) {
@@ -120,7 +161,7 @@ test('route gold 2: 明德國小 → 振興街/337巷 — LAST_RESORT only on th
     assert.ok(sides.length > 0, `LAST_RESORT edge ${ei} must match at least one sidewalk polygon`);
     for (const i of sides) {
       const s = graph.sw[i];
-      const v = judgeSegment(s.w, obsTotal(s), 0.62);
+      const v = judgeSegment(s.w, obsTotal(s), 0.62, passable(s));
       assert.equal(v.key, 'NG', `edge ${ei} side ${s.i} (${s.w} m) must judge NG, got ${v.key}`);
     }
     // 兩側都不可用。78916（2.1 m 的連接段）東側 40 m 內沒有任何多邊形：那裡真的沒有人行道，
@@ -132,7 +173,7 @@ test('route gold 2: 明德國小 → 振興街/337巷 — LAST_RESORT only on th
     assert.ok(s.polygonId, `NG segment must name its polygon: ${s.from}→${s.to}`);
     const poly = graph.sw.find((x) => x.i === s.polygonId);
     assert.ok(poly, `polygon ${s.polygonId} must exist`);
-    assert.equal(judgeSegment(poly.w, obsTotal(poly), 0.62).key, 'NG', `NG segment ${s.polygonId} must judge NG from the survey`);
+    assert.equal(judgeSegment(poly.w, obsTotal(poly), 0.62, passable(poly)).key, 'NG', `NG segment ${s.polygonId} must judge NG from the survey`);
   }
 });
 

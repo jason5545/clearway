@@ -168,9 +168,9 @@
     <div id="route-body"></div>
     <div class="legend">
       <div class="lg OK"><span class="lg-icon">✅</span><b>可通行</b><span>人行道淨寬都夠</span></div>
-      <div class="lg CAUTION"><span class="lg-icon">⚠️</span><b>貼邊小心</b><span>走得過，但只剩幾公分</span></div>
+      <div class="lg CAUTION"><span class="lg-icon">⚠️</span><b>貼邊小心</b><span>走得過，但只剩幾公分（障礙物旁邊也一樣）</span></div>
       <div class="lg ROAD_CAUTION"><span class="lg-icon">🚸</span><b>可下車道，注意來車</b><span>人行道走不通，改走車道；速限 30、事故少</span></div>
-      <div class="lg NG"><span class="lg-icon">❌</span><b>過不去</b><span>人行道太窄或有固定障礙物</span></div>
+      <div class="lg NG"><span class="lg-icon">❌</span><b>過不去</b><span>人行道太窄，或障礙物旁邊不夠寬</span></div>
       <div class="lg LAST_RESORT"><span class="lg-icon">⚠️</span><b>下車道很危險，只有沒別條路時才走</b><span>速限 50 以上，或三年內事故密集</span></div>
       <div class="lg NO_DATA"><span class="lg-icon">❓</span><b>無資料</b><span>這段沒有人行道普查資料</span></div>
     </div>
@@ -342,7 +342,7 @@ function drawRouteMap(r, alternative = null) {
       const line = L.polyline(s.path, {
         color: ROUTE_COLORS[s.verdict] ?? '#8a919c', weight: dashed ? 3 : 7, opacity,
         ...(dashed ? { dashArray: '5 7' } : {}),
-      }).addTo(map).bindPopup(`${esc(s.roadZh)} ${esc(s.from ?? '')}→${esc(s.to ?? '')}，${s.clearM != null ? '淨寬 ' + s.clearM + ' m' : '無資料'}，${routeLabel(s.verdict)}${s.roadRisk ? `，速限 ${s.roadRisk.speedLimit} km/h、${s.roadRisk.accidentDensity} 件／100 m` : ''}`);
+      }).addTo(map).bindPopup(`${esc(s.roadZh)} ${esc(s.from ?? '')}→${esc(s.to ?? '')}，${s.clearM != null ? '淨寬 ' + s.clearM + ' m' : '無資料'}${s.passableM != null ? '（障礙物旁 ' + s.passableM + ' m）' : ''}，${routeLabel(s.verdict)}${s.roadRisk ? `，速限 ${s.roadRisk.speedLimit} km/h、${s.roadRisk.accidentDensity} 件／100 m` : ''}`);
       mapLayers.push(line);
       pts.push(...s.path);
     }

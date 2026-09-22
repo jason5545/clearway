@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import proj4 from 'proj4';
 import { downToRoadVerdict, densityPercentiles, densityP90, ACCIDENT_RADIUS_M, ACCIDENT_YEARS, EDGE_CLASS, highwayClass, nearestLaneEdge } from '../src/route/road-risk.mjs';
-import { judgeSegment } from '../src/route/judge.mjs';
+import { judgeSegment, polygonPassableWidth, OBSTACLE_WIDTH_M, NG_MARGIN, CAUTION_MARGIN } from '../src/route/judge.mjs';
 import { packRisk, densityOf } from '../src/route/graph.mjs';
 
 const RAW = new URL('../data/raw/', import.meta.url).pathname;
@@ -83,6 +83,7 @@ const sw = swGeo.features.map((f) => {
     id: p.ID, road: p.NAME_Road ?? '', dir: p.SW_DIRECT ?? '', ps: p.PSTART ?? '', pe: p.PEND ?? '',
     w: Math.round((+p.SWW_WTH || 0) * 100) / 100, code: p.code ?? '',
     multi, bbox: bboxOf(multi), obs: [0, 0, 0, 0], // poles, lamps, hydrants, bus stops
+    obsAt: [], // 這塊多邊形收到的障礙物座標（用來量障礙物旁邊剩多少寬度）
   };
 });
 console.log(`  ${sw.length} polygons`);
@@ -146,6 +147,8 @@ console.log('bus stops (SHP points) …');
 }
 
 // Obstacle → polygon: counts when within the polygon expanded by 1.0 m.
+// The same 1.0 m association decides which obstacles a polygon "has", and those same obstacles
+// are the ones whose alongside-clearance is measured for the polygon's passable width.
 console.log(`matching ${obstacles.length} obstacles to polygons (1.0 m buffer) …`);
 {
   const grid = new Grid(100);
@@ -155,10 +158,29 @@ console.log(`matching ${obstacles.length} obstacles to polygons (1.0 m buffer) �
       const s = sw[i];
       const b = s.bbox;
       if (o.x < b[0] - 1 || o.x > b[2] + 1 || o.y < b[1] - 1 || o.y > b[3] + 1) continue;
-      if (distToMulti(o.x, o.y, s.multi) <= 1.0) s.obs[o.t]++;
+      if (distToMulti(o.x, o.y, s.multi) <= 1.0) { s.obs[o.t]++; s.obsAt.push(o); }
     }
   }
 }
+
+// ---------- 2b. 障礙物旁邊剩下的可通行寬度 ----------
+// 每個有固定障礙物的多邊形，取「所有障礙物中最窄的那個可通行寬度」（公尺，小數 2 位）。
+// 沒有障礙物 → null。幾何細節與判定都在 src/route/judge.mjs（build 與執行期共用同一個函式）。
+console.log('clear width beside each fixed obstacle …');
+const passableW = new Array(sw.length).fill(null);
+{
+  const t0 = Date.now();
+  sw.forEach((s, i) => { passableW[i] = polygonPassableWidth(s.multi, s.obsAt); });
+  console.log(`  ${sw.filter((s) => s.obsAt.length).length} polygons have a fixed obstacle, ${Date.now() - t0} ms`);
+}
+// 舊判定（只比淨寬、障礙物只看數量）與新判定（淨寬 vs 障礙物旁寬度，取較差）對照用。
+const OLD_VERDICT = (clearM, obstacleCount, chairM) => {
+  if (clearM == null) return 'NO_DATA';
+  const cmm = Math.round(clearM * 1000), wmm = Math.round(chairM * 1000);
+  if (cmm < wmm + 200) return 'NG';
+  if (cmm < wmm + 300) return obstacleCount > 0 ? 'NG' : 'CAUTION';
+  return 'OK';
+};
 
 // ---------- 3. curb ramps ----------
 console.log('curb ramps …');
@@ -304,6 +326,8 @@ const nodeRamp = new Array(nodesT.length).fill(0); // 0 not a junction, 1 RAMP, 
 // 也就是預設輪椅）。真正的路線判定在執行期用實際椅寬重算，這裡只為了建檔統計與可重現的報表。
 const REF_CHAIR_W = 0.62;
 const NG_OR_NODATA = new Set(['NG', 'NO_DATA']);
+/** 一個多邊形的固定障礙物總數（電桿＋路燈＋消防栓＋公車站牌）。p 是 null 不代表沒有障礙物。 */
+const obsTotalOf = (s) => s.obs[0] + s.obs[1] + s.obs[2] + s.obs[3];
 /** 這條邊兩側的人行道是不是都走不了（都 NG 或都 NO_DATA，或根本沒匹配到側面）。
  *  只對有車道的邊成立：步行路（footway／path／pedestrian）沒有車道可下，兩側沒多邊形是 NO_DATA。 */
 function sidesAllBad(e) {
@@ -313,7 +337,7 @@ function sidesAllBad(e) {
   if (!idx.length) return true; // 兩側都沒有普查資料 → 只能下車道
   return idx.every((i) => {
     const sw2 = sw[i];
-    return NG_OR_NODATA.has(judgeSegment(sw2.w, sw2.obs[0] + sw2.obs[1] + sw2.obs[2] + sw2.obs[3], REF_CHAIR_W).key);
+    return NG_OR_NODATA.has(judgeSegment(sw2.w, obsTotalOf(sw2), REF_CHAIR_W, passableW[i]).key);
   });
 }
 
@@ -461,6 +485,121 @@ console.log(`  高密度門檻（等級 1／2 且有事故的邊的密度 p90，
 console.log(`  有事故的邊 ${edgesWithAccident.toLocaleString('en-US')}（${((edgesWithAccident / edges.length) * 100).toFixed(1)}%），有行人事故的邊 ${edgesPedAccident.toLocaleString('en-US')}`);
 console.log(`  速限來源：事故 ${speedSources.accident}（${((speedSources.accident / edges.length) * 100).toFixed(1)}%）／OSM ${speedSources.osm}／預設 ${speedSources.default}`);
 console.log(`  下車道邊數 ${downToRoadCount.toLocaleString('en-US')}（${((downToRoadCount / edges.length) * 100).toFixed(1)}%）：ROAD_CAUTION ${roadCautionCount.toLocaleString('en-US')}（${((roadCautionCount / edges.length) * 100).toFixed(1)}%）、LAST_RESORT ${lastResortCount.toLocaleString('en-US')}（${((lastResortCount / edges.length) * 100).toFixed(1)}%）`);
+
+// ---------- 6c. 障礙物旁可通行寬度的報表（Jason 2026-09-22 混合規則） ----------
+// 混合規則：先照舊規則判淨寬（CAUTION 區間有障礙物 → NG），再用 m = min(p, C) 判一次，
+// 取兩者較差。可通行寬度只能降級、不能升級。
+// 上一輪（commit 6029cad，本 repo 歷史）的全市數字只當對照，不用來調任何門檻或障礙物寬度。
+const PREV_ROUND = { commit: '6029cad', edges: 261192, edgesDownToRoad: 56671, edgesLastResort: 30589 };
+
+/** 取百分位（升冪取位，與 build 內其他百分位一致）。 */
+const percentile = (values, p) => {
+  if (!values.length) return 0;
+  const a = [...values].sort((x, y) => x - y);
+  return a[Math.min(a.length - 1, Math.floor(p * a.length))];
+};
+const verdictRank = { OK: 0, NO_DATA: 1, CAUTION: 2, NG: 3 };
+
+console.log('\n=== 1. 有障礙物的多邊形與可通行寬度分布 ===');
+{
+  const withObs = sw.filter((s) => obsTotalOf(s) > 0);
+  const idxWithObs = sw.map((s, i) => i).filter((i) => passableW[i] != null);
+  const widths = idxWithObs.map((i) => passableW[i]);
+  const q = (p) => percentile(widths, p).toFixed(2);
+  console.log(`有固定障礙物的多邊形：${withObs.length} / ${sw.length}（${((withObs.length / sw.length) * 100).toFixed(1)}%）`);
+  console.log(`其中有量到可通行寬度的：${idxWithObs.length}（${withObs.length - idxWithObs.length} 個障礙物在多邊形外、量不出來 → p 是 null）`);
+  console.log(`可通行寬度 p10 ${q(0.1)} m／p50 ${q(0.5)} m／p90 ${q(0.9)} m`);
+  const below = widths.filter((x) => x < REF_CHAIR_W + NG_MARGIN).length;
+  console.log(`可通行寬度 < W+${NG_MARGIN}（Leon ${REF_CHAIR_W} m）的多邊形：${below}（${((below / widths.length) * 100).toFixed(1)}%）`);
+  const wider = sw.filter((s, i) => passableW[i] != null && s.w != null && passableW[i] > s.w).length;
+  console.log(`可通行寬度 > 淨寬的多邊形：${wider} / ${idxWithObs.length}（${((wider / idxWithObs.length) * 100).toFixed(1)}%）← 多邊形是總寬、SWW_WTH 是淨寬，所以只能降級`);
+}
+
+console.log('\n=== 2. 判定改變的多邊形（舊 → 新） ===');
+{
+  const changes = new Map();
+  let upgrades = 0;
+  sw.forEach((s, i) => {
+    if (s.w == null) return;
+    const oldV = OLD_VERDICT(s.w, obsTotalOf(s), REF_CHAIR_W);
+    const newV = judgeSegment(s.w, obsTotalOf(s), REF_CHAIR_W, passableW[i]).key;
+    if (oldV === newV) return;
+    const k = `${oldV}→${newV}`;
+    changes.set(k, (changes.get(k) ?? 0) + 1);
+    if (verdictRank[newV] < verdictRank[oldV]) upgrades++;
+  });
+  const total = [...changes.values()].reduce((a, b) => a + b, 0);
+  console.log(`判定改變的多邊形：${total} / ${sw.length}（${((total / sw.length) * 100).toFixed(1)}%）`);
+  for (const [k, n] of [...changes.entries()].sort((a, b) => b[1] - a[1])) console.log(`  ${k}：${n}`);
+  if (!total) console.log('  （無）');
+  console.log(`升級（新判定比舊判定好：NG→CAUTION、NG→OK、CAUTION→OK）數：${upgrades}`);
+  if (upgrades !== 0) {
+    console.error(`\n!! 停止：有 ${upgrades} 個多邊形的判定被放寬了。剩餘寬度只能降級、不能升級，這一定是規則寫錯。停手回報，不改參數。`);
+    process.exit(3);
+  }
+}
+
+console.log('\n=== 3. 全市下車道／LAST_RESORT 邊數與比例（本輪 vs 上一輪 6029cad） ===');
+{
+  const fmt = (n, d) => `${n.toLocaleString('en-US')}（${((n / d) * 100).toFixed(2)}%）`;
+  console.log(`本輪      ：${edges.length} 條邊，下車道 ${fmt(downToRoadCount, edges.length)}，LAST_RESORT ${fmt(lastResortCount, edges.length)}（ROAD_CAUTION ${roadCautionCount.toLocaleString('en-US')}）`);
+  console.log(`上一輪    ：${PREV_ROUND.edges} 條邊（commit ${PREV_ROUND.commit}），下車道 ${fmt(PREV_ROUND.edgesDownToRoad, PREV_ROUND.edges)}，LAST_RESORT ${fmt(PREV_ROUND.edgesLastResort, PREV_ROUND.edges)}`);
+  console.log(`差異      ：下車道 ${(downToRoadCount - PREV_ROUND.edgesDownToRoad).toLocaleString('en-US')} 條，LAST_RESORT ${(lastResortCount - PREV_ROUND.edgesLastResort).toLocaleString('en-US')} 條（${(((lastResortCount / edges.length) - (PREV_ROUND.edgesLastResort / PREV_ROUND.edges)) * 100).toFixed(2)} 個百分點）`);
+}
+
+console.log('\n=== 4. 對照表（只印出，不用來調參數、也不寫成測試） ===');
+{
+  // Jason 實地判定：僅供對照顯示，程式中任何計算都不讀這張表。
+  const JASON_FIELD = {
+    BT3958026: 'CAUTION（過電桿要小心，過得去）',
+    BT3958013: 'NG（幾乎不能用）',
+    BT3958010: 'NG',
+    '111E0065': 'NG',
+    '111E0067': '（無）',
+    BT3857027: 'CAUTION',
+    BT3857038: '（無）',
+    BT3958032: 'NG（下車道，到斜坡道再上來）',
+    BT3958033: 'NG（下車道，到斜坡道再上來）',
+  };
+  const OBS_NAMES = ['電桿', '路燈', '消防栓', '公車站牌'];
+  const rows = [];
+  for (const id of Object.keys(JASON_FIELD)) {
+    sw.forEach((s, i) => {
+      if (s.id !== id) return;
+      const kinds = s.obs.map((n, k) => (n ? `${OBS_NAMES[k]}×${n}` : '')).filter(Boolean).join('＋') || '無';
+      rows.push({
+        id: s.id, dir: s.dir, w: s.w, kinds, obs: obsTotalOf(s),
+        pass: passableW[i],
+        old: OLD_VERDICT(s.w, obsTotalOf(s), REF_CHAIR_W),
+        now: judgeSegment(s.w, obsTotalOf(s), REF_CHAIR_W, passableW[i]).key,
+        field: JASON_FIELD[id],
+      });
+    });
+  }
+  const pad = (v, n) => String(v ?? '－').padEnd(n, ' ');
+  console.log(`  ${pad('polygonId', 11)} ${pad('側別', 5)} ${pad('淨寬', 7)} ${pad('障礙物', 16)} ${pad('障礙數', 7)} ${pad('可通行寬', 9)} ${pad('舊判定', 8)} ${pad('新判定', 8)} Jason 實地判定`);
+  for (const r of rows) {
+    console.log(`  ${pad(r.id, 11)} ${pad(r.dir, 5)} ${pad(r.w, 7)} ${pad(r.kinds, 16)} ${pad(r.obs, 7)} ${pad(r.pass, 9)} ${pad(r.old, 8)} ${pad(r.now, 8)} ${r.field}`);
+  }
+  if (!rows.length) console.log('  （這幾個 polygonId 都不在圖上）');
+}
+
+// ---------- 6d. 停止條件 ----------
+{
+  const withObs = sw.map((s, i) => i).filter((i) => passableW[i] != null).map((i) => passableW[i]);
+  const p50 = withObs.length ? percentile(withObs, 0.5) : 0;
+  const lrRate = (lastResortCount / edges.length) * 100;
+  if (lrRate > 15) {
+    console.error(`\n!! 停止：LAST_RESORT 比例 ${lrRate.toFixed(2)}% 超過 15%（${lastResortCount} / ${edges.length}）。不調門檻、不改障礙物寬度，停手回報。`);
+    process.exit(3);
+  }
+  if (p50 < 0.5) {
+    console.error(`\n!! 停止：可通行寬度 p50 ${p50.toFixed(2)} m 低於 0.5 m，座標誤差大到算不準。不調參數，停手回報。`);
+    console.error(`   分布：p10 ${percentile(withObs, 0.1).toFixed(2)}／p25 ${percentile(withObs, 0.25).toFixed(2)}／p50 ${p50.toFixed(2)}／p75 ${percentile(withObs, 0.75).toFixed(2)}／p90 ${percentile(withObs, 0.9).toFixed(2)}`);
+    process.exit(3);
+  }
+  console.log(`\n停止條件檢查：LAST_RESORT ${lrRate.toFixed(2)}%（門檻 15%）OK、可通行寬度 p50 ${p50.toFixed(2)} m（門檻 0.5 m）OK。`);
+}
 // ---------- 7. emit ----------
 const names = []; const nameIdx = new Map();
 const ni = (s) => {
@@ -468,7 +607,7 @@ const ni = (s) => {
   if (!nameIdx.has(s)) { nameIdx.set(s, names.length); names.push(s); }
   return nameIdx.get(s);
 };
-const swOut = sw.map((s) => ({ i: s.id, r: ni(s.road), d: s.dir, ps: ni(s.ps), pe: ni(s.pe), w: s.w, o: s.obs }));
+const swOut = sw.map((s, i) => ({ i: s.id, r: ni(s.road), d: s.dir, ps: ni(s.ps), pe: ni(s.pe), w: s.w, o: s.obs, p: passableW[i] }));
 // 節點：公寸差分字串（見 src/route/graph.mjs decodeNodes），比 [[lat,lng],…] 小 3 倍。
 // 差分是與前一個節點的差，直接累加，不會因為順序而有誤差累積（整數運算）。
 const nodesOut = (() => {

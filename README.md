@@ -10,7 +10,7 @@
 | 層 | 回答什麼 | 從哪裡來 |
 |---|---|---|
 | 電梯層 | B 的電梯車廂和門，我的輪椅進不進得去 | Build Day 版本（2026-09-20），原封不動 |
-| 路線層 | A 到 B 每一段人行道淨寬夠不夠、有沒有電桿路燈擋路 | 2026-09-21 起新增，臺北市 |
+| 路線層 | A 到 B 每一段人行道淨寬夠不夠、障礙物旁邊還剩多寬 | 2026-09-21 起新增，臺北市 |
 | 車道風險 | 人行道過不去、只能下車道時，那一段車道有多危險 | 2026-09-21 起新增，臺北市交通事故明細 |
 
 介面是繁體中文；API 的判定 key 維持英文（`FITS`、`NG`、`LAST_RESORT`⋯）。
@@ -111,12 +111,31 @@ at B (both are shown).
 Section rule (chair width W, sidewalk net clear width C in metres, fixed obstacles counted per
 section — Taipower poles, street lights, fire hydrants, bus-stop signs within 1 m of the polygon):
 
-| Verdict | Rule |
+Two verdicts are computed and **the worse one wins**:
+1. the surveyed net clear width **C**, and
+2. the clear width left beside the narrowest fixed obstacle in the section, **capped at the net
+   width** — m = min(P, C), judged with the same thresholds.
+
+| Verdict | Rule (X = C for the first judgment, X = min(P, C) for the second) |
 |---|---|
-| ✅ **OK** | C ≥ W + 0.30 |
-| ⚠️ **CAUTION** | W + 0.20 ≤ C < W + 0.30 — edge-to-edge, zero margin, full attention; **any fixed obstacle in the section flips it to NG** |
-| ❌ **NG** | C < W + 0.20, or a CAUTION-width section with a fixed obstacle |
+| ✅ **OK** | X ≥ W + 0.30 |
+| ⚠️ **CAUTION** | W + 0.20 ≤ X < W + 0.30 — edge-to-edge, zero margin, full attention |
+| ❌ **NG** | X < W + 0.20, or a CAUTION-width **net** section (X = C) with a fixed obstacle |
 | ❓ **NO DATA** | no sidewalk survey polygon matched — unknown is not OK |
+
+**The obstacle margin may only downgrade.** The polygon geometry is the sidewalk's *total* width
+(kerb to kerb, tree pits and utility strips included), while the survey's `SWW_WTH` is the *net*
+width. Of the 10,036 polygons with a fixed obstacle, **7,138 (71.1%) came out with a passable
+width wider than the net width** — mostly obstacles that sit inside the total width but outside
+the net strip. Letting that widen a verdict would turn NG stretches into CAUTION, which is how a
+0.85 m stretch beside a pole got called walkable. So P is capped at C and can never improve the
+verdict; it can only add a downgrade.
+
+The obstacle count is always passed into the judgment explicitly, never inferred from P: **155
+polygons have obstacles whose geometry could not be measured** (the obstacle sits within the 1 m
+association buffer but outside the polygon), so their P is null while the section still has
+obstacles. The obstacle widths used to measure P (Taipower pole 0.30 m, street light 0.25 m,
+fire hydrant 0.30 m, bus-stop sign 0.40 m) are **assumed values, not surveyed**.
 
 Route verdict = the worst section on the route. The main route is **weighted** (distance × weight:
 OK 1.0, NO DATA 1.5, CAUTION 2.0, ROAD CAUTION 4.0, NG 5.0, LAST RESORT 10.0, stairs unroutable).

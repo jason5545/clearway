@@ -152,8 +152,10 @@ export class RouteGraph {
     for (const [side, swIdx] of [['L', e[5]], ['R', e[6]]]) {
       if (swIdx < 0) continue;
       const s = this.sw[swIdx];
+      // 障礙物數一定要傳：155 個多邊形有障礙物但算不出可通行寬度（p 是 null），
+      // 不能用 p 有沒有值來判斷這一段有沒有障礙物。
       const obs = s.o[0] + s.o[1] + s.o[2] + s.o[3];
-      sides.push({ side, swIdx, v: judgeSegment(s.w, obs, chairWidthM), w: s.w });
+      sides.push({ side, swIdx, v: judgeSegment(s.w, obs, chairWidthM, s.p ?? null), w: s.w });
     }
     if (!sides.length) return { tier: 'NO_DATA', side: null, swIdx: -1 };
     sides.sort((a, b) => a.v.rank - b.v.rank || b.w - a.w);
@@ -198,7 +200,9 @@ export class RouteGraph {
     if (!idx.length) return true; // 兩側都沒有普查資料 → 只能下車道
     return idx.every((i) => {
       const s = this.sw[i];
-      return mustUseRoad(judgeSegment(s.w, s.o[0] + s.o[1] + s.o[2] + s.o[3], chairWidthM).key);
+      // 同 edgeTier：障礙物數一定要傳，不能用 p 是不是 null 來判斷有沒有障礙物。
+      const obs = s.o[0] + s.o[1] + s.o[2] + s.o[3];
+      return mustUseRoad(judgeSegment(s.w, obs, chairWidthM, s.p ?? null).key);
     });
   }
 
