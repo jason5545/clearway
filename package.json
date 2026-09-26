@@ -1,7 +1,7 @@
 {
-  "name": "can-my-wheelchair-fit",
+  "name": "wheelchair-last-100m",
   "version": "0.1.0",
-  "description": "Can my wheelchair get into the elevator at this address? Taiwan elevator registry + JIS cabin dimensions + wheelchair presets.",
+  "description": "Plan a wheelchair route from A to B using Taipei sidewalk data, then check whether the elevator at B fits.",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",

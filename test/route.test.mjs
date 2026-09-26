@@ -114,8 +114,7 @@ test('route gold 1: MRT 明德站 → 明德國小 — route exists, walks 明�
   assert.ok(r.distanceM >= 350 && r.distanceM <= 800, `distance ${r.distanceM} m in [350, 800]`);
   // 車道風險不是「走不了」：起終點都在圖上，所以永遠不該是 NO_ROUTE。
   assert.notEqual(r.verdict, 'NO_ROUTE');
-  // 這條路線會經過站前的懷德街→東華街一段（人行道 NG、只能下車道），所以 verdict 通常是
-  // LAST_RESORT。但不把它釘死：只要求「如果是 LAST_RESORT，最差段必須在明德路上、且一端是懷德街」。
+  // 2026-09-26 重跑結果是 NG、623 m。保留條件分支，供路線日後變成 LAST_RESORT 時檢查最差段位置。
   if (r.verdict === 'LAST_RESORT') {
     assert.ok(r.hasLastResort, 'LAST_RESORT verdict must be flagged');
     assert.ok(r.worst, 'a LAST_RESORT route has a worst segment');

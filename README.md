@@ -18,7 +18,7 @@
 | 車道風險 | 人行道過不去、只能下車道時，那一段車道有多危險 | 2026-09-21 起新增，臺北市交通事故明細 |
 
 介面是繁體中文；API 的判定 key 維持英文（`FITS`、`NG`、`LAST_RESORT`⋯）。
-判定規則以 Jason 自己的輪椅（Karma Leon，寬 0.62 m）和實地經驗校準，實地和普查資料不一致的地方會記錄下來。
+人行道判定全部來自普查資料加現行演算法，目前還沒有實地修正；實地複查排在系統完成之後，由 Jason 進行。
 
 以下「Verdicts」到「Run」是電梯層的判定規則，沿用 Build Day 的說明；「Route」之後是路線層和車道風險。
 
@@ -92,10 +92,18 @@ live: the cache was seeded from raw HTML responses captured on 2026-09-18 and 20
 ## Run
 
 ```bash
-npm install          # cheerio only
-npm test             # parsers on the raw fixtures + end-to-end over the seeded cache
-npm start            # http://localhost:3000  (binds 0.0.0.0)
+npm install                         # install package dependencies
+npm test                            # run the offline test suite
+npm start                           # http://localhost:3000 (binds 0.0.0.0)
+npm run seed                        # seed the elevator lookup cache
+npm run fetch-route-data            # fetch Taipei route-layer sources into data/raw/
+npm run build-route-graph           # rebuild data/taipei-route.json
+npm run street-view-review          # write reports/street-view-review.csv and .md
+npm run county-sidewalk-gaps        # write docs/county-sidewalk-gaps.json and .md
 ```
+
+The nationwide 202606 ZIP is optional and is not fetched by default. Fetch it only when needed with
+`npm run fetch-route-data -- --include-national-sidewalks`.
 
 `cache/` ships in the repo, so the five demo addresses work offline. A new address is a cache miss:
 the page shows the registry captcha, you type it, and the app runs the live sequence (one session,
@@ -113,11 +121,15 @@ API: `GET /api/check?address=&floor=&chair=Leon|KP-40|KP-80|eFlexx|EVO[&length=&
 `GET /api/route?from=&to=&floor=&chair=…` (A → B route judgment, see below),
 `GET /api/session` → `{alive, passedAt}`, `GET /api/captcha`, `POST /api/captcha/check {code}`, `GET /api/recent`.
 
-`/api/route` always answers **HTTP 200** with `{route, elevator, final}`. When the destination
-address is not cached yet, `elevator` is `{needCaptcha: true, message}` instead of a verdict and
-`final` carries `pending: 'elevator'` with `verdictKey` set to the route verdict alone — the route is
-never thrown away. When the destination is a `lat,lng`, `elevator` is `null` and the total verdict is
-the route verdict only.
+Successful `/api/route` requests answer **HTTP 200** with `{route, elevator, final}`; invalid or
+unsnappable endpoints answer HTTP 422. When the destination address is not cached yet, `elevator` is
+`{needCaptcha: true, message}` instead of a verdict and `final` carries `pending: 'elevator'` with
+`verdictKey` set to the route verdict alone — the route is never thrown away. When the destination is
+a `lat,lng`, `elevator` is `null` and the total verdict is the route verdict only.
+
+Each route segment includes a `streetViewUrl` at the segment's path midpoint. The main route and any
+alternative route each include `roadRuns`, which group consecutive road sections and identify the
+nearby curb ramp to leave and rejoin the sidewalk.
 
 ## Route: A → B plus the last 100 m (Taipei)
 
@@ -183,7 +195,7 @@ housenumber → road degradation chain (OSM has almost no Taiwan housenumbers), 
 | ⚠️ **LAST_RESORT**（下車道很危險，只有沒別條路時才走） | 其他：速限 50 以上，或密度達門檻 |
 
 任一情況 `pedAccidents > 0` 時，段落會多一句「此段三年內有行人事故 N 件」。路線 verdict 取最差段，
-等級是 `OK < CAUTION < ROAD_CAUTION < LAST_RESORT < NO_ROUTE`；**NO_ROUTE 只在起終點 snap 不到或
+等級包含 `OK < NO_DATA < CAUTION < ROAD_CAUTION < NG < LAST_RESORT < NO_ROUTE`；**NO_ROUTE 只在起終點 snap 不到或
 圖不連通時出現**，不會因為 LAST_RESORT 而回 NO_ROUTE。主路線含 LAST_RESORT 段時，會再算一條
 「避開 LAST_RESORT」的替代路線：替代存在且長度 ≤ 主路線 1.5 倍就兩條都給，卡片預設顯示替代路線
 並寫「多走 N m 避開下車道」；否則只給主路線，卡片頂端寫「沒有替代路線，X 段要下車道（速限…、三年
@@ -241,6 +253,8 @@ side, which the card shows. Junction nodes (degree ≥ 3) get a RAMP flag when a
   (`SWW_WTH`), 15,053 MultiPolygons, EPSG:3826.
   [data.taipei](https://data.taipei/dataset/detail?id=715d3a83-8445-4496-b6bf-b0900538b7e7),
   政府資料開放授權條款第 1 版.
+* **國土署全國人行道資料 202606 版** — 22 個縣市的 WGS84 GeoJSON，只供缺漏比例報告使用，不參與臺北路線判定。
+  [data.gov.tw/dataset/58791](https://data.gov.tw/dataset/58791).
 * **臺北市人行道固定設施物_無障礙斜坡道** — 34,684 curb ramp points.
   [data.taipei](https://data.taipei/dataset/detail?id=8ab0c662-b560-4310-a825-001ae7fdc524),
   政府資料開放授權條款第 1 版.
@@ -271,6 +285,9 @@ on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base 
 * No arcade (騎樓) data anywhere; no transformer-box (變電箱) point data exists in open data; no
   curb heights or slopes. Ramp search uses distance to the route line and does not distinguish which
   side of the road the ramp is on.
+* 人行道判定全部來自普查資料加現行演算法，目前還沒有實地修正；實地複查排在系統完成之後，由 Jason 進行。
+* 街景功能只提供連結，不下載影像，也不自動判讀畫面。
+* 全國缺漏指標只檢查寬度欄位，不是人行道覆蓋率；計算覆蓋率還需要道路路網長度。
 * Edge ↔ polygon matching uses edge midpoints with 1–6 m probes: on wide roads a side can be
   missed (one-sided match or NO DATA), and a long edge inherits its midpoint's section.
 * The survey's PSTART/PEND text is not an ordered milepost — route distances come from OSM edge
