@@ -407,6 +407,7 @@ function segRow(s, badges) {
     <td>${s.icon} ${routeLabel(s.verdict)}</td>
     <td>${esc(s.roadZh)}${badges.map((b) => `<span class="badge ${b}">${b === 'worst' ? '最差' : '最窄'}</span>`).join('')}</td>
     <td>${s.from != null ? `${esc(s.from)} → ${esc(s.to)}` : '－'}</td>
+    <td>${s.streetViewUrl ? `<a href="${esc(s.streetViewUrl)}" target="_blank" rel="noopener">街景</a>` : '－'}</td>
     <td>${esc(s.side ?? '－')}</td>
     <td>${s.clearM != null ? s.clearM.toFixed(2) + ' m' : '無資料'}</td>
     <td>${obs ? obs : ''}</td>
@@ -447,7 +448,7 @@ function renderRoute(r) {
     else if (i === rt.narrowestIdx) badges.push('narrowest');
     return segRow(s, badges);
   }).join('');
-  const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>側</th><th>淨寬</th><th>障礙物</th><th class="road">車道風險</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>街景</th><th>側</th><th>淨寬</th><th>障礙物</th><th class="road">車道風險</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
   const roadRunsHtml = (route) => (route.roadRuns ?? []).map((run, i) => `<p class="road-run"><b>下車道 ${i + 1}（${routeLabel(run.verdict)}）</b>${esc(roadRunSentence(run))}</p>`).join('');
   const roadFlag = rt.hasLastResort
     ? `<div class="road-flag LAST_RESORT">${rt.alternative

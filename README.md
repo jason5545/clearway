@@ -208,6 +208,12 @@ accidentDensity, pedAccidents, roadVerdict }`，路線多 `alternative`（null �
 內最近的回人行道斜坡道。斜坡道必須距離路線折線 15 m 內；搜尋依行進方向標示左手邊或右手邊。
 登錄資料找不到合適斜坡道時，卡片會明確說明前後 100 m 內沒有登錄點。
 
+### 街景複查
+
+每段路線都提供 Google Maps 街景連結，連到該段路徑中點並依人行道側別設定朝向。`npm run street-view-review`
+會輸出需複查路段清單；它只提供連結與普查資料線索，不下載街景影像，也不替人判讀。若設定
+`GOOGLE_MAPS_API_KEY`，才會查詢 Street View metadata 的拍攝日期與狀態，最多並行 4 筆；未設定時略過。
+
 ### Route data pipeline
 
 ```bash

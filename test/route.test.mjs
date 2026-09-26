@@ -11,6 +11,7 @@ import { computeRoutes } from '../src/route/route.mjs';
 import { routeApi } from '../src/route/api.mjs';
 import { NeedCaptchaError } from '../src/els.mjs';
 import { roadRunSentence } from '../src/route/presentation.mjs';
+import { pathMidpoint, streetViewUrl } from '../src/route/street-view.mjs';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/taipei-route.json', import.meta.url)));
 const graph = new RouteGraph(DATA);
@@ -233,6 +234,23 @@ test('road-run card uses fixed wording when either ramp is missing', () => {
     '前 100 m 內沒有登錄的斜坡道可以下車道。沿車道 50.8 m。後 100 m 內沒有登錄的斜坡道可以回人行道。');
 });
 
+test('Street View URL uses the segment midpoint and side heading', () => {
+  const point = pathMidpoint([[25.100000, 121.500000], [25.102000, 121.502000]]);
+  assert.ok(Math.abs(point.lat - 25.101) < 0.00001);
+  assert.ok(Math.abs(point.lng - 121.501) < 0.00001);
+  assert.equal(streetViewUrl(point, '北側'), `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${point.lat.toFixed(6)},${point.lng.toFixed(6)}&heading=0`);
+  assert.ok(streetViewUrl(point, '東側').endsWith('&heading=90'));
+  assert.ok(streetViewUrl(point, '南側').endsWith('&heading=180'));
+  assert.ok(streetViewUrl(point, '西側').endsWith('&heading=270'));
+  assert.ok(!streetViewUrl(point, null).includes('heading='));
+  assert.ok(!streetViewUrl(point, '中間').includes('heading='));
+});
+
+test('route table renders each Street View URL in a safe new tab', () => {
+  const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.ok(page.includes('<a href="${esc(s.streetViewUrl)}" target="_blank" rel="noopener">街景</a>'));
+});
+
 // --- API contract ---
 let server, base;
 before(async () => {
@@ -252,6 +270,8 @@ test('/api/route: coordinate from + address to → route + elevator, elevator de
   assert.ok(r.route, 'route present');
   assert.ok(r.route.segments.length, 'route has segments');
   assert.ok(r.route.segments.every((s) => !Object.hasOwn(s, 'fieldNote')));
+  assert.ok(r.route.segments.every((s) => typeof s.streetViewUrl === 'string' && s.streetViewUrl.includes('map_action=pano')));
+  assert.equal(r.route.segments[0].streetViewUrl, streetViewUrl(pathMidpoint(r.route.segments[0].path), r.route.segments[0].side));
   assert.ok(r.elevator, 'elevator present for a street-address destination');
   const c = await (await fetch(`${base}/api/check?address=${to}&floor=4&chair=Leon`)).json();
   assert.deepEqual(r.elevator, c);

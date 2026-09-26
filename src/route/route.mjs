@@ -3,6 +3,7 @@ import proj4 from 'proj4';
 import { ROADS } from '../address.mjs';
 import { judgeSegment, ROUTE_VERDICTS, worseRoute } from './judge.mjs';
 import { toTWD97 } from './graph.mjs';
+import { streetViewUrl, pathMidpoint } from './street-view.mjs';
 import { avoidSentence, noAlternativeSentence, pickRoadRepresentative, roadRiskFacts, roadRiskSentence, roadSegmentSentence, roadSpeedSource, ROAD_VERDICTS, LAST_RESORT_KEY } from './road-risk.mjs';
 
 const TWD97 = '+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
@@ -122,6 +123,7 @@ export function legsToSegments(graph, legs, chairWidthM) {
   for (const leg of legs) {
     const e = graph.edges[leg.edge];
     const len = Math.abs(leg.f1 - leg.f0) * e[3];
+    const path = legPath(graph, leg);
     const t = graph.edgeTier(leg.edge, chairWidthM);
     const rt = graph.roadTier(leg.edge, chairWidthM);
     const s = t.swIdx >= 0 ? graph.sw[t.swIdx] : null;
@@ -132,7 +134,7 @@ export function legsToSegments(graph, legs, chairWidthM) {
     const lastRow = rows[rows.length - 1];
     if (lastRow && lastRow.key === key) {
       lastRow.meters += len;
-      for (const p of legPath(graph, leg).slice(1)) lastRow.path.push(p);
+      for (const p of path.slice(1)) lastRow.path.push(p);
       continue;
     }
     const obs = s ? Object.fromEntries(OBS_LABELS.map((k, i) => [k, s.o[i]])) : null;
@@ -156,12 +158,17 @@ export function legsToSegments(graph, legs, chairWidthM) {
       side: s ? s.d : null, from: s ? graph.names[s.ps] : null, to: s ? graph.names[s.pe] : null,
       polygonId: s ? s.i : null,
       clearM: s ? s.w : null, passableM, obstacles: obs, verdict: v.key, icon: v.icon, reason: v.reason,
+      streetViewUrl: streetViewUrl(pathMidpoint(path), s?.d),
       sidewalkVerdict: sidewalk.key, roadVerdict, roadRisk: risk, riskText, speedText: risk ? roadSpeedSource(risk) : null,
-      meters: 0, stairs: t.tier === 'STAIRS', path: legPath(graph, leg),
+      meters: 0, stairs: t.tier === 'STAIRS', path,
     });
     rows[rows.length - 1].meters += len;
   }
-  for (const r of rows) { delete r.key; r.meters = +r.meters.toFixed(1); }
+  for (const r of rows) {
+    delete r.key;
+    r.meters = +r.meters.toFixed(1);
+    r.streetViewUrl = streetViewUrl(pathMidpoint(r.path), r.side);
+  }
   return rows;
 }
 
