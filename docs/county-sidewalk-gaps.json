@@ -1,0 +1,403 @@
+{
+  "source": "國土署全國人行道資料 202606 版",
+  "sourceFiles": [
+    "SIDEWALK_�n�뿤_202606_WGS84.geojson",
+    "SIDEWALK_�x����_202606_WGS84.geojson",
+    "SIDEWALK_�x�_��_202606_WGS84.geojson",
+    "SIDEWALK_�x�n��_202606_WGS84.geojson",
+    "SIDEWALK_�x�F��_202606_WGS84.geojson",
+    "SIDEWALK_�Ÿq��_202606_WGS84.geojson",
+    "SIDEWALK_�Ÿq��_202606_WGS84.geojson",
+    "SIDEWALK_�򶩥�_202606_WGS84.geojson",
+    "SIDEWALK_�y����_202606_WGS84.geojson",
+    "SIDEWALK_�̪F��_202606_WGS84.geojson",
+    "SIDEWALK_���ƿ�_202606_WGS84.geojson",
+    "SIDEWALK_�s�_��_202606_WGS84.geojson",
+    "SIDEWALK_�s�˥�_202606_WGS84.geojson",
+    "SIDEWALK_�s�˿�_202606_WGS84.geojson",
+    "SIDEWALK_��饫_202606_WGS84.geojson",
+    "SIDEWALK_���_202606_WGS84.geojson",
+    "SIDEWALK_�Ὤ��_202606_WGS84.geojson",
+    "SIDEWALK_�]�߿�_202606_WGS84.geojson",
+    "SIDEWALK_�s����_202606_WGS84.geojson",
+    "SIDEWALK_������_202606_WGS84.geojson",
+    "SIDEWALK_���L��_202606_WGS84.geojson",
+    "SIDEWALK_������_202606_WGS84.geojson"
+  ],
+  "counties": [
+    {
+      "county": "台北市",
+      "count": 18304,
+      "totalLengthKm": 1378.6,
+      "missNet": {
+        "count": 0,
+        "percent": 0
+      },
+      "netEqTotal": {
+        "count": 8345,
+        "percent": 45.6
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    },
+    {
+      "county": "台中市",
+      "count": 14345,
+      "totalLengthKm": 1936.6,
+      "missNet": {
+        "count": 168,
+        "percent": 1.2
+      },
+      "netEqTotal": {
+        "count": 3599,
+        "percent": 25.1
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    },
+    {
+      "county": "新北市",
+      "count": 13992,
+      "totalLengthKm": 1059.1,
+      "missNet": {
+        "count": 334,
+        "percent": 2.4
+      },
+      "netEqTotal": {
+        "count": 1055,
+        "percent": 7.5
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    },
+    {
+      "county": "高雄市",
+      "count": 13884,
+      "totalLengthKm": 1493.5,
+      "missNet": {
+        "count": 2,
+        "percent": 0
+      },
+      "netEqTotal": {
+        "count": 1453,
+        "percent": 10.5
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    },
+    {
+      "county": "桃園市",
+      "count": 11365,
+      "totalLengthKm": 1242.9,
+      "missNet": {
+        "count": 40,
+        "percent": 0.4
+      },
+      "netEqTotal": {
+        "count": 5761,
+        "percent": 50.7
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    },
+    {
+      "county": "台南市",
+      "count": 4647,
+      "totalLengthKm": 688,
+      "missNet": {
+        "count": 16,
+        "percent": 0.3
+      },
+      "netEqTotal": {
+        "count": 2371,
+        "percent": 51
+      },
+      "netGtTotal": {
+        "count": 3,
+        "percent": 0.1
+      }
+    },
+    {
+      "county": "新竹縣",
+      "count": 3477,
+      "totalLengthKm": 341,
+      "missNet": {
+        "count": 9,
+        "percent": 0.3
+      },
+      "netEqTotal": {
+        "count": 816,
+        "percent": 23.5
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    },
+    {
+      "county": "雲林縣",
+      "count": 1671,
+      "totalLengthKm": 288.4,
+      "missNet": {
+        "count": 18,
+        "percent": 1.1
+      },
+      "netEqTotal": {
+        "count": 515,
+        "percent": 30.8
+      },
+      "netGtTotal": {
+        "count": 10,
+        "percent": 0.6
+      }
+    },
+    {
+      "county": "彰化縣",
+      "count": 1643,
+      "totalLengthKm": 272.7,
+      "missNet": {
+        "count": 34,
+        "percent": 2.1
+      },
+      "netEqTotal": {
+        "count": 549,
+        "percent": 33.4
+      },
+      "netGtTotal": {
+        "count": 2,
+        "percent": 0.1
+      }
+    },
+    {
+      "county": "嘉義市",
+      "count": 1498,
+      "totalLengthKm": 161.6,
+      "missNet": {
+        "count": 7,
+        "percent": 0.5
+      },
+      "netEqTotal": {
+        "count": 289,
+        "percent": 19.3
+      },
+      "netGtTotal": {
+        "count": 6,
+        "percent": 0.4
+      }
+    },
+    {
+      "county": "新竹市",
+      "count": 1349,
+      "totalLengthKm": 481.7,
+      "missNet": {
+        "count": 7,
+        "percent": 0.5
+      },
+      "netEqTotal": {
+        "count": 282,
+        "percent": 20.9
+      },
+      "netGtTotal": {
+        "count": 50,
+        "percent": 3.7
+      }
+    },
+    {
+      "county": "嘉義縣",
+      "count": 1148,
+      "totalLengthKm": 192.3,
+      "missNet": {
+        "count": 114,
+        "percent": 9.9
+      },
+      "netEqTotal": {
+        "count": 76,
+        "percent": 6.6
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    },
+    {
+      "county": "宜蘭縣",
+      "count": 1064,
+      "totalLengthKm": 236.5,
+      "missNet": {
+        "count": 2,
+        "percent": 0.2
+      },
+      "netEqTotal": {
+        "count": 457,
+        "percent": 43
+      },
+      "netGtTotal": {
+        "count": 32,
+        "percent": 3
+      }
+    },
+    {
+      "county": "南投縣",
+      "count": 912,
+      "totalLengthKm": 158,
+      "missNet": {
+        "count": 17,
+        "percent": 1.9
+      },
+      "netEqTotal": {
+        "count": 213,
+        "percent": 23.4
+      },
+      "netGtTotal": {
+        "count": 2,
+        "percent": 0.2
+      }
+    },
+    {
+      "county": "苗栗縣",
+      "count": 716,
+      "totalLengthKm": 235.7,
+      "missNet": {
+        "count": 12,
+        "percent": 1.7
+      },
+      "netEqTotal": {
+        "count": 260,
+        "percent": 36.3
+      },
+      "netGtTotal": {
+        "count": 7,
+        "percent": 1
+      }
+    },
+    {
+      "county": "屏東縣",
+      "count": 673,
+      "totalLengthKm": 212.1,
+      "missNet": {
+        "count": 3,
+        "percent": 0.4
+      },
+      "netEqTotal": {
+        "count": 363,
+        "percent": 53.9
+      },
+      "netGtTotal": {
+        "count": 12,
+        "percent": 1.8
+      }
+    },
+    {
+      "county": "澎湖縣",
+      "count": 570,
+      "totalLengthKm": 66.6,
+      "missNet": {
+        "count": 2,
+        "percent": 0.4
+      },
+      "netEqTotal": {
+        "count": 75,
+        "percent": 13.2
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    },
+    {
+      "county": "基隆市",
+      "count": 462,
+      "totalLengthKm": 181.2,
+      "missNet": {
+        "count": 11,
+        "percent": 2.4
+      },
+      "netEqTotal": {
+        "count": 136,
+        "percent": 29.4
+      },
+      "netGtTotal": {
+        "count": 10,
+        "percent": 2.2
+      }
+    },
+    {
+      "county": "花蓮縣",
+      "count": 195,
+      "totalLengthKm": 123.1,
+      "missNet": {
+        "count": 5,
+        "percent": 2.6
+      },
+      "netEqTotal": {
+        "count": 105,
+        "percent": 53.8
+      },
+      "netGtTotal": {
+        "count": 3,
+        "percent": 1.5
+      }
+    },
+    {
+      "county": "台東縣",
+      "count": 185,
+      "totalLengthKm": 91.9,
+      "missNet": {
+        "count": 0,
+        "percent": 0
+      },
+      "netEqTotal": {
+        "count": 78,
+        "percent": 42.2
+      },
+      "netGtTotal": {
+        "count": 27,
+        "percent": 14.6
+      }
+    },
+    {
+      "county": "連江縣",
+      "count": 116,
+      "totalLengthKm": 53.3,
+      "missNet": {
+        "count": 4,
+        "percent": 3.4
+      },
+      "netEqTotal": {
+        "count": 77,
+        "percent": 66.4
+      },
+      "netGtTotal": {
+        "count": 1,
+        "percent": 0.9
+      }
+    },
+    {
+      "county": "金門縣",
+      "count": 110,
+      "totalLengthKm": 43.8,
+      "missNet": {
+        "count": 0,
+        "percent": 0
+      },
+      "netEqTotal": {
+        "count": 74,
+        "percent": 67.3
+      },
+      "netGtTotal": {
+        "count": 0,
+        "percent": 0
+      }
+    }
+  ]
+}

@@ -9,7 +9,8 @@
     "seed": "node scripts/seed-cache.mjs",
     "fetch-route-data": "node scripts/fetch-route-data.mjs",
     "build-route-graph": "node scripts/build-route-graph.mjs",
-    "street-view-review": "node scripts/street-view-review.mjs"
+    "street-view-review": "node scripts/street-view-review.mjs",
+    "county-sidewalk-gaps": "node scripts/county-sidewalk-gaps.mjs"
   },
   "license": "MIT",
   "dependencies": {

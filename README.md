@@ -219,7 +219,14 @@ accidentDensity, pedAccidents, roadVerdict }`，路線多 `alternative`（null �
 ```bash
 npm run fetch-route-data    # downloads the 7 raw datasets into data/raw/ (gitignored), prints counts + sha256
 npm run build-route-graph   # builds data/taipei-route.json (committed, ~14.5 MB)
+npm run county-sidewalk-gaps # reads the optional nationwide 202606 sidewalk ZIP and writes county summaries
 ```
+
+The nationwide ZIP is not part of the default fetch. To fetch it explicitly, run
+`npm run fetch-route-data -- --include-national-sidewalks`.
+
+The optional archive is the 202606 national sidewalk dataset (22 county/city WGS84 GeoJSON files).
+The county summary reports missing or suspicious width fields; it does not estimate sidewalk coverage.
 
 The build works in EPSG:3826 metres (TWD97 TM2, `proj4`) and emits WGS84 nodes plus all 34,684 curb-ramp
 coordinates as a delta-encoded `rampPts` string. Each OSM way becomes

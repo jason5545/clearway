@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { readZipEntries } from '../src/zip.mjs';
 
 const RAW = new URL('../data/raw/', import.meta.url).pathname;
 mkdirSync(RAW, { recursive: true });
@@ -77,6 +78,16 @@ const SOURCES = [
   },
 ];
 
+const OPTIONAL_SOURCES = [
+  {
+    file: 'sidewalk_202606.zip',
+    url: 'https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/11D38E3D-F980-40BF-B714-4E0DB8AA1252/resource/673E16B8-66BC-4DD6-BA39-767BE3324F5C/download',
+    note: 'National sidewalk data 202606 (WGS84 GeoJSON files are used by county-sidewalk-gaps)',
+    count: (buf) => `${readZipEntries(buf).filter(({ name }) => name.replaceAll('\\', '/').endsWith('_WGS84.geojson')).length} WGS84 GeoJSON files`,
+  },
+];
+const FETCH_SOURCES = process.argv.includes('--include-national-sidewalks') ? [...SOURCES, ...OPTIONAL_SOURCES] : SOURCES;
+
 const OVERPASS_MIRRORS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
@@ -143,7 +154,7 @@ async function fetchOverpass(dest) {
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
-for (const s of SOURCES) {
+for (const s of FETCH_SOURCES) {
   const dest = join(RAW, s.file);
   if (existsSync(dest) && !FORCE) {
     console.log(`KEEP ${s.file} (already downloaded; --force to redo)`);
@@ -159,8 +170,11 @@ for (const s of SOURCES) {
   if (s.file.endsWith('.zip')) buf = readFileSync(dest);
   else buf = await readFile(dest);
   const mb = (buf.length / 1048576).toFixed(1);
-  let n = '?';
-  try { n = s.count(buf, dest).toLocaleString('en-US'); } catch (e) { n = `count failed: ${e.message}`; }
-  console.log(`     ${s.note}\n     ${n} records, ${mb} MB, sha256 ${sha256(buf)}`);
+  let countText = '?';
+  try {
+    const n = s.count(buf, dest);
+    countText = typeof n === 'number' ? `${n.toLocaleString('en-US')} records` : String(n);
+  } catch (e) { countText = `count failed: ${e.message}`; }
+  console.log(`     ${s.note}\n     ${countText}, ${mb} MB, sha256 ${sha256(buf)}`);
 }
 console.log('\nRaw data ready in data/raw/ (gitignored). Next: npm run build-route-graph');
