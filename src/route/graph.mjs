@@ -7,6 +7,7 @@ import { downToRoadVerdict, mustUseRoad, ROAD_WEIGHT, ACCIDENT_RADIUS_M, HIGH_DE
 
 const TWD97 = '+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
 export const toTWD97 = (lon, lat) => proj4('WGS84', TWD97, [lon, lat]);
+const RAMP_GRID_M = 100;
 
 // 路線層權重係數：OK 1.0、CAUTION 2.0、ROAD_CAUTION 4.0、LAST_RESORT 10.0、NO_DATA 1.5、
 // NG 5.0；樓梯不可走。NO_DATA 留 1.5 是因為它多半不是人行道資料缺漏，而是小巷、廣場、
@@ -81,6 +82,14 @@ export class RouteGraph {
     this.sw = data.sw;
     // nodes: [lat6, lng6] pairs, or an "x0,y0,dx,dy,…" delta string in decimetres (see decodeNodes)
     this.nodes = Array.isArray(data.nodes) ? data.nodes : decodeNodes(data.nodes);
+    this.rampPts = typeof data.rampPts === 'string' ? decodeNodes(data.rampPts) : (data.rampPts ?? []);
+    this.rampXY = this.rampPts.map(([lat, lng]) => toTWD97(lng, lat));
+    this.rampGrid = new Map();
+    this.rampXY.forEach(([x, y], i) => {
+      const key = `${Math.floor(x / RAMP_GRID_M)},${Math.floor(y / RAMP_GRID_M)}`;
+      if (!this.rampGrid.has(key)) this.rampGrid.set(key, []);
+      this.rampGrid.get(key).push(i);
+    });
     this.ramps = typeof data.ramps === 'string' ? [...data.ramps].map(Number) : data.ramps; // per node: 0 not a junction, 1 RAMP, 2 UNKNOWN
     this.edges = data.edges; // [a, b, nameIdx, len, flags, L, R, riskCode]
     // 高密度門檻由 build 從實際分布算出來、寫在圖檔裡（meta.roadRisk.highDensity）；
@@ -136,6 +145,17 @@ export class RouteGraph {
   /** 這條邊有沒有車道（等級 1／2）。步行路（0）與樓梯沒有車道可下。 */
   hasLane(ei) {
     return isLaneClass(this.edgeClass(ei));
+  }
+
+  /** 回傳指定範圍內的斜坡道索引，供路線折線的近鄰查詢使用。 */
+  rampCandidatesInBBox([minX, minY, maxX, maxY], paddingM = 0) {
+    const ids = new Set();
+    const x0 = Math.floor((minX - paddingM) / RAMP_GRID_M), x1 = Math.floor((maxX + paddingM) / RAMP_GRID_M);
+    const y0 = Math.floor((minY - paddingM) / RAMP_GRID_M), y1 = Math.floor((maxY + paddingM) / RAMP_GRID_M);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      for (const i of this.rampGrid.get(`${x},${y}`) ?? []) ids.add(i);
+    }
+    return ids;
   }
 
   /**

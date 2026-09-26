@@ -621,6 +621,18 @@ const nodesOut = (() => {
   });
   return parts.join(',');
 })();
+// 全部斜坡道座標依原始資料順序，以 EPSG:3826 公寸差分字串保存。
+const rampPtsOut = (() => {
+  const parts = [];
+  let px = 0, py = 0;
+  ramps.forEach(([x, y], i) => {
+    const dx = Math.round(x * 10), dy = Math.round(y * 10);
+    if (i === 0) parts.push(String(dx), String(dy));
+    else parts.push(String(dx - px), String(dy - py));
+    px = dx; py = dy;
+  });
+  return parts.join(',');
+})();
 // 第 5 欄 flags：bit0 = 樓梯，bit1–2 = 道路等級碼（0 步行路／1 巷道／2 幹道），見 road-risk.mjs EDGE_CLASS。
 const edgesOut = edges.map((e) => [e.a, e.b, ni(e.name), +e.len.toFixed(1), (e.cls << 1) | (e.stairs ? 1 : 0), e.L, e.R,
   packRisk(e.speedLimit, e.speedSource, e.accidentCount, e.pedAccidents)]);
@@ -630,7 +642,7 @@ const both = edges.filter((e) => e.L >= 0 && e.R >= 0).length;
 const out = {
   meta: {
     crs: 'WGS84 (nodes); matching done in EPSG:3826',
-    counts: { sidewalks: sw.length, nodes: nodesT.length, edges: edges.length, accidents: accidents.length },
+    counts: { sidewalks: sw.length, nodes: nodesT.length, edges: edges.length, accidents: accidents.length, ramps: ramps.length },
     roadRisk: {
       years: ACCIDENT_YEARS, radiusM: ACCIDENT_RADIUS_M, highDensity,
       referenceChairWidthM: REF_CHAIR_W,
@@ -647,6 +659,7 @@ const out = {
   names,
   sw: swOut,
   nodes: nodesOut,
+  rampPts: rampPtsOut,
   ramps: nodeRamp.join(''), // 每節點一位數字：0 非路口、1 RAMP、2 UNKNOWN
   edges: edgesOut,
 };

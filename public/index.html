@@ -113,6 +113,7 @@
   tr.seg-narrowest td { background:#fff7e0; }
   .badge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.4px; padding:1px 7px; border-radius:6px; color:#fff; margin-left:6px; }
   .badge.worst { background:var(--cant); } .badge.narrowest { background:var(--straight); }
+  .road-run { margin:8px 0; padding:9px 12px; border-left:4px solid #d97706; border-radius:6px; background:#fff8e8; font-size:14px; }
   .alt { border:1px dashed var(--line); border-radius:10px; padding:10px 14px; margin-top:10px; font-size:14px; color:var(--ink); }
 </style>
 </head>
@@ -209,6 +210,7 @@
 import { judgeBuilding } from '/src/judge.mjs';
 import { CHAIR_PRESETS } from '/src/chairs.mjs';
 import { renderCabinDiagram, renderStreetMap } from '/src/diagram.mjs';
+import { roadRunSentence } from '/src/route/presentation.mjs';
 
 const $ = (id) => document.getElementById(id);
 const addr = $('address-input'), floor = $('floor-input'), sel = $('wheelchair-select'), btn = $('check-button');
@@ -371,8 +373,22 @@ function drawRouteMap(r, alternative = null) {
       pts.push(...s.path);
     }
   };
+  const drawRampMarkers = (route, opacity = 1) => {
+    for (const run of route.roadRuns ?? []) {
+      for (const [key, label, color] of [['rampDown', '下車道', '#2457d6'], ['rampUp', '回人行道', '#17834a']]) {
+        const p = run[key];
+        if (!p) continue;
+        const marker = L.circleMarker([p.lat, p.lng], { radius: 5, color: '#fff', weight: 2, fillColor: color, fillOpacity: opacity }).addTo(map)
+          .bindTooltip(`${label}｜${p.hand === 'left' ? '左' : '右'}手邊`);
+        mapLayers.push(marker);
+        pts.push([p.lat, p.lng]);
+      }
+    }
+  };
   if (alternative) drawSegs(r.segments, true, 0.5);
+  if (alternative) drawRampMarkers(r, 0.5);
   drawSegs(alternative ? alternative.segments : r.segments, false, 0.9);
+  drawRampMarkers(alternative ?? r, 1);
   for (const [label, p, color] of [['A', r.from, '#2457d6'], ['B', r.to, '#b3261e']]) {
     const mk = L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(map).bindTooltip(label);
     mapLayers.push(mk);
@@ -432,15 +448,16 @@ function renderRoute(r) {
     return segRow(s, badges);
   }).join('');
   const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>側</th><th>淨寬</th><th>障礙物</th><th class="road">車道風險</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const roadRunsHtml = (route) => (route.roadRuns ?? []).map((run, i) => `<p class="road-run"><b>下車道 ${i + 1}（${routeLabel(run.verdict)}）</b>${esc(roadRunSentence(run))}</p>`).join('');
   const roadFlag = rt.hasLastResort
     ? `<div class="road-flag LAST_RESORT">${rt.alternative
       ? `這條路線有段要下車道；下面是避開它的走法（多走 ${rt.alternative.extraMeters} m）。`
       : '這條路線有段要下車道。'}</div>`
     : (rt.roadSegments?.length ? '<div class="road-flag">這條路線有段人行道走不通，要下到車道走；下面是最短的走法。</div>' : '');
   const alts = rt.alternative
-    ? `<div class="alt"><b>避開下車道的替代路線：</b>${rt.alternative.icon} ${routeLabel(rt.alternative.verdict)}，${rt.alternative.distanceM} m（主路線 ${rt.distanceM} m，多走 ${rt.alternative.extraMeters} m）。${esc(rt.alternative.summary)}</div>`
+    ? `<div class="alt"><b>避開下車道的替代路線：</b>${rt.alternative.icon} ${routeLabel(rt.alternative.verdict)}，${rt.alternative.distanceM} m（主路線 ${rt.distanceM} m，多走 ${rt.alternative.extraMeters} m）。${esc(rt.alternative.summary)}${roadRunsHtml(rt.alternative)}</div>`
     : '';
-  routeBody.innerHTML = roadFlag + summary + where + mapHtml + table + alts;
+  routeBody.innerHTML = roadFlag + summary + where + mapHtml + table + roadRunsHtml(rt) + alts;
   renderElevStep(r);
   routeTail.textContent = `到 ${floor.value || '1'} 樓`;
   drawRouteMap(rt, rt.alternative);

@@ -202,6 +202,12 @@ accidentDensity, pedAccidents, roadVerdict }`，路線多 `alternative`（null �
 為什麼不接即時車流（VD）：臺北市 VD 即時資料 2024/11/14 起停更，TDX 需要申請金鑰；這一版用
 112–114 年事故明細當靜態風險代理。
 
+### 下車道斜坡道指引
+
+卡片會把相鄰的下車道段合成一段，標出起點前 100 m 內最近的下坡斜坡道、車道距離，以及終點後 100 m
+內最近的回人行道斜坡道。斜坡道必須距離路線折線 15 m 內；搜尋依行進方向標示左手邊或右手邊。
+登錄資料找不到合適斜坡道時，卡片會明確說明前後 100 m 內沒有登錄點。
+
 ### Route data pipeline
 
 ```bash
@@ -209,7 +215,8 @@ npm run fetch-route-data    # downloads the 7 raw datasets into data/raw/ (gitig
 npm run build-route-graph   # builds data/taipei-route.json (committed, ~14.5 MB)
 ```
 
-The build works in EPSG:3826 metres (TWD97 TM2, `proj4`) and emits WGS84 nodes. Each OSM way becomes
+The build works in EPSG:3826 metres (TWD97 TM2, `proj4`) and emits WGS84 nodes plus all 34,684 curb-ramp
+coordinates as a delta-encoded `rampPts` string. Each OSM way becomes
 edges between consecutive nodes; each edge's midpoint probes 1–6 m left/right for sidewalk polygons
 (min clear width wins per side; unmatched → NO DATA); at routing time each edge uses its better
 side, which the card shows. Junction nodes (degree ≥ 3) get a RAMP flag when a curb ramp is within
@@ -249,7 +256,8 @@ on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base 
 * Net clear width is one value per surveyed section — the narrowest point inside a section is
   averaged into it.
 * No arcade (騎樓) data anywhere; no transformer-box (變電箱) point data exists in open data; no
-  curb heights or slopes — ramps are yes/no points only.
+  curb heights or slopes. Ramp search uses distance to the route line and does not distinguish which
+  side of the road the ramp is on.
 * Edge ↔ polygon matching uses edge midpoints with 1–6 m probes: on wide roads a side can be
   missed (one-sided match or NO DATA), and a long edge inherits its midpoint's section.
 * The survey's PSTART/PEND text is not an ordered milepost — route distances come from OSM edge

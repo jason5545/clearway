@@ -10,6 +10,7 @@ import { RouteGraph } from '../src/route/graph.mjs';
 import { computeRoutes } from '../src/route/route.mjs';
 import { routeApi } from '../src/route/api.mjs';
 import { NeedCaptchaError } from '../src/els.mjs';
+import { roadRunSentence } from '../src/route/presentation.mjs';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/taipei-route.json', import.meta.url)));
 const graph = new RouteGraph(DATA);
@@ -190,6 +191,48 @@ test('route gold 3: 忠孝東路三段 → 大安森林公園 — route must com
   assert.equal(graph.edges[to.edge][4] & 1, 0, 'destination must not snap onto a stairs edge');
 });
 
+test('road-run ramp guidance matches the gold routes and remains survey-only', () => {
+  const gold1 = computeRoutes(graph, graph.snap(...MRT_MINGDE), graph.snap(...MINGDE_SCHOOL), LEON);
+  assert.equal(gold1.roadRuns.length, 3);
+  const shortJianmin = gold1.roadRuns.find((run) => Math.abs(run.meters - 50.8) < 0.1);
+  assert.ok(shortJianmin);
+  assert.equal(shortJianmin.rampUp, null);
+  assert.ok(roadRunSentence(shortJianmin).includes('後 100 m 內沒有登錄的斜坡道可以回人行道。'));
+  const longRun = gold1.roadRuns.find((run) => Math.abs(run.meters - 109.4) <= 1);
+  assert.ok(longRun);
+  assert.ok(Math.abs(longRun.rampDown.metersBefore - 80.6) <= 3);
+
+  const gold2 = computeRoutes(graph, graph.snap(...MINGDE_SCHOOL), graph.snap(...ZHENXING_337), LEON);
+  assert.equal(gold2.roadRuns.length, 4);
+  const east = gold2.roadRuns.find((run) => gold2.segments.slice(run.fromSeg, run.toSeg + 1).some((s) => s.polygonId === 'BT3958032'));
+  assert.ok(east);
+  assert.ok(Math.abs(east.meters - 68.4) <= 1);
+  assert.ok(east.rampDown.metersBefore <= 15);
+  assert.ok(east.rampUp.metersAfter <= 15);
+  const west = gold2.roadRuns.find((run) => gold2.segments.slice(run.fromSeg, run.toSeg + 1).some((s) => s.polygonId === 'BT3958013'));
+  assert.ok(west);
+  assert.ok(Math.abs(west.meters - 46.4) <= 1);
+  assert.ok(west.rampDown.metersBefore <= 15);
+  assert.ok(west.rampUp.metersAfter <= 15);
+  assert.ok(Math.abs(west.rampDown.metersBefore - 4.0) <= 0.2);
+  assert.ok(Math.abs(west.rampUp.metersAfter - 2.6) <= 0.2);
+  assert.ok(gold2.segments.every((segment) => !Object.hasOwn(segment, 'fieldNote')));
+
+  const gold3 = computeRoutes(graph, graph.snap(25.0416, 121.5395), graph.snap(25.0330, 121.5350), LEON);
+  assert.deepEqual(gold3.roadRuns, []);
+});
+
+test('route graph decodes and indexes the complete ordered curb-ramp point set', () => {
+  assert.equal(DATA.meta.counts.ramps, 34684);
+  assert.equal(graph.rampPts.length, 34684);
+  assert.ok(graph.rampCandidatesInBBox([...graph.rampXY[0], ...graph.rampXY[0]]).has(0));
+});
+
+test('road-run card uses fixed wording when either ramp is missing', () => {
+  assert.equal(roadRunSentence({ meters: 50.8, rampDown: null, rampUp: null }),
+    '前 100 m 內沒有登錄的斜坡道可以下車道。沿車道 50.8 m。後 100 m 內沒有登錄的斜坡道可以回人行道。');
+});
+
 // --- API contract ---
 let server, base;
 before(async () => {
@@ -208,6 +251,7 @@ test('/api/route: coordinate from + address to → route + elevator, elevator de
   const r = await (await fetch(`${base}/api/route?from=25.0416,121.5395&to=${to}&floor=4&chair=Leon`)).json();
   assert.ok(r.route, 'route present');
   assert.ok(r.route.segments.length, 'route has segments');
+  assert.ok(r.route.segments.every((s) => !Object.hasOwn(s, 'fieldNote')));
   assert.ok(r.elevator, 'elevator present for a street-address destination');
   const c = await (await fetch(`${base}/api/check?address=${to}&floor=4&chair=Leon`)).json();
   assert.deepEqual(r.elevator, c);
