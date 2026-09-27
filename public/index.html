@@ -123,7 +123,7 @@
   .mrt-section { border-top:1px dashed var(--line); padding-top:12px; margin-top:14px; }
   .mrt-section h3 { font-size:18px; margin:0 0 8px; }
   .mrt-car-distance { margin:5px 0; }
-  .mrt-map-note { color:var(--muted); font-size:13px; }
+  .mrt-map-note { color:var(--muted); font-size:13px; white-space:pre-line; }
   .mrt-attribution { color:var(--muted); font-size:12px; margin:14px 0 0; }
 </style>
 </head>
@@ -530,10 +530,11 @@ function renderRoute(r) {
 }
 function selectedWalk(walk) { return walk.alternative ?? walk; }
 function oneDecimal(value) { return Number(value).toFixed(1); }
-function platformCarLines(info, ride) {
+function platformCarLines(info, ride, withOfficial = true) {
   if (!info.curated) {
     const map = info.mapUrl ? ` <a href="${esc(info.mapUrl)}" target="_blank" rel="noopener">車站資訊圖</a>` : '';
-    return `<p class="mrt-map-note">這站月台電梯的位置還沒整理，先用半列車長估 ${info.chosenM} m。官方說明：${esc(info.elevatorText)}${map}</p>`;
+    const official = withOfficial ? `官方說明：\n${esc(info.elevatorText)}${map}` : '官方說明同上。';
+    return `<p class="mrt-map-note">這站月台電梯的位置還沒整理，先用半列車長估 ${info.chosenM} m。${official}</p>`;
   }
   const lines = [
     `頭端車廂（第 1 節，輪椅區在駕駛座後方）：離${info.head.elevatorLabel}約 ${info.head.m} m。`,
@@ -542,15 +543,19 @@ function platformCarLines(info, ride) {
   return lines.map((line, i) => `<p class="mrt-car-distance">${i === (info.chosen === 'tail' ? 1 : 0) ? `<strong>${esc(line)} ← 你選的</strong>` : esc(line)}</p>`).join('')
     + (info.note ? `<p class="note">${esc(info.note)}</p>` : '');
 }
-function boardSection(ride, index) {
+// 「台北車站」本身就以「站」結尾，不能再接一個「站」。
+const stationLabel = (name) => (name.endsWith('站') ? name : `${name}站`);
+// 轉乘站把上一趟的到站距離和下一趟的上車資訊放在同一段，兩邊的車廂距離都列出來。
+function boardSection(ride, index, prevRide) {
   const direction = ride.toward.map((name, i) => `${i ? '或往' : '往'}${esc(name)}`).join('');
   const platform = ride.board.curated ? `（${esc(ride.board.platform)} 月台）` : '';
   const avoids = ride.avoid.map((name) => `<p>往${esc(name)}的車不要上，它不到${esc(ride.to.name)}。</p>`).join('');
-  return `<section class="mrt-section"><h3>${index === 0 ? `${esc(ride.from.name)}站上車` : `${esc(ride.from.name)}站轉乘後上車`}</h3>
-    <p>搭${direction}的車${platform}。</p>${avoids}${platformCarLines(ride.board, ride)}</section>`;
-}
-function transferSection(transfer, nextRide) {
-  return `<section class="mrt-section"><h3>轉乘</h3><p>在${esc(transfer.station)}站下車，從 ${esc(transfer.from)} 換搭 ${esc(nextRide.lineName)}（${esc(transfer.to)}）。</p></section>`;
+  const head = index === 0
+    ? `<h3>${esc(stationLabel(ride.from.name))}上車</h3>`
+    : `<h3>${esc(stationLabel(ride.from.name))}換車</h3><p>${esc(prevRide.lineName)}到站：</p>${platformCarLines(prevRide.alight, prevRide)}<p>換搭${esc(ride.lineName)}：</p>`;
+  // 同一站的官方電梯說明在「到站」那裡已經列過，換搭時不再重複。
+  const withOfficial = index === 0 || prevRide.alight.curated;
+  return `<section class="mrt-section">${head}<p>搭${direction}的車${platform}。</p>${avoids}${platformCarLines(ride.board, ride, withOfficial)}</section>`;
 }
 function exitSentence(exit) {
   const name = esc(exit.no), desc = esc(exit.desc);
@@ -570,14 +575,14 @@ function renderMrtRoute(r) {
   const transfers = trip.transfers.length;
   const summary = `搭捷運：${trip.access.station.name}（${trip.access.exit.no}）→ ${trip.egress.station.name}（${trip.egress.exit.no}），${trip.stops} 站，${transfers ? `轉乘 ${transfers} 次` : '不用轉乘'}。全程推行約 ${trip.pushM} m（步行 ${accessWalk.distanceM} m、月台 ${oneDecimal(platformM)} m、步行 ${egressWalk.distanceM} m）${trip.pushEstimated ? '，月台距離有估計值' : ''}。`;
   const accessParts = routeParts(trip.access.walk), egressParts = routeParts(trip.egress.walk);
-  const boardings = trip.rides.map((ride, i) => (i ? transferSection(trip.transfers[i - 1], ride) : '') + boardSection(ride, i)).join('');
+  const boardings = trip.rides.map((ride, i) => boardSection(ride, i, trip.rides[i - 1])).join('');
   const lastRide = trip.rides.at(-1), exit = trip.egress.exit;
   const direct = exit.directMatch === 'landmark'
     ? `<p>出口說明直接寫到「${esc(trip.egress.walk.to.input)}」：${esc(exit.desc)}。</p>`
     : exit.directMatch === 'address' ? `<p>出口就在目的地門牌：${esc(exit.desc)}。</p>` : '';
   const otherExits = trip.egress.otherExits.length
     ? `<p>其他無障礙出口：${trip.egress.otherExits.map((x) => `${esc(x.no)} ${x.walkM} m（${esc(x.desc)}）`).join('、')}。</p>` : '';
-  const alight = `<section class="mrt-section"><h3>${esc(trip.egress.station.name)}站下車出站</h3>${platformCarLines(lastRide.alight, lastRide)}<p>搭月台電梯到大廳，從${esc(exit.no)}出站。</p></section>`;
+  const alight = `<section class="mrt-section"><h3>${esc(stationLabel(trip.egress.station.name))}下車出站</h3>${platformCarLines(lastRide.alight, lastRide)}<p>搭月台電梯到大廳，從${esc(exit.no)}出站。</p></section>`;
   const candidates = trip.candidates.length
     ? `<section class="mrt-section"><h3>其他選擇</h3>${trip.candidates.map((c) => `<p>其他選擇：${esc(c.access)} → ${esc(c.egress)}，全程推行約 ${c.pushM} m。</p>`).join('')}</section>` : '';
   const mapHtml = '<div id="route-map"></div>';
