@@ -72,3 +72,33 @@ test('Street View metadata uses a four-request limit and caches coordinates with
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test('Street View metadata retries transient failures instead of caching them', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'street-view-review-'));
+  const cacheFile = join(folder, 'streetview-meta.json');
+  const rows = [{ panoLocation: '25.100000,121.500000' }, { panoLocation: '25.200000,121.600000' }, { panoLocation: '25.300000,121.700000' }];
+  const replies = [
+    { '25.100000,121.500000': 'throw', '25.200000,121.600000': 'OVER_QUERY_LIMIT', '25.300000,121.700000': 'ZERO_RESULTS' },
+    { '25.100000,121.500000': 'OK', '25.200000,121.600000': 'OK' },
+  ];
+  let pass = 0;
+  const asked = [];
+  const fetchImpl = async (input) => {
+    const location = new URL(input).searchParams.get('location');
+    asked.push(`${pass}:${location}`);
+    const status = replies[pass][location];
+    if (status === 'throw') throw new Error('network down');
+    return { ok: true, json: async () => ({ status, date: status === 'OK' ? '2024-11' : undefined }) };
+  };
+  try {
+    const first = await attachStreetViewMetadata(rows, { apiKey: 'stub', fetchImpl, cacheFile });
+    assert.deepEqual(first.map((r) => r.panoStatus), ['REQUEST_ERROR', 'OVER_QUERY_LIMIT', 'ZERO_RESULTS']);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(cacheFile, 'utf8'))), ['25.300000,121.700000']);
+    pass = 1;
+    const second = await attachStreetViewMetadata(rows, { apiKey: 'stub', fetchImpl, cacheFile });
+    assert.deepEqual(second.map((r) => r.panoStatus), ['OK', 'OK', 'ZERO_RESULTS']);
+    assert.deepEqual(asked.filter((a) => a.startsWith('1:')).sort(), ['1:25.100000,121.500000', '1:25.200000,121.600000']);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

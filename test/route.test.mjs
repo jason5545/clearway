@@ -10,7 +10,7 @@ import { RouteGraph } from '../src/route/graph.mjs';
 import { computeRoutes } from '../src/route/route.mjs';
 import { routeApi } from '../src/route/api.mjs';
 import { NeedCaptchaError } from '../src/els.mjs';
-import { roadRunSentence } from '../src/route/presentation.mjs';
+import { roadRunSentence, roadRunTitle } from '../src/route/presentation.mjs';
 import { pathMidpoint, streetViewUrl } from '../src/route/street-view.mjs';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/taipei-route.json', import.meta.url)));
@@ -197,7 +197,8 @@ test('road-run ramp guidance matches the gold routes and remains survey-only', (
   const shortJianmin = gold1.roadRuns.find((run) => Math.abs(run.meters - 50.8) < 0.1);
   assert.ok(shortJianmin);
   assert.equal(shortJianmin.rampUp, null);
-  assert.ok(roadRunSentence(shortJianmin).includes('後 100 m 內沒有登錄的斜坡道可以回人行道。'));
+  assert.ok(roadRunSentence(shortJianmin).includes('出車道後 100 m 內沒有登錄的斜坡道可以回人行道。'));
+  assert.equal(roadRunTitle(shortJianmin, 1, '可下車道，注意來車'), '下車道 2：建民路（可下車道，注意來車）');
   const longRun = gold1.roadRuns.find((run) => Math.abs(run.meters - 109.4) <= 1);
   assert.ok(longRun);
   assert.ok(Math.abs(longRun.rampDown.metersBefore - 80.6) <= 3);
@@ -216,6 +217,8 @@ test('road-run ramp guidance matches the gold routes and remains survey-only', (
   assert.ok(west.rampUp.metersAfter <= 15);
   assert.ok(Math.abs(west.rampDown.metersBefore - 4.0) <= 0.2);
   assert.ok(Math.abs(west.rampUp.metersAfter - 2.6) <= 0.2);
+  assert.equal(roadRunSentence(east),
+    '進車道前 8.5 m，左手邊有斜坡道可以下去。沿車道走 68.4 m。出車道後再走 1.3 m，右手邊有斜坡道可以回人行道。');
   assert.ok(gold2.segments.every((segment) => !Object.hasOwn(segment, 'fieldNote')));
 
   const gold3 = computeRoutes(graph, graph.snap(25.0416, 121.5395), graph.snap(25.0330, 121.5350), LEON);
@@ -230,7 +233,15 @@ test('route graph decodes and indexes the complete ordered curb-ramp point set',
 
 test('road-run card uses fixed wording when either ramp is missing', () => {
   assert.equal(roadRunSentence({ meters: 50.8, rampDown: null, rampUp: null }),
-    '前 100 m 內沒有登錄的斜坡道可以下車道。沿車道 50.8 m。後 100 m 內沒有登錄的斜坡道可以回人行道。');
+    '進車道前 100 m 內沒有登錄的斜坡道可以下去。沿車道走 50.8 m。出車道後 100 m 內沒有登錄的斜坡道可以回人行道。');
+});
+
+test('road-run card never prints 0.0 m and names the road only when it has one', () => {
+  const run = { roads: ['（無名路徑）'], meters: 90.3, rampDown: { metersBefore: 0, hand: 'left' }, rampUp: { metersAfter: 0.4, hand: 'right' } };
+  assert.equal(roadRunSentence(run),
+    '進車道的地方，左手邊就有斜坡道可以下去。沿車道走 90.3 m。出車道的地方，右手邊就有斜坡道可以回人行道。');
+  assert.equal(roadRunTitle(run, 0, '可下車道，注意來車'), '下車道 1：無名路徑（可下車道，注意來車）');
+  assert.equal(roadRunTitle({ ...run, roads: ['（無名路徑）', '建民路'] }, 2, 'X'), '下車道 3：建民路（X）');
 });
 
 test('Street View URL uses the segment midpoint and side heading', () => {

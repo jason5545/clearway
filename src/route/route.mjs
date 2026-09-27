@@ -103,6 +103,7 @@ export function summarizeRoadRuns(graph, segments) {
     runs.push({
       fromSeg: i,
       toSeg: end - 1,
+      roads: [...new Set(segments.slice(i, end).map((s) => s.roadZh).filter(Boolean))],
       meters: +meters.toFixed(1),
       verdict,
       rampDown: nearestRamp(ramps, s0 - RAMP_SEARCH_M, s0 + EDGE_TOL_M, s0, 'metersBefore'),

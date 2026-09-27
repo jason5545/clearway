@@ -4,6 +4,8 @@ import proj4 from 'proj4';
 
 const TWD97 = '+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
 const SIDE_HEADING = { 北側: 0, 東側: 90, 南側: 180, 西側: 270 };
+// 只有這三種是 Google 對該座標的確定答案；額度、權限、伺服器錯誤與請求失敗都要在下次重查。
+const FINAL_STATUSES = new Set(['OK', 'ZERO_RESULTS', 'NOT_FOUND']);
 const toTWD97 = (lng, lat) => proj4('WGS84', TWD97, [lng, lat]);
 const toWGS84 = (x, y) => proj4(TWD97, 'WGS84', [x, y]);
 
@@ -60,7 +62,7 @@ async function readMetadataCache(cacheFile) {
   try { return JSON.parse(readFileSync(cacheFile, 'utf8')); } catch { return {}; }
 }
 
-/** 有金鑰才查 Static Street View metadata；快取只以座標為 key，不保存金鑰。 */
+/** 有金鑰才查 Static Street View metadata；快取只以座標為 key，不保存金鑰，也不保存暫時性錯誤。 */
 export async function attachStreetViewMetadata(rows, {
   apiKey = '', fetchImpl = globalThis.fetch, cacheFile = 'cache/streetview-meta.json', log = () => {},
 } = {}) {
@@ -73,9 +75,10 @@ export async function attachStreetViewMetadata(rows, {
   const pending = new Map();
   for (const row of blank) {
     const key = row.panoLocation;
-    if (key && !cache[key]) pending.set(key, row);
+    if (key && !FINAL_STATUSES.has(cache[key]?.panoStatus)) pending.set(key, row);
   }
   const tasks = [...pending.entries()];
+  const fresh = new Map();
   let cursor = 0;
   const worker = async () => {
     while (cursor < tasks.length) {
@@ -92,7 +95,9 @@ export async function attachStreetViewMetadata(rows, {
       } catch {
         // 不輸出帶查詢參數的 URL，避免把金鑰寫進 log。
       }
-      cache[location] = result;
+      fresh.set(location, result);
+      if (FINAL_STATUSES.has(result.panoStatus)) cache[location] = result;
+      else delete cache[location];
     }
   };
   await Promise.all(Array.from({ length: Math.min(4, tasks.length) }, () => worker()));
@@ -100,5 +105,5 @@ export async function attachStreetViewMetadata(rows, {
     mkdirSync(dirname(cacheFile), { recursive: true });
     writeFileSync(cacheFile, JSON.stringify(cache, null, 2));
   }
-  return blank.map((row) => ({ ...row, ...(cache[row.panoLocation] ?? {}) }));
+  return blank.map((row) => ({ ...row, ...(fresh.get(row.panoLocation) ?? cache[row.panoLocation] ?? {}) }));
 }
