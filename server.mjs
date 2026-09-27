@@ -1,4 +1,4 @@
-// Can My Wheelchair Fit? — single-file HTTP server. Serves the UI and the JSON API.
+// 最後一百公尺 (Last 100 m) — single-file HTTP server. Serves the UI and the JSON API.
 //   GET  /api/check?address=&floor=&chair=&live=0|1  → verdict + evidence
 //   GET  /api/session                                 → { alive, passedAt }
 //   GET  /api/captcha                                 → captcha JPEG (starts a fresh ELS session)
@@ -94,4 +94,4 @@ createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (url.pathname.startsWith('/api/')) return api(req, res, url).catch((e) => json(res, 500, { error: e.message }));
   return staticFile(res, url.pathname);
-}).listen(PORT, '0.0.0.0', () => console.log(`Can My Wheelchair Fit? → http://localhost:${PORT}`));
+}).listen(PORT, '0.0.0.0', () => console.log(`最後一百公尺 → http://localhost:${PORT}`));
