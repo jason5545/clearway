@@ -84,11 +84,11 @@ export function judgeSegment(clearM, obstacleCount, chairWidthM, passableM = nul
   const netKey = netTier === 'CAUTION' && obstacles > 0 ? 'NG' : netTier;
   const reason = netKey === 'NG'
     ? (netTier === 'CAUTION'
-      ? `淨寬 ${c} m 對 ${chairWidthM} m 的椅子只是剛好貼邊，這一段還有 ${obstacles} 個固定障礙物，繞不過去。`
-      : `淨寬 ${c} m，小於椅寬 ${chairWidthM} m 加 ${NG_MARGIN} m，輪椅過不去。`)
+      ? `淨寬 ${c} m 只夠貼邊過（你的總寬 ${chairWidthM} m），這一段還有 ${obstacles} 個固定障礙物，繞不過去。`
+      : `淨寬 ${c} m，小於總寬 ${chairWidthM} m 加 ${NG_MARGIN} m，過不去。`)
     : netKey === 'CAUTION'
       ? `淨寬 ${c} m，剛好貼邊、沒有容錯，全程要專注。`
-      : `淨寬 ${c} m ≥ 椅寬 ${chairWidthM} m 加 ${CAUTION_MARGIN} m 餘裕。`;
+      : `淨寬 ${c} m ≥ 總寬 ${chairWidthM} m 加 ${CAUTION_MARGIN} m 餘裕。`;
   let verdict = { ...ROUTE_VERDICTS[netKey], reason };
 
   // 規則 2 + 3：有可通行寬度時，用 m = min(p, C) 再判一次，取較差的那個。
@@ -103,8 +103,8 @@ export function judgeSegment(clearM, obstacleCount, chairWidthM, passableM = nul
       verdict = {
         ...ROUTE_VERDICTS[pKey],
         reason: pKey === 'NG'
-          ? `淨寬 ${c} m 本來可以走，但這一段的固定障礙物旁邊只剩 ${mm} m（小於椅寬 ${chairWidthM} m 加 ${NG_MARGIN} m），障礙物處過不去。`
-          : `淨寬 ${c} m 本來可以走，但這一段的固定障礙物旁邊只剩 ${mm} m（不到椅寬 ${chairWidthM} m 加 ${CAUTION_MARGIN} m 的餘裕），只能貼邊過。`,
+          ? `淨寬 ${c} m 本來可以走，但這一段的固定障礙物旁邊只剩 ${mm} m（小於總寬 ${chairWidthM} m 加 ${NG_MARGIN} m），障礙物處過不去。`
+          : `淨寬 ${c} m 本來可以走，但這一段的固定障礙物旁邊只剩 ${mm} m（不到總寬 ${chairWidthM} m 加 ${CAUTION_MARGIN} m 的餘裕），只能貼邊過。`,
       };
     }
   }

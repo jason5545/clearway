@@ -143,7 +143,7 @@ export function legsToSegments(graph, legs, chairWidthM) {
     // 規則 2 用的是 min(p, C)。p 是 null 不代表沒有障礙物（155 個多邊形就是這樣）。
     const passableM = s ? (s.p ?? null) : null;
     const sidewalk = t.tier === 'STAIRS'
-      ? { ...ROUTE_VERDICTS.NG, reason: '樓梯，輪椅走不了。' }
+      ? { ...ROUTE_VERDICTS.NG, reason: '樓梯，輪子上不去。' }
       : s ? judgeSidewalk(s, chairWidthM) : judgeSegment(null, 0, chairWidthM, null);
     // 兩側人行道都不合格或沒資料 → 這一段輪椅會下到車道，判定改用車道風險。
     const risk = rt.road ? rt.risk : null;
@@ -187,9 +187,9 @@ function legPath(graph, leg) {
 }
 
 const PLAIN = {
-  OK: () => '沿途每一段有普查資料的人行道，淨寬都至少有椅寬加 0.30 m。',
+  OK: () => '沿途每一段有普查資料的人行道，淨寬都至少有你的總寬加 0.30 m。',
   CAUTION: () => '走得通，但最窄的幾段只是剛好貼邊：沒有容錯、不能有障礙物，全程要專注。',
-  NG: () => '至少有一段人行道對你的椅子太窄，或被固定障礙物擋住。',
+  NG: () => '至少有一段人行道對你太窄，或被固定障礙物擋住。',
   NO_DATA: () => '這條路線有一部分沒有人行道普查資料，那幾段是未知，不是可通行。',
   ROAD_CAUTION: () => '有一段人行道走不通，要下到車道走；這段車速慢、事故少。',
   LAST_RESORT: () => '有一段人行道走不通，要下到車道走；這段車速快或事故密集。',

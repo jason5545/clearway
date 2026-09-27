@@ -20,15 +20,15 @@ export function judgeCabin(cabin, chair) {
   const shortSide = Math.min(cabin.width, cabin.depth);
   const turningCircle = 2 * chair.turnRadius;
   if (cabin.door < chair.width + DOOR_CLEARANCE) {
-    reasons.push(`電梯門寬 ${cabin.door} mm，小於椅寬 ${chair.width} mm 加 ${DOOR_CLEARANCE} mm 餘裕，輪椅進不了門。`);
+    reasons.push(`電梯門寬 ${cabin.door} mm，小於總寬 ${chair.width} mm 加 ${DOOR_CLEARANCE} mm 餘裕，進不了門。`);
     return { ...VERDICTS.CANT_ENTER, reasons };
   }
-  reasons.push(`電梯門寬 ${cabin.door} mm ≥ 椅寬 ${chair.width} mm 加 ${DOOR_CLEARANCE} mm 餘裕，進得了門。`);
+  reasons.push(`電梯門寬 ${cabin.door} mm ≥ 總寬 ${chair.width} mm 加 ${DOOR_CLEARANCE} mm 餘裕，進得了門。`);
   if (cabin.depth < chair.length) {
-    reasons.push(`車廂深度 ${cabin.depth} mm 小於椅長 ${chair.length} mm，差 ${chair.length - cabin.depth} mm，腳踏必須拆掉。`);
+    reasons.push(`車廂深度 ${cabin.depth} mm 小於總長 ${chair.length} mm，差 ${chair.length - cabin.depth} mm，腳踏必須拆掉。`);
     return { ...VERDICTS.SQUEEZE, reasons };
   }
-  reasons.push(`車廂深度 ${cabin.depth} mm ≥ 椅長 ${chair.length} mm，放得進去。`);
+  reasons.push(`車廂深度 ${cabin.depth} mm ≥ 總長 ${chair.length} mm，放得進去。`);
   if (shortSide < turningCircle) {
     reasons.push(`車廂短邊 ${shortSide} mm 小於迴轉圓 ${turningCircle} mm（迴轉半徑 ${chair.turnRadius} 的 2 倍，參考值），只能直進、倒出。`);
     return { ...VERDICTS.STRAIGHT_IN, reasons };

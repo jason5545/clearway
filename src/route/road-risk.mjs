@@ -155,7 +155,7 @@ export function noAlternativeSentence(segs) {
 export function roadSegmentSentence(seg) {
   const side = seg.side ? `（${seg.side}）` : '';
   const span = seg.from || seg.to ? ` ${seg.from ?? ''}→${seg.to ?? ''}` : '';
-  const width = seg.clearM != null ? `人行道淨寬 ${seg.clearM} m，輪椅過不去` : '這兩側沒有人行道普查資料';
+  const width = seg.clearM != null ? `人行道淨寬 ${seg.clearM} m，過不去` : '這兩側沒有人行道普查資料';
   return `最差的一段：${seg.roadZh}${span}${side}。${width}，要下車道。${roadRiskFacts(seg.roadRisk)}。`;
 }
 

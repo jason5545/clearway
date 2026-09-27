@@ -3,172 +3,358 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的輪椅進得去嗎？</title>
+<title>最後一百公尺</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;700;800&family=Noto+Sans+TC:wght@400;500;700;800&family=Noto+Serif+TC:wght@900&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#5b6470; --line:#dfe3e8; --accent:#2457d6;
-          --fits:#1f8a4c; --straight:#c98a00; --squeeze:#d9480f; --cant:#b3261e; --none:#5b6470; }
+  :root {
+    --bg:#F4F5F2; --card:#fff; --ink:#0F1419; --ink2:#39424C; --muted:#5B6570; --line:#E1E4DF; --well:#F4F5F2;
+    --ok:#2356C5; --ok-bg:#DCE7F7;
+    --caution:#8F6400; --caution-edge:#B98100; --caution-bg:#FBEBC3;
+    --road:#B4480C; --road-bg:#FAD9C0;
+    --ng:#C23A12; --ng-bg:#F9D2C1;
+    --last:#8E2A12;
+    --nodata:#5B6570;
+    --paper:#F8F6F0; --draft:#2D5B8A; --drawink:#1E2226; --hair:#BDB6A6;
+    --font:'Atkinson Hyperlegible Next','Noto Sans TC',system-ui,-apple-system,sans-serif;
+    --mono:'Atkinson Hyperlegible Mono','Noto Sans TC',ui-monospace,monospace;
+    --serif:'Noto Serif TC','Noto Sans TC',serif;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width:960px; margin:0 auto; padding:28px 24px 48px; }
-  h1 { font-size:30px; margin:0 0 4px; }
-  .sub { color:var(--muted); margin:0 0 22px; }
-  form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; display:grid; grid-template-columns: 1fr 1fr 120px 200px auto; gap:12px 14px; align-items:end; }
-  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; font-weight:600; }
-  input, select { width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); }
-  input:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px; }
-  button { font:inherit; font-weight:700; padding:12px 22px; border:0; border-radius:9px; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
-  button:disabled { opacity:.6; cursor:default; }
-  .row-full { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; color:var(--muted); font-size:14px; }
-  .custom { display:none; gap:10px; align-items:center; }
-  .custom.on { display:flex; }
-  .custom input { width:92px; }
-  .mrt-row { align-items:center; }
-  .mrt-options { display:none; gap:8px; align-items:center; }
-  .mrt-options.on { display:flex; }
-  .mrt-options label { margin:0; }
-  .mrt-options select { width:auto; min-width:245px; padding:7px 10px; }
-  .chips { margin:14px 0 0; display:flex; flex-wrap:wrap; gap:8px; }
-  .chip { background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 14px; font-size:14px; color:var(--ink); cursor:pointer; font-weight:500; }
-  .chip:hover { border-color:var(--accent); }
-  #result-card { margin-top:22px; background:var(--card); border:1px solid var(--line); border-left:10px solid var(--line); border-radius:14px; padding:22px 24px; min-height:150px; }
-  #result-card.FITS { border-left-color:var(--fits); } #result-card.STRAIGHT_IN { border-left-color:var(--straight); }
-  #result-card.SQUEEZE { border-left-color:var(--squeeze); } #result-card.CANT_ENTER { border-left-color:var(--cant); } #result-card.NO_ELEVATOR { border-left-color:var(--none); }
-  #result-verdict { font-size:34px; font-weight:800; margin:0 0 6px; letter-spacing:.2px; }
-  .FITS #result-verdict { color:var(--fits); } .STRAIGHT_IN #result-verdict { color:var(--straight); } .SQUEEZE #result-verdict { color:var(--squeeze); } .CANT_ENTER #result-verdict { color:var(--cant); } .NO_ELEVATOR #result-verdict { color:var(--none); }
-  .placeholder { color:var(--muted); font-size:18px; }
-  .tagline { font-size:21px; font-weight:600; margin:0 0 14px; color:var(--ink); }
-  .where { font-size:17px; margin:0 0 12px; }
-  .where b { font-weight:700; }
-  ul.why { margin:0 0 14px; padding-left:22px; }
-  ul.why li { margin:4px 0; }
-  .evidence { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px 18px; background:#f2f4f7; border-radius:10px; padding:12px 14px; font-size:14px; }
-  .evidence div span { display:block; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
-  .evidence code { font-size:14px; }
-  .note { color:var(--muted); font-size:13px; margin-top:10px; }
-  #captcha { display:none; margin-top:16px; background:#fff8e6; border:1px solid #f1d58a; border-radius:12px; padding:14px 16px; align-items:center; gap:12px; flex-wrap:wrap; }
+  body { margin:0; font:16px/1.55 var(--font); background:var(--bg); color:var(--ink); }
+  a { color:var(--ok); }
+  a:hover { color:#163C8F; }
+  :is(input,select,button,a,summary,[tabindex]):focus-visible { outline:3px solid var(--ok); outline-offset:2px; }
+  .hidden { display:none !important; }
+  main { max-width:1200px; margin:0 auto; padding:28px 24px 48px; display:flex; flex-direction:column; gap:18px; }
+  h1,h2,h3,h4 { margin:0; }
+
+  /* tones: colour follows the verdict; the glyph shape differs too */
+  .t-ok { color:var(--ok); } .t-caution { color:var(--caution); } .t-road { color:var(--road); }
+  .t-ng { color:var(--ng); } .t-last { color:var(--last); } .t-nodata { color:var(--nodata); }
+  .glyph { display:inline-flex; vertical-align:-4px; }
+
+  /* header */
+  .top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .brand { font-size:20px; font-weight:800; letter-spacing:.02em; }
+  .tag { color:var(--muted); font-size:14px; }
+
+  /* query form */
+  form.query { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; padding:8px; background:var(--card); border:1px solid var(--line); border-radius:18px; }
+  .field { display:flex; flex-direction:column; gap:2px; padding:8px 14px; background:var(--well); border-radius:12px; min-width:0; }
+  .field > label, .flabel { font-size:12.5px; font-weight:700; color:var(--muted); display:flex; align-items:center; gap:6px; }
+  .field .opt { font-weight:500; }
+  .field input[type=text], .field input[type=number], .field select { border:0; background:transparent; font:inherit; font-size:17px; font-weight:700; color:var(--ink); padding:2px 0; width:100%; min-width:0; }
+  .field input::placeholder { color:#8A929B; font-weight:500; }
+  .dot { width:9px; height:9px; display:inline-block; }
+  .dot.a { border-radius:50%; background:var(--ok); }
+  .dot.b { background:var(--ink); }
+  .f-from { flex:1.1 1 190px; } .f-to { flex:1.6 1 230px; }
+  .f-floor { flex:0 0 140px; } .f-chair { flex:0 0 200px; } .f-mrt { flex:0 0 118px; }
+  .stepper { display:flex; align-items:center; gap:6px; }
+  .stepper input { text-align:center; font-size:20px !important; font-weight:800 !important; -moz-appearance:textfield; }
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance:none; }
+  .stepper button, .swap { flex:0 0 36px; width:36px; height:36px; border:1px solid var(--line); background:var(--card); border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); padding:0; }
+  .swap { align-self:center; border:0; background:transparent; width:44px; height:44px; color:var(--muted); }
+  .chair-row { display:flex; align-items:center; gap:8px; }
+  .chair-row img { width:34px; height:32px; object-fit:contain; flex:0 0 34px; }
+  .check { display:flex; align-items:center; gap:8px; font-weight:700; font-size:16px; cursor:pointer; }
+  .check input { width:20px; height:20px; margin:0; accent-color:var(--ink); }
+  button.go { flex:0 0 auto; border:0; border-radius:12px; background:var(--ink); color:#fff; font:inherit; font-size:18px; font-weight:800; padding:0 30px; min-height:56px; cursor:pointer; }
+  button.go:disabled { opacity:.55; cursor:default; }
+  .more { flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; padding:4px 8px 2px; font-size:14px; color:var(--muted); }
+  .more .check { font-size:14px; font-weight:500; }
+  .more .check input { width:17px; height:17px; }
+  .custom, .mrt-options { display:none; align-items:center; gap:8px; }
+  .custom.on, .mrt-options.on { display:flex; }
+  .custom label { display:flex; align-items:center; gap:4px; }
+  .custom input, .mrt-options select { font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
+  .custom input { width:78px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:-6px; }
+  .chips:not(:empty)::before { content:'最近查過'; font-size:13.5px; color:var(--muted); margin-right:2px; flex:0 0 auto; white-space:nowrap; }
+  .chip { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:7px 14px; font:inherit; font-size:14px; cursor:pointer; color:var(--ink); }
+  .chip:hover { border-color:var(--ink); }
+
+  /* verdict hero */
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px 26px; }
+  .chip-verdict { display:inline-flex; align-items:center; gap:8px; margin:0; padding:6px 14px 6px 9px; border-radius:999px; font-size:14.5px; font-weight:700; color:#fff; background:var(--nodata); }
+  .chip-verdict:empty { display:none; }
+  .chip-verdict .glyph { color:#fff; vertical-align:0; }
+  .chip-verdict.t-ok { background:var(--ok); } .chip-verdict.t-caution { background:var(--caution); } .chip-verdict.t-road { background:var(--road); }
+  .chip-verdict.t-ng { background:var(--ng); } .chip-verdict.t-last { background:var(--last); } .chip-verdict.t-nodata { background:var(--nodata); }
+  .hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,470px); gap:28px; align-items:end; padding-top:6px; }
+  .hero-text { display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+  .headline { font-size:36px; line-height:1.3; font-weight:800; letter-spacing:.01em; }
+  .headline .rest { display:block; }
+  .sub { margin:0; font-size:17.5px; color:var(--ink2); }
+  .tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; }
+  .tile b { font-size:32px; font-weight:800; line-height:1; }
+  .tile b small { font-size:16px; font-weight:700; margin-left:3px; }
+  .tile b.sm { font-size:21px; line-height:1.25; letter-spacing:-.01em; }
+  .tile span { font-size:13.5px; color:var(--muted); line-height:1.4; }
+  .flags { display:flex; flex-direction:column; gap:8px; }
+  .flags:empty { display:none; }
+  .flag { margin:0; padding:10px 14px; border-radius:12px; background:#EDEFEA; font-size:14.5px; color:var(--ink2); display:flex; gap:8px; align-items:flex-start; }
+  .flag .glyph { flex:0 0 auto; }
+
+  /* ribbon */
+  .card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap; margin-bottom:10px; }
+  .card-head h3 { font-size:20px; font-weight:800; }
+  .card-head p { margin:4px 0 0; font-size:14px; color:var(--muted); max-width:560px; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--muted); justify-content:flex-end; max-width:470px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .sw { width:18px; height:12px; display:inline-block; border-top:2px solid; border-bottom:2px solid; }
+  .sw.ok { background:var(--ok-bg); border-color:var(--ok); } .sw.caution { background:var(--caution-bg); border-color:var(--caution-edge); }
+  .sw.road { background:var(--road-bg); border-color:var(--road); } .sw.ng { background:var(--ng-bg); border-color:var(--ng); }
+  .sw.last { background:var(--last); border-color:var(--last); } .sw.plat { background:#ECEEEA; border-color:#C3C9C0; }
+  .sw.nd { background:repeating-linear-gradient(45deg,#F1F2EF 0 3px,#B5BCC4 3px 5px); border-color:#9AA3AD; border-style:dashed; }
+  .sw.chair { background:none; border-color:var(--ink); border-style:dashed; height:10px; }
+  .ribbon-wrap { overflow:hidden; }
+  .ribbon-wrap.v { display:none; max-width:340px; margin:0 auto; }
+  .ribbon { width:100%; height:auto; display:block; }
+  .ribbon text { font-family:var(--font); }
+  .rb-hatch-bg { fill:#F1F2EF; } .rb-hatch-ln { stroke:#B5BCC4; stroke-width:2; }
+  .rb-fill.t-ok { fill:var(--ok-bg); } .rb-fill.t-caution { fill:var(--caution-bg); } .rb-fill.t-road { fill:var(--road-bg); }
+  .rb-fill.t-ng { fill:var(--ng-bg); } .rb-fill.t-last { fill:var(--last); } .rb-fill.t-nodata { fill:#E6E8E4; }
+  .rb-edge { stroke-width:2; } .rb-edge.t-ok { stroke:var(--ok); } .rb-edge.t-caution { stroke:var(--caution-edge); } .rb-edge.t-road { stroke:var(--road); }
+  .rb-edge.t-ng { stroke:var(--ng); } .rb-edge.t-last { stroke:#5E1A0A; } .rb-edge.nd { stroke:#9AA3AD; stroke-width:1.5; stroke-dasharray:4 3; }
+  .rb-plat { fill:#ECEEEA; } .rb-plat-edge { stroke:#C3C9C0; stroke-width:1.5; } .rb-plat-edge.est { stroke-dasharray:5 4; }
+  .rb-break { fill:none; stroke:#AAB2BA; stroke-width:1.5; }
+  .rb-pill-small { fill:#fff; font-size:12.5px; font-weight:700; } .rb-pill-big { fill:#fff; font-size:20px; font-weight:800; }
+  .rb-chair { stroke:var(--ink); stroke-width:1.5; stroke-dasharray:5 4; }
+  .rb-cabin { fill:#fff; stroke:var(--ink); stroke-width:3; } .rb-door-gap { stroke:#fff; stroke-width:5; }
+  .rb-jamb { stroke:var(--ink); stroke-width:3; } .rb-jamb.t-ng { stroke:var(--ng); }
+  .rb-turn { fill:none; stroke-width:1.8; stroke-dasharray:4 4; } .rb-turn.t-ok { stroke:var(--ok); } .rb-turn.t-ng { stroke:var(--ng); }
+  .rb-chair-box { fill:var(--ok-bg); stroke:var(--ink); stroke-width:1.5; } .rb-chair-box.t-road { fill:var(--road-bg); }
+  .rb-gate-none { fill:#fff; stroke:var(--ng); stroke-width:2; } .rb-gate-wait { fill:#fff; stroke:var(--muted); stroke-width:2; stroke-dasharray:4 3; }
+  .rb-x { stroke:var(--ng); stroke-width:3; stroke-linecap:round; } .rb-q { fill:var(--muted); font-size:20px; font-weight:800; }
+  .rb-mark { fill:var(--ink); font-size:13.5px; font-weight:700; } .rb-mark-ln { stroke:var(--ink); stroke-width:1; } .rb-dot { fill:var(--ink); }
+  .rb-num { font-size:14px; font-weight:700; } .rb-muted { fill:var(--muted); font-size:13px; } .rb-small { font-size:12.5px; font-weight:700; }
+  .rb-label { font-size:13.5px; font-weight:700; fill:var(--ink); } .rb-bracket { fill:none; stroke:#AAB2BA; stroke-width:1.2; }
+  .rb-hit { fill:transparent; cursor:pointer; outline:none; } .rb-hit:hover { fill:rgba(15,20,25,.05); }
+  .rb-hit:focus-visible { fill:rgba(35,86,197,.10); stroke:var(--ok); stroke-width:2; }
+  .rb-sel { fill:none; stroke:var(--ink); stroke-width:2; }
+  :is(.ribbon,.drawing) text.t-ok { fill:var(--ok); } :is(.ribbon,.drawing) text.t-caution { fill:var(--caution); }
+  :is(.ribbon,.drawing) text.t-road { fill:var(--road); } :is(.ribbon,.drawing) text.t-ng { fill:var(--ng); }
+  :is(.ribbon,.drawing) text.t-last { fill:var(--last); } :is(.ribbon,.drawing) text.t-nodata { fill:var(--muted); }
+  .ribbon-hint { margin:6px 0 0; font-size:13.5px; color:var(--muted); }
+
+  /* notes */
+  .notes { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+  .notes:empty { display:none; }
+  .note-card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; display:flex; flex-direction:column; gap:8px; }
+  .note-card h4 { font-size:16.5px; font-weight:800; display:flex; align-items:center; gap:8px; }
+  .note-card .big { font-size:28px; font-weight:800; line-height:1.15; }
+  .note-card .big small { font-size:14px; font-weight:700; color:var(--muted); margin-left:8px; }
+  .note-card p { margin:0; font-size:15px; color:#2A323B; }
+  .linkish { align-self:flex-start; border:0; background:none; padding:0; font:inherit; font-size:14.5px; font-weight:700; color:var(--ok); cursor:pointer; text-decoration:underline; text-underline-offset:3px; min-height:32px; }
+
+  /* detail drawings (section / plan), drafted on paper */
+  .sheet { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:18px; align-items:start; }
+  .sheet.single { grid-template-columns:minmax(0,1fr); }
+  .frame { margin:0; background:var(--paper); border:1.5px solid var(--drawink); display:flex; flex-direction:column; min-width:0; }
+  .frame figcaption { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 16px; border-bottom:1px solid var(--drawink); flex-wrap:wrap; }
+  .frame .ttl { font-family:var(--serif); font-weight:900; font-size:18px; }
+  .frame .ttl small { font-family:var(--font); font-weight:500; font-size:14px; color:#4B525A; margin-left:10px; }
+  .frame .code { font-family:var(--mono); font-size:12.5px; color:#4B525A; display:inline-flex; align-items:center; gap:6px; }
+  .frame .fbody { padding:8px 10px 2px; }
+  .frame .fnotes { padding:12px 16px 16px; border-top:1px solid var(--hair); font-size:14.5px; line-height:1.7; display:flex; flex-direction:column; gap:6px; }
+  .frame .fnotes p { margin:0; }
+  .frame .fnotes .small { font-size:13px; color:#4B525A; }
+  .checks { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
+  .checks li { display:flex; gap:8px; align-items:flex-start; }
+  .drawing { width:100%; height:auto; display:block; }
+  .drawing text { font-family:var(--mono); }
+  .d-paper { fill:var(--paper); } .d-hatch { stroke:var(--hair); stroke-width:1.2; } .d-wallbg { fill:#E6E1D5; } .d-hatch2 { stroke:#4B525A; stroke-width:.9; }
+  .d-outline { stroke:var(--drawink); stroke-width:1.4; } .d-nd { fill:#9AA3AD; }
+  .d-asphalt { fill:#5E5B56; } .d-curb { fill:#D6D0C2; stroke:var(--drawink); stroke-width:1.2; }
+  .d-ground { fill:none; stroke:var(--drawink); stroke-width:2.4; } .d-break { fill:none; stroke:#4B525A; stroke-width:1.3; }
+  .d-chair .fill { fill:var(--drawink); } .d-chair .line { fill:none; stroke:var(--drawink); stroke-width:1.5; }
+  .d-chair .seat { fill:var(--paper); stroke:var(--drawink); stroke-width:1.5; } .d-chair .mid { fill:#4B525A; }
+  .d-dim { stroke:var(--draft); stroke-width:1.2; } .d-dim2 { stroke:var(--drawink); stroke-width:1.2; } .tick { stroke-width:1.6; }
+  .d-dim-t { fill:var(--draft); font-size:14px; font-weight:700; } .d-dim2-t { fill:var(--drawink); font-size:14px; font-weight:700; }
+  .d-ext { stroke:var(--draft); stroke-width:.9; stroke-dasharray:3 3; }
+  .d-callout { font-size:14px; font-weight:700; } .d-road { fill:var(--drawink); font-size:14.5px; font-weight:700; } .d-note { fill:#4B525A; font-size:12.5px; }
+  .d-arrow { fill:none; stroke-width:2.2; } .d-arrow.t-last { stroke:var(--last); } .d-arrow.t-road { stroke:var(--road); }
+  .d-arrhead.t-last { fill:var(--last); } .d-arrhead.t-road { fill:var(--road); } .d-arrhead { fill:var(--drawink); }
+  .d-scale { stroke:var(--drawink); stroke-width:1.3; }
+  .d-cabin { fill:var(--paper); stroke:var(--drawink); stroke-width:7; } .d-doorgap { stroke:var(--paper); stroke-width:10; }
+  .d-jamb { stroke:var(--drawink); stroke-width:2.5; } .d-jamb.t-ng { stroke:var(--ng); }
+  .d-chairplan .env { fill:none; stroke:var(--hair); stroke-width:1.2; stroke-dasharray:4 3; } .d-chairplan .fill { fill:var(--drawink); }
+  .d-chairplan .seat { fill:#E4DED0; stroke:var(--drawink); stroke-width:1.4; } .d-chairplan .line { fill:none; stroke:var(--drawink); stroke-width:1.4; }
+  .d-chairplan.outside { opacity:.7; }
+  .d-turn { fill:none; stroke-width:1.8; stroke-dasharray:6 5; } .d-turn.t-ok { stroke:var(--ok); } .d-turn.t-ng { stroke:var(--ng); }
+
+  /* steps */
+  .steps { list-style:none; margin:0; padding:0; }
+  .step { position:relative; display:grid; grid-template-columns:40px minmax(0,1fr); gap:14px; padding:0 0 20px; }
+  .step::before { content:''; position:absolute; left:19px; top:40px; bottom:0; width:2px; background:var(--line); }
+  #elev-step.step { padding-bottom:0; }
+  #elev-step.step::before { display:none; }
+  .step-ic { width:40px; height:40px; border-radius:50%; background:var(--well); display:flex; align-items:center; justify-content:center; }
+  .step-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; padding-top:7px; }
+  .step-head h4 { font-size:17px; font-weight:800; }
+  .step-m { font-family:var(--mono); font-size:14.5px; font-weight:700; }
+  .step-body { font-size:15px; color:#2A323B; margin-top:4px; display:flex; flex-direction:column; gap:6px; }
+  .step-body p { margin:0; }
+  .step-body .note { color:var(--muted); font-size:13.5px; }
+  .mrt-car-distance { margin:0; }
+  .mrt-map-note { color:var(--muted); font-size:13.5px; white-space:pre-line; }
+  .road-run { margin:0; padding:10px 12px; border-radius:10px; background:#FBF1E9; font-size:14.5px; }
+  .alt-list { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; font-size:14.5px; }
+  #route-tail { margin:4px 0 0 54px; font-weight:800; }
+
+  /* elevator block */
+  .elev-head { display:flex; align-items:center; gap:8px; font-weight:800; font-size:17px; }
+  .tagline { font-size:17px; font-weight:700; margin:0; }
+  .where { margin:0; color:var(--ink2); }
+  ul.why { margin:0; padding-left:20px; }
+  .evidence { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px 18px; background:var(--well); border-radius:12px; padding:12px 14px; font-size:14px; }
+  .evidence span { display:block; color:var(--muted); font-size:12px; }
+  .evidence code { font-family:var(--mono); font-size:13.5px; }
+  .muted, .note { color:var(--muted); font-size:13.5px; }
+  .map { width:560px; height:120px; max-width:100%; overflow:hidden; margin:4px 0 8px; }
+  .candidate { border:2px solid var(--line); border-radius:14px; padding:14px 16px; margin:10px 0; background:var(--card); }
+  .candidate.STRONG { border-color:var(--ok); } .candidate.MEDIUM { border-color:var(--caution-edge); }
+  .strength { display:inline-block; font-size:12px; font-weight:800; letter-spacing:.5px; padding:2px 8px; border-radius:6px; background:var(--nodata); color:#fff; margin-right:6px; }
+  .STRONG .strength { background:var(--ok); } .MEDIUM .strength { background:var(--caution); }
+  .cand-head { font-size:16px; margin-bottom:6px; } .cand-why { margin-bottom:6px; }
+  .cand-spec { font-family:var(--mono); font-size:13px; color:var(--muted); margin-bottom:12px; }
+  button.confirm { font:inherit; font-size:17px; font-weight:800; padding:14px 22px; width:100%; min-height:52px; border:0; border-radius:12px; background:var(--ok); color:#fff; cursor:pointer; line-height:1.3; }
+  .chair-fig { margin:0; display:flex; gap:10px; align-items:center; }
+  .chair-fig img { width:96px; height:88px; object-fit:contain; }
+  .chair-fig figcaption { font-size:12.5px; color:var(--muted); }
+  #captcha { display:none; margin-top:12px; background:#FFF8E6; border:1px solid #F1D58A; border-radius:14px; padding:14px 16px; align-items:center; gap:12px; flex-wrap:wrap; }
   #captcha.on { display:flex; }
   #captcha img { height:52px; border:1px solid var(--line); border-radius:6px; background:#fff; }
-  #captcha input { width:140px; }
-  .map { width:560px; height:120px; max-width:100%; overflow:hidden; margin:4px 0 8px; }
-  .candidate { border:2px solid var(--line); border-radius:12px; padding:14px 16px; margin:10px 0; background:#fafbfc; }
-  .candidate.STRONG { border-color:var(--fits); }
-  .candidate.MEDIUM { border-color:var(--straight); }
-  .strength { display:inline-block; font-size:12px; font-weight:800; letter-spacing:.5px; padding:2px 8px; border-radius:6px; background:var(--none); color:#fff; margin-right:6px; }
-  .STRONG .strength { background:var(--fits); } .MEDIUM .strength { background:var(--straight); }
-  .cand-head { font-size:16px; margin-bottom:6px; }
-  .cand-why { color:var(--ink); margin-bottom:6px; }
-  .cand-spec { font-family:ui-monospace, Menlo, monospace; font-size:13px; color:var(--muted); margin-bottom:12px; }
-  button.confirm { font-size:18px; padding:16px 26px; width:100%; background:var(--fits); white-space:normal; line-height:1.3; }
-  .split { display:flex; gap:18px; align-items:flex-start; }
-  .split .text { flex:1 1 auto; min-width:0; }
-  .split .figure { flex:0 0 300px; width:300px; min-height:260px; }
-  .chair-photo { width:72px; height:66px; object-fit:contain; vertical-align:middle; }
-  .chair-fig { margin:8px 0 0; display:flex; gap:10px; align-items:center; }
-  .chair-fig img { width:120px; height:110px; object-fit:contain; }
-  .chair-fig figcaption { font-size:12px; color:var(--muted); }
-  @media (max-width:760px) { .split { flex-wrap:wrap; } }
-  .legend { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:12px; }
-  .lg { border:1px solid var(--line); border-top:5px solid var(--line); border-radius:10px; padding:10px 12px; background:#fafbfc; display:flex; flex-direction:column; gap:3px; font-size:13px; color:var(--muted); }
-  .lg b { color:var(--ink); font-size:15px; }
-  .lg-icon { font-size:22px; line-height:1; }
-  .lg.FITS { border-top-color:var(--fits); } .lg.STRAIGHT_IN { border-top-color:var(--straight); } .lg.SQUEEZE { border-top-color:var(--squeeze); } .lg.CANT_ENTER { border-top-color:var(--cant); } .lg.NO_ELEVATOR { border-top-color:var(--none); }
-  .status { font-size:13px; color:var(--muted); margin-top:10px; }
-  /* Route mode: one form, one card — the elevator is the last step of the route. */
-  @media (max-width:760px) { form { grid-template-columns:1fr 1fr; } form > .addr, form > .addr-from { grid-column:1 / -1; } }
-  /* One form, one card: the elevator is the last step of the route. */
-  #elev-step { border-top:1px dashed var(--line); margin-top:18px; padding-top:16px; }
-  .step-head { font-size:20px; font-weight:800; margin:0 0 8px; }
-  #route-verdict-line { font-size:16px; margin:0 0 16px; color:var(--muted); }
-  #elev-captcha-note { margin:0; }
-  .hidden { display:none !important; }
-  /* The captcha now lives inside the elevator step of the route card. */
-  #route-card #captcha { margin-top:14px; }
-  #elev-body { margin-top:4px; }
-  #route-tail { margin:16px 0 0; font-weight:700; }
-  /* 電梯那一步還沒查（等驗證碼）時，總判定先標一半。 */
-  #route-card.pending { border-style:dashed; }
-  #route-card { display:none; margin-top:22px; background:var(--card); border:1px solid var(--line); border-left:10px solid var(--line); border-radius:14px; padding:22px 24px; }
-  #route-card.on { display:block; }
-  #route-card.OK { border-left-color:var(--fits); } #route-card.CAUTION { border-left-color:var(--straight); }
-  #route-card.ROAD_CAUTION { border-left-color:#d97706; } #route-card.LAST_RESORT { border-left-color:#7f1d1d; }
-  #route-card.NG { border-left-color:var(--cant); } #route-card.NO_DATA { border-left-color:var(--none); }
-  /* final.verdictKey 可能是路線判定，也可能是電梯判定（取較差的），兩套顏色都要有。 */
-  #route-card.FITS { border-left-color:var(--fits); } #route-card.STRAIGHT_IN { border-left-color:var(--straight); }
-  #route-card.SQUEEZE { border-left-color:var(--squeeze); } #route-card.CANT_ENTER { border-left-color:var(--cant); }
-  #route-card.NO_ELEVATOR { border-left-color:var(--none); }
-  .OK #route-verdict { color:var(--fits); } .CAUTION #route-verdict { color:var(--straight); }
-  .ROAD_CAUTION #route-verdict { color:#b45309; } .LAST_RESORT #route-verdict { color:#7f1d1d; }
-  .NG #route-verdict { color:var(--cant); } .NO_DATA #route-verdict { color:var(--none); }
-  .FITS #route-verdict { color:var(--fits); } .STRAIGHT_IN #route-verdict { color:var(--straight); }
-  .SQUEEZE #route-verdict { color:var(--squeeze); } .CANT_ENTER #route-verdict { color:var(--cant); } .NO_ELEVATOR #route-verdict { color:var(--none); }
-  .legend .ROAD_CAUTION b { color:#b45309; } .legend .LAST_RESORT b { color:#7f1d1d; }
-  .road-flag { display:inline-block; margin:0 0 10px; padding:8px 12px; border-radius:9px; background:#fff3d6; border:1px solid #e6c76a; font-size:14px; }
-  .road-flag.LAST_RESORT { background:#fdeaea; border-color:#e0a5a0; }
-  td .road-mini { display:block; color:#7f1d1d; font-size:12px; }
-  table.segs th.road, table.segs td.road { text-align:right; white-space:nowrap; }
-  #route-verdict { font-size:34px; font-weight:800; margin:0 0 6px; }
-  .final-line { font-size:17px; font-weight:700; margin:0 0 12px; padding:10px 12px; border-radius:9px; background:#f2f4f7; }
-  #route-map { width:100%; height:340px; border-radius:10px; border:1px solid var(--line); margin:10px 0 4px; background:#eef1f4; }
-  table.segs { width:100%; border-collapse:collapse; font-size:14px; margin-top:10px; }
-  table.segs th { text-align:left; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.4px; padding:6px 8px; border-bottom:2px solid var(--line); }
+  #captcha input { width:140px; font:inherit; font-size:17px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; }
+  #captcha button { font:inherit; font-weight:700; padding:10px 18px; min-height:44px; border:0; border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; }
+  #captcha button.secondary { background:#6B7480; }
+
+  /* details / table / map */
+  details.card > summary { cursor:pointer; font-size:18px; font-weight:800; list-style:none; display:flex; align-items:center; gap:8px; min-height:32px; }
+  details.card > summary::-webkit-details-marker { display:none; }
+  details.card > summary::before { content:'▸'; font-size:14px; color:var(--muted); transition:transform .15s; }
+  details.card[open] > summary::before { transform:rotate(90deg); }
+  details.card > summary small { font-weight:500; color:var(--muted); font-size:14px; }
+  #route-map { width:100%; height:360px; border-radius:12px; border:1px solid var(--line); margin-top:12px; background:#EEF1F4; }
+  .table-wrap { overflow-x:auto; margin-top:12px; }
+  .table-wrap h4 { font-size:15px; margin:14px 0 4px; }
+  table.segs { width:100%; border-collapse:collapse; font-size:14px; }
+  table.segs th { text-align:left; color:var(--muted); font-size:12px; font-weight:700; padding:6px 8px; border-bottom:2px solid var(--line); white-space:nowrap; }
   table.segs td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  tr.seg-worst td { background:#fdeceb; }
-  tr.seg-narrowest td { background:#fff7e0; }
-  .badge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.4px; padding:1px 7px; border-radius:6px; color:#fff; margin-left:6px; }
-  .badge.worst { background:var(--cant); } .badge.narrowest { background:var(--straight); }
-  .road-run { margin:8px 0; padding:9px 12px; border-left:4px solid #d97706; border-radius:6px; background:#fff8e8; font-size:14px; }
-  .alt { border:1px dashed var(--line); border-radius:10px; padding:10px 14px; margin-top:10px; font-size:14px; color:var(--ink); }
-  .mrt-section { border-top:1px dashed var(--line); padding-top:12px; margin-top:14px; }
-  .mrt-section h3 { font-size:18px; margin:0 0 8px; }
-  .mrt-car-distance { margin:5px 0; }
-  .mrt-map-note { color:var(--muted); font-size:13px; white-space:pre-line; }
-  .mrt-attribution { color:var(--muted); font-size:12px; margin:14px 0 0; }
+  table.segs td.v { white-space:nowrap; }
+  tr.seg-worst td { background:#FBEDE7; } tr.seg-narrowest td { background:#FFF7E0; }
+  .badge { display:inline-block; font-size:11px; font-weight:800; padding:1px 7px; border-radius:6px; color:#fff; margin-left:6px; }
+  .badge.worst { background:var(--ng); } .badge.narrowest { background:var(--caution); }
+  td .road-mini { display:block; color:var(--last); font-size:12px; }
+  table.segs th.road, table.segs td.road { text-align:right; white-space:nowrap; }
+  .loc { margin:10px 0 0; font-size:13px; color:var(--muted); }
+
+  /* start state */
+  .intro h2 { font-size:22px; font-weight:800; margin-bottom:4px; }
+  .intro p { margin:0 0 14px; color:var(--ink2); }
+  .states { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:10px; }
+  .state { border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:3px; font-size:13.5px; color:var(--muted); }
+  .state b { color:var(--ink); font-size:15px; display:flex; align-items:center; gap:6px; }
+  .states-h { font-size:14px; font-weight:800; margin:14px 0 8px; color:var(--ink2); }
+
+  #route-card, #result-card { display:flex; flex-direction:column; gap:18px; }
+  #result-card > .chip-verdict { align-self:flex-start; }
+  #route-card:not(.on) { display:none; }
+  #route-card.pending .chip-verdict { outline:2px dashed var(--muted); outline-offset:3px; }
+  footer { border-top:1px solid var(--line); padding-top:14px; font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:6px; }
+  footer p { margin:0; }
+  .mrt-attribution { font-size:12.5px; color:var(--muted); margin:0; }
+
+  @media (max-width:980px) {
+    .hero { grid-template-columns:minmax(0,1fr); gap:16px; }
+    .sheet { grid-template-columns:minmax(0,1fr); }
+  }
+  @media (max-width:760px) {
+    main { padding:14px 12px 36px; gap:14px; }
+    .tag { flex-basis:100%; }
+    .f-from, .f-to { flex:1 1 100%; }
+    .f-floor { flex:1 1 140px; } .f-mrt { flex:1 1 110px; }
+    .f-chair { flex:1 1 100%; order:1; }
+    .swap { display:none; }
+    button.go { flex:1 1 100%; order:2; }
+    .more { order:3; }
+    .mrt-options { flex-wrap:wrap; }
+    .mrt-options label { white-space:nowrap; }
+    .mrt-options select { max-width:100%; min-width:0; }
+    .chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+    .chip { flex:0 0 auto; }
+    .headline { font-size:27px; }
+    .sub { font-size:15.5px; }
+    .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .tile b { font-size:26px; }
+    .card { padding:16px 14px; border-radius:16px; }
+    .ribbon-wrap.h { display:none; }
+    .ribbon-wrap.v { display:block; }
+    .legend { justify-content:flex-start; }
+    #route-map { height:280px; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>我的輪椅進得去嗎？</h1>
-  <p class="sub">從 A 到 B 的人行道走不走得通、到了 B 電梯進不進得去。資料：內政部全國電梯登記系統、JIS 車廂尺寸、臺北市人行道普查。</p>
+  <header class="top">
+    <svg width="36" height="22" viewBox="0 0 36 22" aria-hidden="true"><path d="M1 2H13C18 2 18 7 23 7H35V15H23C18 15 18 20 13 20H1Z" fill="#0F1419"/><line x1="2" y1="11" x2="34" y2="11" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 2"/></svg>
+    <h1 class="brand">最後一百公尺</h1>
+    <span class="tag">臺北市的人行道淨寬、捷運與電梯</span>
+  </header>
 
-  <form id="form" autocomplete="off">
-    <div class="addr-from">
-      <label for="from-input">出發點 A（選填：地址或 lat,lng；留空只查電梯）</label>
-      <input id="from-input" data-testid="from-input" type="text" placeholder="25.10984,121.51878（捷運明德站）">
+  <form id="form" class="query" autocomplete="off">
+    <div class="field f-from">
+      <label for="from-input"><i class="dot a"></i>出發 A<span class="opt">（留空就只查電梯）</span></label>
+      <input id="from-input" data-testid="from-input" type="text" placeholder="地址或 lat,lng">
     </div>
-    <div class="addr">
-      <label for="address-input" id="address-label">目的地（臺北市地址或 lat,lng）</label>
-      <input id="address-input" data-testid="address-input" type="text" placeholder="台北市信義區松仁路123號" required>
+    <button type="button" class="swap" id="swap" aria-label="對調出發與目的地"></button>
+    <div class="field f-to">
+      <label for="address-input" id="address-label"><i class="dot b"></i>目的地 B</label>
+      <input id="address-input" data-testid="address-input" type="text" placeholder="臺北市地址或 lat,lng" required>
     </div>
-    <div>
+    <div class="field f-floor">
       <label for="floor-input">樓層</label>
-      <input id="floor-input" data-testid="floor-input" type="number" value="1" min="-5" max="120">
+      <div class="stepper">
+        <button type="button" id="floor-dec" aria-label="少一層"></button>
+        <input id="floor-input" data-testid="floor-input" type="number" value="1" min="-5" max="120">
+        <button type="button" id="floor-inc" aria-label="多一層"></button>
+      </div>
     </div>
-    <div>
-      <label for="wheelchair-select">輪椅</label>
-      <select id="wheelchair-select" data-testid="wheelchair-select">
-        <option value="Leon" selected>Karma Leon</option>
-        <option value="KP-40">Karma KP-40</option>
-        <option value="KP-80">Karma KP-80</option>
-        <option value="eFlexx">Karma eFlexx</option>
-        <option value="EVO">Karma EVO</option>
-        <option value="Custom">自訂…</option>
-      </select>
+    <div class="field f-chair">
+      <label for="wheelchair-select">尺寸</label>
+      <div class="chair-row">
+        <img id="chair-photo" width="34" height="32" alt="" src="/chairs/Leon.png">
+        <select id="wheelchair-select" data-testid="wheelchair-select">
+          <optgroup label="輪椅">
+            <option value="Leon" selected>Karma Leon</option>
+            <option value="KP-40">Karma KP-40</option>
+            <option value="KP-80">Karma KP-80</option>
+            <option value="eFlexx">Karma eFlexx</option>
+            <option value="EVO">Karma EVO</option>
+          </optgroup>
+          <option value="Custom">自訂尺寸</option>
+        </select>
+      </div>
     </div>
-    <div><button id="check-button" data-testid="check-button" type="submit">查詢</button></div>
-    <div class="row-full">
-      <img id="chair-photo" class="chair-photo" width="72" height="66" alt="" src="/chairs/Leon.png">
+    <div class="field f-mrt">
+      <span class="flabel">捷運</span>
+      <label class="check"><input type="checkbox" id="mrt-input" data-testid="mrt-input">搭捷運</label>
+    </div>
+    <button id="check-button" data-testid="check-button" type="submit" class="go">查詢</button>
+    <div class="more">
       <span id="chair-dims"></span>
       <span class="custom" id="custom">
         <label>長 <input id="c-len" type="number" value="1060"></label>
         <label>寬 <input id="c-wid" type="number" value="620"></label>
         <label>迴轉半徑 <input id="c-rad" type="number" value="800"></label> mm
       </span>
-      <label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="live" style="width:auto"> 即時查詢（略過快取）</label>
-    </div>
-    <div class="row-full mrt-row">
-      <label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="mrt-input" data-testid="mrt-input" style="width:auto"> 搭捷運（接車站電梯）</label>
       <span class="mrt-options" id="mrt-options">
         <label for="car-select">上車位置</label>
         <select id="car-select" data-testid="car-select">
@@ -176,67 +362,112 @@
           <option value="tail">尾端（高運量最後一節／文湖線 8 號月台門）</option>
         </select>
       </span>
+      <label class="check"><input type="checkbox" id="live">即時查詢（略過快取）</label>
     </div>
   </form>
 
   <div class="chips" id="chips"></div>
 
   <section id="route-card" data-testid="route-card">
-    <p id="route-verdict" data-testid="route-verdict"></p>
-    <p id="route-verdict-line"></p>
-    <div id="route-steps" data-testid="mrt-steps"></div>
-    <div id="elev-step">
-      <p class="step-head">B 門口 → 電梯</p>
-      <div id="elev-body"></div>
-      <div id="captcha">
-        <span>目的地地址還沒有快取，請輸入登記系統的驗證碼：</span>
-        <img id="captcha-img" alt="captcha">
-        <input id="captcha-code" type="text" placeholder="驗證碼" maxlength="8">
-        <button type="button" id="captcha-submit">送出</button>
-        <button type="button" id="captcha-refresh" style="background:#6b7280">換一張</button>
-        <span id="captcha-msg"></span>
+    <div class="hero">
+      <div class="hero-text">
+        <p id="route-verdict" data-testid="route-verdict" class="chip-verdict"></p>
+        <h2 id="route-headline" class="headline"></h2>
+        <p id="route-verdict-line" class="sub"></p>
       </div>
+      <div id="route-tiles" class="tiles"></div>
     </div>
-    <p id="route-tail"></p>
-    <div class="legend">
-      <div class="lg OK"><span class="lg-icon">✅</span><b>可通行</b><span>人行道淨寬都夠</span></div>
-      <div class="lg CAUTION"><span class="lg-icon">⚠️</span><b>貼邊小心</b><span>走得過，但只剩幾公分（障礙物旁邊也一樣）</span></div>
-      <div class="lg ROAD_CAUTION"><span class="lg-icon">🚸</span><b>可下車道，注意來車</b><span>人行道走不通，改走車道；速限 30、事故少</span></div>
-      <div class="lg NG"><span class="lg-icon">❌</span><b>過不去</b><span>人行道太窄，或障礙物旁邊不夠寬</span></div>
-      <div class="lg LAST_RESORT"><span class="lg-icon">⚠️</span><b>下車道很危險，只有沒別條路時才走</b><span>速限 50 以上，或三年內事故密集</span></div>
-      <div class="lg NO_DATA"><span class="lg-icon">❓</span><b>無資料</b><span>這段沒有人行道普查資料</span></div>
-    </div>
-    <p class="note">「下車道」不是判定，是最後手段：人行道走不通時，輪椅只能下到車道走，上面寫的是那一段車道的速限與近三年事故數。只有樓梯才是真的走不了。沒有替代路線時，任何一段都不會被標成不能走——它就是那條唯一的路。</p>
+    <div id="route-flags" class="flags"></div>
+    <section class="card" id="ribbon-card">
+      <div class="card-head">
+        <div>
+          <h3>把整趟人行道拉直來看</h3>
+          <p>帶子多粗，人行道就多寬（照比例，超過 2.5 m 畫到 2.5 m 為止）；兩條虛線是你的總寬。長度取平方根縮放，幾公尺的短段才看得到。最右邊是同比例的電梯平面。</p>
+        </div>
+        <div class="legend">
+          <span><i class="sw ok"></i>淨寬夠</span><span><i class="sw caution"></i>貼邊小心</span><span><i class="sw road"></i>下車道・車少</span>
+          <span><i class="sw ng"></i>過不去</span><span><i class="sw last"></i>下車道・危險</span><span><i class="sw nd"></i>無資料</span>
+          <span><i class="sw plat"></i>月台</span><span><i class="sw chair"></i>你的總寬</span>
+        </div>
+      </div>
+      <div id="ribbon-h" class="ribbon-wrap h"></div>
+      <div id="ribbon-v" class="ribbon-wrap v"></div>
+      <p class="ribbon-hint">點任一段，下面的剖面圖就換成那一段。</p>
+    </section>
+    <div id="notes" class="notes"></div>
+    <section id="detail" class="sheet">
+      <figure class="frame" id="section-frame"></figure>
+      <figure class="frame" id="plan-frame"></figure>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>怎麼走</h3></div>
+      <ol class="steps" id="route-steps" data-testid="mrt-steps"></ol>
+      <div class="step" id="elev-step">
+        <span class="step-ic" id="elev-ic"></span>
+        <div>
+          <div class="step-head"><h4 id="elev-title">B 門口 → 電梯</h4></div>
+          <div class="step-body">
+            <div id="elev-body"></div>
+            <div id="captcha">
+              <span>目的地地址還沒有快取，請輸入登記系統的驗證碼：</span>
+              <img id="captcha-img" alt="驗證碼">
+              <input id="captcha-code" type="text" placeholder="驗證碼" maxlength="8">
+              <button type="button" id="captcha-submit">送出</button>
+              <button type="button" id="captcha-refresh" class="secondary">換一張</button>
+              <span id="captcha-msg"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p id="route-tail"></p>
+    </section>
+    <div id="alts"></div>
+    <details class="card" id="map-card" open>
+      <summary>地圖</summary>
+      <div id="route-map"></div>
+    </details>
+    <details class="card" id="table-card">
+      <summary>逐段明細 <small id="table-count"></small></summary>
+      <div class="table-wrap" id="route-table"></div>
+    </details>
     <p id="mrt-attribution" class="mrt-attribution hidden"></p>
   </section>
 
   <section id="result-card" data-testid="result-card">
-    <p id="result-verdict" data-testid="result-verdict"></p>
-    <div id="result-body">
-      <p class="placeholder">輸入地址和樓層，按查詢。五種可能的答案：</p>
-      <div class="legend">
-        <div class="lg FITS"><span class="lg-icon">✅</span><b>進得去</b><span>進得了門、放得下、轉得了身</span></div>
-        <div class="lg STRAIGHT_IN"><span class="lg-icon">⚠️</span><b>只能直進倒出</b><span>放得下，但轉不了身，要倒退出來</span></div>
-        <div class="lg SQUEEZE"><span class="lg-icon">⚠️❌</span><b>深度不足</b><span>車廂比椅子短，腳踏要拆</span></div>
-        <div class="lg CANT_ENTER"><span class="lg-icon">❌</span><b>進不了門</b><span>門比椅子窄</span></div>
-        <div class="lg NO_ELEVATOR"><span class="lg-icon">❌</span><b>沒有可用電梯</b><span>沒有登記，或沒有一部到那一層</span></div>
-      </div>
-      <p class="note">來源：內政部全國電梯登記系統，車廂尺寸依 JIS A 4301 容量等級換算。每個答案都附證據。</p>
-    </div>
+    <p id="result-verdict" data-testid="result-verdict" class="chip-verdict"></p>
+    <div id="result-body"></div>
   </section>
-  <p class="status" id="status"></p>
+
+  <footer>
+    <p>資料：臺北市人行道普查、臺北市交通事故明細、內政部全國電梯登記系統（車廂尺寸依 JIS A 4301 容量等級換算，參考值）、交通部 TDX、臺北捷運官網、OpenStreetMap。判定來自普查資料和現行演算法，還沒有逐段實地複查。</p>
+    <p class="status" id="status"></p>
+  </footer>
 </main>
 
 <script type="module">
 import { judgeBuilding } from '/src/judge.mjs';
 import { CHAIR_PRESETS } from '/src/chairs.mjs';
-import { renderCabinDiagram, renderStreetMap } from '/src/diagram.mjs';
+import { renderStreetMap } from '/src/diagram.mjs';
 import { roadRunSentence, roadRunTitle } from '/src/route/presentation.mjs';
+import { glyph, icon, tone } from '/src/ui/tone.mjs';
+import { ribbonModel, renderRibbon, effectiveWalk, stationLabel, fmtM } from '/src/ui/ribbon.mjs';
+import { renderSection, renderCabinPlan } from '/src/ui/drawings.mjs';
+import { routeHeadline, tripFacts } from '/src/ui/summary.mjs';
 
 const $ = (id) => document.getElementById(id);
 const addr = $('address-input'), floor = $('floor-input'), sel = $('wheelchair-select'), btn = $('check-button');
 const card = $('result-card'), verdictEl = $('result-verdict'), body = $('result-body'), status = $('status');
-let last = null; // last /api/check result (with serving elevators) for live recompute
+let last = null;       // last /api/check result (with serving elevators) for live recompute
+let lastRoute = null;  // last /api/route result
+let selSeg = null;     // { part, i } shown in the section drawing
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('swap').innerHTML = icon('swap', 20);
+$('floor-dec').innerHTML = icon('minus', 16);
+$('floor-inc').innerHTML = icon('plus', 16);
+$('floor-dec').addEventListener('click', () => { floor.value = Math.max(-5, (+floor.value || 1) - 1 || -1); });
+$('floor-inc').addEventListener('click', () => { floor.value = Math.min(120, (+floor.value || 1) + 1 || 1); });
+$('swap').addEventListener('click', () => { const a = $('from-input').value; $('from-input').value = addr.value; addr.value = a; });
 
 function chair() {
   if (sel.value === 'Custom') return { name: 'Custom', length: +$('c-len').value, width: +$('c-wid').value, turnRadius: +$('c-rad').value };
@@ -261,38 +492,55 @@ mrtInput.addEventListener('change', () => { syncMrtOptions(); if (isRoute() && l
 carSelect.addEventListener('change', () => { if (isRoute() && lastRouteInputs) runRoute(); });
 syncMrtOptions();
 
-function setCard(key, verdictText, html) {
-  card.className = key;
-  verdictEl.textContent = verdictText;
-  body.innerHTML = html;
+function setChip(el, key, text) {
+  el.className = `chip-verdict t-${tone(key)}`;
+  el.innerHTML = key ? `${glyph(key, 18)}${esc(text)}` : '';
 }
-const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
+// ---------- start state ----------
+const ROUTE_LABELS = { OK: '可通行', CAUTION: '貼邊小心', ROAD_CAUTION: '可下車道，注意來車', NG: '過不去', LAST_RESORT: '下車道很危險，只有沒別條路時才走', NO_DATA: '無資料', NO_ROUTE: '找不到路' };
+const routeLabel = (k) => ROUTE_LABELS[k] ?? k;
+function introHtml() {
+  const st = (key, title, text) => `<div class="state"><b>${glyph(key, 18)}${title}</b><span>${text}</span></div>`;
+  return `<div class="card intro"><h2>輸入目的地和樓層，按查詢</h2>
+    <p>填了出發點 A，就查整趟路：每一段人行道夠不夠寬、要不要下車道，最後到 B 的電梯進不進得去。A 留空，只查電梯。</p>
+    <div class="states-h">路上的每一段</div>
+    <div class="states">${st('OK', '可通行', '人行道淨寬都夠')}${st('CAUTION', '貼邊小心', '走得過，但只剩幾公分')}${st('ROAD_CAUTION', '可下車道', '人行道走不通；速限 30、事故少')}
+      ${st('NG', '過不去', '人行道太窄，或障礙物旁邊不夠寬')}${st('LAST_RESORT', '下車道很危險', '速限 50 以上，或三年內事故密集')}${st('NO_DATA', '無資料', '這段沒有人行道普查資料')}</div>
+    <div class="states-h">到了 B 的電梯</div>
+    <div class="states">${st('FITS', '進得去', '進得了門、放得下、轉得了身')}${st('STRAIGHT_IN', '只能直進倒出', '放得下，但轉不了身')}${st('SQUEEZE', '深度不足', '車廂深度不夠，腳踏要拆')}
+      ${st('CANT_ENTER', '進不了門', '門比你窄')}${st('NO_ELEVATOR', '沒有可用電梯', '沒有登記，或沒有一部到那一層')}</div>
+    <p class="note">「下車道」不是判定，是最後手段：人行道走不通時只能下到車道走，卡片會寫那一段的速限和近三年事故數。只有樓梯才是真的走不了；沒有替代路線時，任何一段都不會被標成不能走。</p></div>`;
+}
+function showIntro() { card.className = ''; verdictEl.className = 'chip-verdict'; verdictEl.textContent = ''; body.innerHTML = introHtml(); }
+showIntro();
+
+// ---------- elevator (shared by elevator-only mode and the last step of a route) ----------
 function tagline(r) {
   const ev = r.evidence || {};
   switch (r.verdictKey) {
     case 'FITS': return '進得去、轉得了身、開得出來，沒問題。';
     case 'STRAIGHT_IN': return '進得去，但轉不了身，要倒退出來。';
-    case 'SQUEEZE': return `先把腳踏拆掉，車廂比你的椅子短 ${ev.chair.length - ev.cabin.depth} mm。`;
-    case 'CANT_ENTER': return '門對這台椅子太窄，這部電梯進不去。';
+    case 'SQUEEZE': return `先把腳踏拆掉，車廂深度還差 ${ev.chair.length - ev.cabin.depth} mm。`;
+    case 'CANT_ENTER': return '門比你窄，這部電梯進不去。';
     case 'NO_ELEVATOR': return r.needsConfirmation ? '這個門牌沒有電梯，但隔壁有很像的一棟，請在下面確認。' : '這裡沒有可用電梯，先當作要走樓梯，或出門前問現場。';
     default: return '';
   }
 }
-
-function renderVerdictParts(r) {
-  const ev = r.evidence || {};
-  const where = r.building
+function whereLine(r) {
+  return r.building
     ? `<p class="where"><b>${esc(r.building.zh)}</b>，${esc(r.address.zh)}，${r.floor} 樓</p>`
     : `<p class="where"><b>${esc(r.address.zh)}</b>，${r.floor} 樓</p>`;
-  const why = `<ul class="why">${(r.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  let evidence = '';
+}
+function evidenceHtml(r) {
+  const ev = r.evidence || {};
+  let html = '';
   if (ev.spec) {
-    evidence = `<div class="evidence">
+    html = `<div class="evidence">
       <div><span>登記規格</span><code>${esc(ev.spec)}</code></div>
       <div><span>車廂（寬 × 深）</span>${ev.cabin.width} × ${ev.cabin.depth} mm</div>
       <div><span>門寬</span>${ev.door} mm</div>
-      <div><span>你的椅子（長 × 寬，迴轉半徑）</span>${ev.chair.length} × ${ev.chair.width}，R${ev.chair.turnRadius}</div>
+      <div><span>你的尺寸（長 × 寬，迴轉半徑）</span>${ev.chair.length} × ${ev.chair.width}，R${ev.chair.turnRadius}</div>
       <div><span>服務樓層</span>${esc(ev.floors)}</div>
       <div><span>到這層的電梯</span>${ev.counts.servingFloor} / ${ev.counts.elevators} 部（登記設備 ${ev.counts.rows} 部）</div>
       <div><span>設備編號</span>${esc(ev.deviceId)}</div>
@@ -301,27 +549,46 @@ function renderVerdictParts(r) {
     <p class="note">${esc((ev.notes || []).join(''))}車廂尺寸是依 JIS A 4301 容量等級（${esc(ev.code)}）換算的參考值；迴轉規則（迴轉半徑的 2 倍）是我們自訂的參考門檻。</p>`;
   } else if (r.candidates && r.candidates.length) {
     const candNums = r.candidates.map((c) => Number((c.address.zh.match(/(\d+)號/) || [])[1])).filter(Boolean);
-    evidence = (r.address.number ? `<div class="map">${renderStreetMap({ queried: r.address.number, candidates: candNums, nearby: r.nearby || [], streetZh: r.street?.zh || '' })}</div>` : '') + r.candidates.map((c, i) => `<div class="candidate ${c.strength}">
+    html = (r.address.number ? `<div class="map">${renderStreetMap({ queried: r.address.number, candidates: candNums, nearby: r.nearby || [], streetZh: r.street?.zh || '' })}</div>` : '') + r.candidates.map((c) => `<div class="candidate ${c.strength}">
       <div class="cand-head"><span class="strength">${esc(c.strength)}</span> <b>${esc(c.building.zh)}</b>，${esc(c.address.zh)} · ${c.elevators.length} 部電梯，使用執照 ${esc(c.building.licenseLabel)}</div>
       <div class="cand-why">${esc(c.why)}</div>
       <div class="cand-spec">${c.elevators.map((e) => `${esc(e.id)} · ${esc(e.spec)} · ${esc(e.floors)}`).join('<br>')}</div>
       <button type="button" class="confirm" data-address="${esc(c.address.zh)}">對，就是這棟，查 ${r.floor} 樓</button>
     </div>`).join('') + `<p class="note">不確定的話，到現場看電梯車廂裡的使用許可貼紙（上面有設備編號和 QR code），那張貼紙才是最終依據。</p>`;
   } else if (ev.counts) {
-    evidence = `<p class="note">這個地址登記設備 ${ev.counts.rows} 部，客梯 ${ev.counts.elevators} 部。</p>`;
+    html = `<p class="note">這個地址登記設備 ${ev.counts.rows} 部，客梯 ${ev.counts.elevators} 部。</p>`;
   }
-  if (r.otherBuildings && r.otherBuildings.length) evidence += `<p class="note">同一地址登記的其他建物：${r.otherBuildings.map((b) => `${esc(b.zh)}（${b.elevators} 部電梯）`).join('、')}。</p>`;
-  const diagram = ev.cabin ? renderCabinDiagram({ cabinWidth: ev.cabin.width, cabinDepth: ev.cabin.depth, doorWidth: ev.door, chairLength: ev.chair.length, chairWidth: ev.chair.width, verdict: r.verdictKey }) : '';
-  const photo = ev.chair && CHAIR_PRESETS[r.chair?.name] ? `<figure class="chair-fig"><img width="120" height="110" src="/chairs/${esc(r.chair.name)}.png" alt="${esc(r.chair.name)}"><figcaption>Karma ${esc(r.chair.name)} · ${ev.chair.length} × ${ev.chair.width} mm</figcaption></figure>` : '';
-  const tag = `<p class="tagline">${esc(tagline(r))}</p>`;
-  const html = tag + (diagram ? `<div class="split"><div class="text">${where + why + evidence}</div><div class="figure">${diagram}${photo}</div></div>` : where + why + evidence);
-  return { verdictText: `${r.icon} ${r.verdict}`, verdictKey: r.verdictKey, tag, evidence, html };
+  if (r.otherBuildings && r.otherBuildings.length) html += `<p class="note">同一地址登記的其他建物：${r.otherBuildings.map((b) => `${esc(b.zh)}（${b.elevators} 部電梯）`).join('、')}。</p>`;
+  return html;
+}
+function planFrame(r, code = '平面 E') {
+  const ev = r.evidence || {};
+  if (!ev.cabin) return '';
+  const plan = renderCabinPlan({ cabinWidth: ev.cabin.width, cabinDepth: ev.cabin.depth, doorWidth: ev.door, chairLength: ev.chair.length, chairWidth: ev.chair.width, turnRadius: ev.chair.turnRadius, verdict: r.verdictKey });
+  const checks = (r.reasons || []).map((x) => `<li>${glyph(/小於|不足|太窄|比.*短|進不了|轉不了/.test(x) ? 'NG' : 'OK', 18)}<span>${esc(x)}</span></li>`).join('');
+  return `<figcaption><span class="ttl">${code}<small>${esc(r.building?.zh ?? r.address.zh)}電梯</small></span><span class="code">${glyph(r.verdictKey, 16)}${esc(r.verdict)}</span></figcaption>
+    <div class="fbody">${plan}</div>
+    <div class="fnotes"><ul class="checks">${checks}</ul><p class="small">${esc(ev.spec)}・${esc(ev.deviceId)}・使照 ${esc(r.building?.licenseLabel)}。車廂尺寸依 JIS A 4301 換算，參考值。</p></div>`;
+}
+function chairPhoto(r) {
+  const ev = r.evidence || {};
+  return ev.chair && CHAIR_PRESETS[r.chair?.name] ? `<figure class="chair-fig"><img width="96" height="88" src="/chairs/${esc(r.chair.name)}.png" alt="${esc(r.chair.name)}"><figcaption>Karma ${esc(r.chair.name)} · ${ev.chair.length} × ${ev.chair.width} mm</figcaption></figure>` : '';
 }
 
+// Elevator-only card (A empty).
 function renderVerdict(r) {
-  const p = renderVerdictParts(r);
   showElevatorOnly(); // 畫電梯卡就一定只留它一張（路線卡收起），維持「同一時間只顯示一張卡片」。
-  setCard(p.verdictKey, p.verdictText, p.html);
+  card.className = 'on';
+  setChip(verdictEl, r.verdictKey, r.verdict);
+  const ev = r.evidence || {};
+  const tiles = ev.spec ? `<div class="tiles">
+      <div class="tile"><b>${ev.door}<small>mm</small></b><span>門寬｜你的總寬 ${ev.chair.width}</span></div>
+      <div class="tile"><b class="sm">${ev.cabin.width}×${ev.cabin.depth}</b><span>車廂寬 × 深（mm，參考值）</span></div>
+      <div class="tile"><b>${ev.counts.servingFloor}<small>部</small></b><span>到 ${r.floor} 樓的電梯</span></div></div>` : '';
+  const plan = planFrame(r);
+  body.innerHTML = `<div class="hero"><div class="hero-text"><h2 class="headline">${esc(tagline(r))}</h2>${whereLine(r)}</div>${tiles}</div>
+    ${plan ? `<div class="sheet"><figure class="frame">${plan}</figure><div class="card">${chairPhoto(r)}<ul class="why">${(r.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div style="margin-top:12px">${evidenceHtml(r)}</div></div></div>`
+      : `<div class="card"><ul class="why">${(r.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${evidenceHtml(r)}</div>`}`;
   for (const b of body.querySelectorAll('button.confirm')) b.addEventListener('click', () => { addr.value = b.dataset.address; run(); });
 }
 
@@ -344,8 +611,8 @@ async function run() {
   btn.disabled = true; status.textContent = '查詢中…';
   try {
     const r = await (await fetch('/api/check?' + p)).json();
-    if (r.needCaptcha) { status.textContent = r.message; openCaptcha(); return; }
-    if (r.error) { setCard('', '', `<p class="placeholder">${esc(r.error)}</p>`); status.textContent = ''; return; }
+    if (r.needCaptcha) { status.textContent = r.message; body.innerHTML = ''; openCaptcha(); return; }
+    if (r.error) { card.className = 'on'; setChip(verdictEl, '', ''); body.innerHTML = `<div class="card"><p>${esc(r.error)}</p></div>`; status.textContent = ''; return; }
     last = r; $('captcha').classList.remove('on');
     renderVerdict(r);
     status.textContent = '登記系統查詢軌跡：' + (r.steps || []).map((s) => s.skipped ? `${s.step}「${s.query}」→ 略過（沒有快取，也沒有即時連線）` : `${s.step}「${s.query}」→ ${s.rows} 筆${s.cached ? '（快取）' : '（即時）'}`).join(' · ');
@@ -359,7 +626,7 @@ $('form').addEventListener('submit', (e) => {
 });
 
 // ---------- Route: A → B, then the elevator step at B ----------
-const routeCard = $('route-card'), routeVerdictEl = $('route-verdict'), routeBody = $('route-steps');
+const routeCard = $('route-card'), routeVerdictEl = $('route-verdict');
 const routeVerdictLine = $('route-verdict-line'), elevBody = $('elev-body'), routeTail = $('route-tail');
 // 只查電梯時顯示 #result-card；查整趟時顯示 #route-card，並把 #result-card 藏起來、清乾淨。
 function showOnly(which) {
@@ -369,17 +636,10 @@ function showOnly(which) {
 }
 function showElevatorOnly() { card.classList.remove('hidden'); routeCard.classList.remove('on'); }
 
-const ROUTE_COLORS = { OK: '#1f8a4c', CAUTION: '#c98a00', ROAD_CAUTION: '#d97706', NG: '#b3261e', LAST_RESORT: '#7f1d1d', NO_DATA: '#8a919c' };
-const ROUTE_LABELS = { OK: '可通行', CAUTION: '貼邊小心', ROAD_CAUTION: '可下車道，注意來車', NG: '過不去', LAST_RESORT: '下車道很危險，只有沒別條路時才走', NO_DATA: '無資料', NO_ROUTE: '找不到路' };
-// 總判定的 key 可能是路線判定，也可能是電梯判定（兩者取較差的），兩套圖示都要有。
-const ROUTE_ICONS = {
-  OK: '✅', CAUTION: '⚠️', ROAD_CAUTION: '🚸', NG: '❌', LAST_RESORT: '⚠️', NO_DATA: '❓', NO_ROUTE: '❌',
-  FITS: '✅', STRAIGHT_IN: '⚠️', SQUEEZE: '⚠️❌', CANT_ENTER: '❌', NO_ELEVATOR: '❌',
-};
-const routeLabel = (k) => ROUTE_LABELS[k] ?? k;
+const ROUTE_COLORS = { OK: '#2356C5', CAUTION: '#B98100', ROAD_CAUTION: '#D26A1E', NG: '#C23A12', LAST_RESORT: '#8E2A12', NO_DATA: '#8A919C' };
 let map = null, mapLayers = [], mapContainer = null;
 function prepareMap(el, center) {
-  if (!window.L) { el.innerHTML = '<p class="note" style="padding:14px">地圖底圖需要網路連線，下面的分段清單就是完整結果。</p>'; return false; }
+  if (!window.L) { el.innerHTML = '<p class="note" style="padding:14px">地圖底圖需要網路連線，逐段明細就是完整結果。</p>'; return false; }
   if (map && mapContainer !== el) { map.remove(); map = null; mapLayers = []; }
   if (!map) {
     map = L.map(el).setView(center, 16);
@@ -390,6 +650,7 @@ function prepareMap(el, center) {
   mapLayers = [];
   return true;
 }
+$('map-card').addEventListener('toggle', () => { if (map && $('map-card').open) map.invalidateSize(); });
 function drawRouteSegments(segments, dashed, opacity, pts) {
   for (const s of segments ?? []) {
     const line = L.polyline(s.path, {
@@ -402,7 +663,7 @@ function drawRouteSegments(segments, dashed, opacity, pts) {
 }
 function drawRampMarkers(route, opacity, pts) {
   for (const run of route.roadRuns ?? []) {
-    for (const [key, label, color] of [['rampDown', '下車道', '#2457d6'], ['rampUp', '回人行道', '#17834a']]) {
+    for (const [key, label, color] of [['rampDown', '下車道', '#2356C5'], ['rampUp', '回人行道', '#0F1419']]) {
       const p = run[key];
       if (!p) continue;
       const marker = L.circleMarker([p.lat, p.lng], { radius: 5, color: '#fff', weight: 2, fillColor: color, fillOpacity: opacity }).addTo(map)
@@ -431,8 +692,8 @@ function drawRouteMap(r) {
   if (!prepareMap(el, [r.from.lat, r.from.lng])) return;
   const pts = [];
   drawWalkLayers(r, pts);
-  addMapMarker('A', r.from, '#2457d6', pts);
-  addMapMarker('B', r.to, '#b3261e', pts);
+  addMapMarker('A', r.from, '#2356C5', pts);
+  addMapMarker('B', r.to, '#0F1419', pts);
   if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15));
 }
 function drawMrtMap(trip) {
@@ -448,13 +709,19 @@ function drawMrtMap(trip) {
       pts.push(...ride.path);
     }
   }
-  addMapMarker('A', trip.access.walk.from, '#2457d6', pts);
-  addMapMarker('B', trip.egress.walk.to, '#b3261e', pts);
-  addMapMarker(`${trip.access.station.name} ${trip.access.exit.no}`, trip.access.exit, '#17834a', pts, 7);
-  addMapMarker(`${trip.egress.station.name} ${trip.egress.exit.no}`, trip.egress.exit, '#b3261e', pts, 7);
+  addMapMarker('A', trip.access.walk.from, '#2356C5', pts);
+  addMapMarker('B', trip.egress.walk.to, '#0F1419', pts);
+  addMapMarker(`${trip.access.station.name} ${trip.access.exit.no}`, trip.access.exit, '#5B6570', pts, 7);
+  addMapMarker(`${trip.egress.station.name} ${trip.egress.exit.no}`, trip.egress.exit, '#5B6570', pts, 7);
   if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15));
 }
 
+// Segment names: 「（無名路徑）」 is the OSM way with no name; say which side and between which streets instead.
+function segName(s) {
+  const named = s.roadZh && s.roadZh !== '（無名路徑）';
+  const base = named ? `${s.roadZh}${s.side ?? ''}` : `${s.side ?? ''}人行道`;
+  return s.from != null ? `${base}（${s.from} → ${s.to}）` : base;
+}
 function segRow(s, badges) {
   const obs = s.obstacles ? s.obstacleCount : null;
   const trees = s.obstacles?.tree ?? 0;
@@ -463,7 +730,7 @@ function segRow(s, badges) {
     ? `${risk.speedLimit} km/h<span class="road-mini">${risk.speedSource === 'accident' ? '事故資料' : risk.speedSource === 'osm' ? 'OSM maxspeed' : '依道路等級預設'}｜${risk.accidentDensity} 件／100 m${risk.pedAccidents > 0 ? `｜行人 ${risk.pedAccidents} 件` : ''}</span>`
     : '－';
   return `<tr class="${badges.includes('worst') ? 'seg-worst' : badges.includes('narrowest') ? 'seg-narrowest' : ''}">
-    <td>${s.icon} ${routeLabel(s.verdict)}</td>
+    <td class="v">${glyph(s.verdict, 16)} ${routeLabel(s.verdict)}</td>
     <td>${esc(s.roadZh)}${badges.map((b) => `<span class="badge ${b}">${b === 'worst' ? '最差' : '最窄'}</span>`).join('')}</td>
     <td>${s.from != null ? `${esc(s.from)} → ${esc(s.to)}` : '－'}</td>
     <td>${s.streetViewUrl ? `<a href="${esc(s.streetViewUrl)}" target="_blank" rel="noopener">街景</a>` : '－'}</td>
@@ -474,61 +741,185 @@ function segRow(s, badges) {
     <td>${Math.round(s.meters)} m</td>
   </tr>`;
 }
-
-function renderElevStep(r) {
-  const e = r.elevator;
-  if (!e) {
-    elevBody.innerHTML = '<p class="note">目的地是座標，沒有電梯資料；總判定只看路線。</p>';
-    return;
-  }
-  if (e.needCaptcha) {
-    elevBody.innerHTML = `<p class="note">${esc(e.message || '目的地地址還沒有快取，請輸入登記系統的驗證碼。')}</p>`;
-    return;
-  }
-  if (e.error) { elevBody.innerHTML = `<p class="note">電梯查詢失敗：${esc(e.error)}</p>`; return; }
-  const p = renderVerdictParts(e);
-  elevBody.innerHTML = `<p id="elev-verdict">${esc(p.verdictText)}</p>${p.html}`;
-  for (const b of elevBody.querySelectorAll('button.confirm')) b.addEventListener('click', () => { addr.value = b.dataset.address; runRoute(); });
-}
-function routeParts(rt) {
-  const summary = `<p class="tagline">${esc(rt.summary)}</p>`;
-  const where = `<p class="where">A：${esc(rt.from.input)} → (${rt.from.lat}, ${rt.from.lng})${rt.from.snapM ? `，貼齊路網 ${rt.from.snapM} m` : ''}<br>
-    B：${esc(rt.to.input)} → (${rt.to.lat}, ${rt.to.lng})${rt.to.snapM ? `，貼齊路網 ${rt.to.snapM} m` : ''}${rt.to.level === 'road' ? '（只定位到路段，地理編碼查不到這個門牌）' : ''}<br>
-    輪椅：${esc(rt.chair.name === 'Custom' ? '自訂' : rt.chair.name)}（寬 ${rt.chair.width} mm）· 全程 ${rt.distanceM} m</p>`;
+function segTable(rt) {
   const rows = rt.segments.map((s, i) => {
     const badges = [];
     if (i === rt.worstIdx) badges.push('worst');
     else if (i === rt.narrowestIdx) badges.push('narrowest');
     return segRow(s, badges);
   }).join('');
-  const table = `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>街景</th><th>側</th><th>淨寬</th><th>障礙物</th><th class="road">車道風險</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const roadRunsHtml = (route) => (route.roadRuns ?? []).map((run, i) => `<p class="road-run"><b>${esc(roadRunTitle(run, i, routeLabel(run.verdict)))}</b> ${esc(roadRunSentence(run))}</p>`).join('');
-  const roadFlag = rt.hasLastResort
-    ? `<div class="road-flag LAST_RESORT">${rt.alternative
-      ? `這條路線有段要下車道；下面是避開它的走法（多走 ${rt.alternative.extraMeters} m）。`
-      : '這條路線有段要下車道。'}</div>`
-    : (rt.roadSegments?.length ? '<div class="road-flag">這條路線有段人行道走不通，要下到車道走；下面是最短的走法。</div>' : '');
-  const alts = rt.alternative
-    ? `<div class="alt"><b>避開下車道的替代路線：</b>${rt.alternative.icon} ${routeLabel(rt.alternative.verdict)}，${rt.alternative.distanceM} m（主路線 ${rt.distanceM} m，多走 ${rt.alternative.extraMeters} m）。${esc(rt.alternative.summary)}${roadRunsHtml(rt.alternative)}</div>`
+  const loc = `<p class="loc">A：${esc(rt.from.input)} → (${rt.from.lat}, ${rt.from.lng})${rt.from.snapM ? `，貼齊路網 ${rt.from.snapM} m` : ''}<br>
+    B：${esc(rt.to.input)} → (${rt.to.lat}, ${rt.to.lng})${rt.to.snapM ? `，貼齊路網 ${rt.to.snapM} m` : ''}${rt.to.level === 'road' ? '（只定位到路段，地理編碼查不到這個門牌）' : ''}</p>`;
+  return `<table class="segs"><thead><tr><th>判定</th><th>路名</th><th>路段</th><th>街景</th><th>側</th><th>淨寬</th><th>障礙物</th><th class="road">車道風險</th><th>距離</th></tr></thead><tbody>${rows}</tbody></table>${loc}`;
+}
+const roadRunsHtml = (route) => (route.roadRuns ?? []).map((run, i) => `<p class="road-run"><b>${esc(roadRunTitle(run, i, routeLabel(run.verdict)))}</b> ${esc(roadRunSentence(run))}</p>`).join('');
+function altFlag(walk, where) {
+  if (!walk.alternative) return '';
+  return `<p class="flag">${glyph('LAST_RESORT', 18)}<span>${where}最短的走法有一段下車道很危險；這裡改用避開它的走法，多走 ${walk.alternative.extraMeters} m。</span></p>`;
+}
+
+// ---------- the pieces of the route card ----------
+function tile(num, unit, caption, key) {
+  return `<div class="tile"><b class="${key ? 't-' + tone(key) : ''}">${num}<small>${unit}</small></b><span>${caption}</span></div>`;
+}
+function routeTiles(r, x) {
+  const c = chair();
+  const nar = x.narrowest;
+  const t2 = nar ? tile(nar.clearM.toFixed(2), 'm', `最窄的人行道｜你的總寬 ${(c.width / 1000).toFixed(2)} m`, nar.verdict) : tile('－', '', '沿途沒有實測寬度');
+  if (r.mode === 'mrt') {
+    const t = r.trip;
+    const walkM = [effectiveWalk(t.access.walk).distanceM, effectiveWalk(t.egress.walk).distanceM];
+    const platM = t.rides.reduce((a, ride) => a + ride.board.chosenM + ride.alight.chosenM, 0);
+    const lines = [...new Set(t.rides.map((ride) => ride.lineName))].join('、');
+    return tile(t.pushM, 'm', `推行合計<br>步行 ${walkM.join('＋')}，月台 ${fmtM(platM)}${t.pushEstimated ? '（含估計）' : ''}`)
+      + t2 + tile(t.stops, '站', `${esc(lines)}<br>${t.transfers.length ? `轉乘 ${t.transfers.length} 次` : '不用轉乘'}`);
+  }
+  const t3 = x.roadM >= 0.5 ? tile(fmtM(x.roadM), 'm', '要下車道', x.lastResortM >= 0.5 ? 'LAST_RESORT' : 'ROAD_CAUTION')
+    : x.nodataM >= 0.5 ? tile(fmtM(x.nodataM), 'm', `沒有普查資料（${x.nodataN} 段）`, 'NO_DATA')
+    : tile(x.segs.length, '段', '每段都有普查資料');
+  return tile(x.pushM, 'm', '全程推行') + t2 + t3;
+}
+function routeFlags(r) {
+  const out = [];
+  if (r.mrtNote) out.push(`<p class="flag">${icon('train', 18)}<span>${esc(r.mrtNote)}</span></p>`);
+  if (r.mode === 'mrt') { out.push(altFlag(r.trip.access.walk, '進站前，')); out.push(altFlag(r.trip.egress.walk, '出站後，')); }
+  else out.push(altFlag(r.route, ''));
+  const to = r.mode === 'mrt' ? r.trip.egress.walk.to : r.route.to;
+  if (to?.level === 'road') out.push(`<p class="flag">${glyph('NO_DATA', 18)}<span>B 點只定位到「${esc(String(to.label ?? '').split(',')[0])}」這條路，沒定位到門牌；最後幾公尺的判定可能是定位誤差，出門前可以看一眼街景。</span></p>`);
+  return out.join('');
+}
+function noteCard(key, title, big, sub, text, action) {
+  return `<article class="note-card"><h4>${glyph(key, 20)}${esc(title)}</h4><div class="big t-${tone(key)}">${big}${sub ? `<small>${esc(sub)}</small>` : ''}</div><p>${text}</p>${action ?? ''}</article>`;
+}
+function routeNotes(r, x) {
+  const c = chair(), out = [];
+  const w = x.worst;
+  if (w?.verdict === 'NO_DATA') {
+    out.push(noteCard('NO_DATA', '沒有普查資料', `${fmtM(x.nodataM)} m`, `共 ${x.nodataN} 段`, '這幾段不在人行道普查範圍，淨寬沒有量過。路線照樣走，但判定打了折扣。',
+      `<button type="button" class="linkish" data-part="${w.part}" data-i="${w.i}">看最長一段的剖面圖</button>`));
+  } else if (w) {
+    const walk = x.parts.find(([p]) => p === w.part)[1];
+    const run = (walk.roadRuns ?? []).find((rr) => w.i >= rr.fromSeg && w.i <= rr.toSeg);
+    const big = w.clearM != null ? `${w.clearM.toFixed(2)} m` : '無資料';
+    const text = esc(w.reason ?? '') + (run ? ` ${esc(roadRunSentence(run))}` : '');
+    out.push(noteCard(w.verdict, w.verdict === 'OK' ? `最窄的一段：${segName(w)}` : segName(w), big, `你的總寬 ${(c.width / 1000).toFixed(2)} m`, text,
+      `<button type="button" class="linkish" data-part="${w.part}" data-i="${w.i}">看這段的剖面圖</button>`));
+  }
+  if (x.nodataM >= 0.5 && w?.verdict !== 'NO_DATA') {
+    out.push(noteCard('NO_DATA', '沒有普查資料', `${fmtM(x.nodataM)} m`, `共 ${x.nodataN} 段`, '這幾段不在人行道普查範圍，淨寬沒有量過。路線照樣走，但判定打了折扣。'));
+  }
+  const e = r.elevator;
+  if (e?.needCaptcha) out.push(noteCard('NO_DATA', '電梯還沒查', '待查', '', '目的地還沒有快取；在下面「B 門口 → 電梯」輸入驗證碼，電梯判定就會補上。'));
+  else if (e && !e.error && e.verdictKey) {
+    const ev = e.evidence ?? {};
+    const text = ev.cabin ? `門 ${ev.door} mm、車廂 ${ev.cabin.width} × ${ev.cabin.depth} mm（${esc(ev.code)} 換算）。${esc(tagline(e))}` : esc(tagline(e));
+    out.push(noteCard(e.verdictKey, e.building?.zh ? `${e.building.zh}的電梯` : '目的地的電梯', esc(e.verdict), ev.counts ? `到 ${e.floor} 樓 ${ev.counts.servingFloor} 部` : '', text,
+      ev.cabin ? '<button type="button" class="linkish" data-plan="1">看電梯平面</button>' : ''));
+  }
+  return out.join('');
+}
+function segByRef(x, ref) {
+  const part = x.parts.find(([p]) => p === ref?.part);
+  return part ? { seg: part[1].segments[ref.i], walk: part[1] } : null;
+}
+function sectionFrame(x, ref) {
+  const hit = segByRef(x, ref);
+  if (!hit?.seg) return '';
+  const { seg, walk } = hit;
+  const c = chair();
+  const run = (walk.roadRuns ?? []).find((rr) => ref.i >= rr.fromSeg && ref.i <= rr.toSeg);
+  const obs = seg.obstacles && seg.obstacleCount
+    ? `障礙物 ${seg.obstacleCount} 個（${[['pole', '電桿'], ['lamp', '路燈'], ['hydrant', '消防栓'], ['busStop', '公車站'], ['tree', '行道樹']].filter(([k]) => seg.obstacles[k]).map(([k, n]) => `${n} ${seg.obstacles[k]}`).join('、')}）${seg.passableM != null && seg.passableM < (seg.clearM ?? 99) ? `，障礙物旁淨寬 ${seg.passableM} m` : ''}。`
     : '';
-  return { roadFlag, summary, where, table, roadRuns: roadRunsHtml(rt), alts };
+  const last = ref.i === walk.segments.length - 1 && walk.to?.level === 'road';
+  return `<figcaption><span class="ttl">剖面<small>${esc(segName(seg))}</small></span><span class="code">${glyph(seg.verdict, 16)}${routeLabel(seg.verdict)}・${fmtM(seg.meters)} m</span></figcaption>
+    <div class="fbody">${renderSection(seg, c.width)}</div>
+    <div class="fnotes"><p>${esc(seg.reason ?? '')}</p>${run ? `<p>${esc(roadRunSentence(run))}</p>` : ''}${obs ? `<p class="small">${obs}</p>` : ''}
+      ${last ? '<p class="small">這是最後一段，B 點只定位到路段，可能是定位誤差。</p>' : ''}
+      ${seg.streetViewUrl ? `<p><a href="${esc(seg.streetViewUrl)}" target="_blank" rel="noopener">看這段街景</a></p>` : ''}</div>`;
 }
+function drawRibbons(r, x) {
+  const model = ribbonModel(r, floor.value || '1');
+  const w = chair().width / 1000;
+  $('ribbon-h').innerHTML = renderRibbon(model, { chairWidthM: w, orient: 'h', selected: selSeg, id: 'rbh' });
+  $('ribbon-v').innerHTML = renderRibbon(model, { chairWidthM: w, orient: 'v', selected: selSeg, id: 'rbv' });
+}
+function selectSeg(ref, scroll = false) {
+  if (!lastRoute) return;
+  selSeg = ref;
+  const x = tripFacts(lastRoute);
+  drawRibbons(lastRoute, x);
+  $('section-frame').innerHTML = sectionFrame(x, ref);
+  if (scroll) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+for (const id of ['ribbon-h', 'ribbon-v']) {
+  const el = $(id);
+  const pick = (t) => { const hit = t.closest?.('.rb-hit'); if (hit) { selectSeg({ part: hit.dataset.part, i: +hit.dataset.i }); el.querySelector(`.rb-hit[data-part="${hit.dataset.part}"][data-i="${hit.dataset.i}"]`)?.focus(); } };
+  el.addEventListener('click', (e) => pick(e.target));
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target); } });
+}
+$('notes').addEventListener('click', (e) => {
+  const b = e.target.closest('button.linkish');
+  if (!b) return;
+  if (b.dataset.plan) $('plan-frame').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else selectSeg({ part: b.dataset.part, i: +b.dataset.i }, true);
+});
+
+function step(iconHtml, title, bodyHtml, metric = '', style = '') {
+  return `<li class="step"><span class="step-ic" ${style}>${iconHtml}</span><div><div class="step-head"><h4>${title}</h4>${metric ? `<span class="step-m">${metric}</span>` : ''}</div><div class="step-body">${bodyHtml}</div></div></li>`;
+}
+function walkStep(walk, title) {
+  const w = effectiveWalk(walk);
+  return step(glyph(w.verdict, 22), title, `<p>${esc(w.summary)}</p>${roadRunsHtml(w)}`, `${w.distanceM} m`);
+}
+
+function renderElevStep(r) {
+  const e = r.elevator;
+  $('elev-title').textContent = `B 門口 → 電梯到 ${floor.value || '1'} 樓`;
+  $('elev-ic').innerHTML = e && e.verdictKey ? glyph(e.verdictKey, 22) : icon('elevator', 22);
+  if (!e) { elevBody.innerHTML = '<p class="note">目的地是座標，沒有電梯資料；總判定只看路線。</p>'; return; }
+  if (e.needCaptcha) { elevBody.innerHTML = `<p class="note">${esc(e.message || '目的地地址還沒有快取，請輸入登記系統的驗證碼。')}</p>`; return; }
+  if (e.error) { elevBody.innerHTML = `<p class="note">電梯查詢失敗：${esc(e.error)}</p>`; return; }
+  elevBody.innerHTML = `<p id="elev-verdict" class="elev-head">${glyph(e.verdictKey, 20)}${esc(e.verdict)}</p><p class="tagline">${esc(tagline(e))}</p>${whereLine(e)}
+    <ul class="why">${(e.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${evidenceHtml(e)}`;
+  for (const b of elevBody.querySelectorAll('button.confirm')) b.addEventListener('click', () => { addr.value = b.dataset.address; runRoute(); });
+}
+
 function renderRoute(r) {
-  if (r.mode === 'mrt') return renderMrtRoute(r);
-  const rt = r.route, fin = r.final, parts = routeParts(rt);
-  $('mrt-attribution').classList.add('hidden');
-  routeCard.className = 'on ' + fin.verdictKey;
-  routeVerdictEl.textContent = `${ROUTE_ICONS[fin.verdictKey] ?? '❓'} ${fin.verdict}`;
-  routeVerdictLine.textContent = fin.reason;
-  if (fin.pending === 'elevator') { routeCard.classList.toggle('pending', true); openCaptcha('route'); } else { routeCard.classList.toggle('pending', false); $('captcha').classList.remove('on'); }
-  const mapHtml = '<div id="route-map"></div>';
-  const roadFlag = r.mrtNote ? `<p class="note mrt-note">${esc(r.mrtNote)}</p>` : '';
-  routeBody.innerHTML = roadFlag + parts.roadFlag + parts.summary + parts.where + mapHtml + parts.table + parts.roadRuns + parts.alts;
+  const x = tripFacts(r), fin = r.final;
+  const fl = floor.value || '1';
+  routeCard.className = 'on' + (fin.pending === 'elevator' ? ' pending' : '');
+  setChip(routeVerdictEl, fin.verdictKey, fin.verdict);
+  const h = routeHeadline(r, fl);
+  $('route-headline').innerHTML = `${esc(h.lead)}${esc(h.sep)}<span class="rest">${esc(h.rest)}</span>`;
+  routeVerdictLine.textContent = [h.sub, fin.elevator || fin.pending ? '總判定取路線和電梯較差的那個。' : ''].filter(Boolean).join('');
+  if (fin.pending === 'elevator') openCaptcha('route'); else $('captcha').classList.remove('on');
+  $('route-tiles').innerHTML = routeTiles(r, x);
+  $('route-flags').innerHTML = routeFlags(r);
+  selSeg = x.worst ? { part: x.worst.part, i: x.worst.i } : null;
+  drawRibbons(r, x);
+  $('notes').innerHTML = routeNotes(r, x);
+  $('section-frame').innerHTML = sectionFrame(x, selSeg);
+  const plan = r.elevator && !r.elevator.needCaptcha && !r.elevator.error ? planFrame(r.elevator) : '';
+  $('plan-frame').innerHTML = plan;
+  $('plan-frame').classList.toggle('hidden', !plan);
+  $('section-frame').classList.toggle('hidden', !selSeg);
+  $('detail').classList.toggle('single', !plan);
+  $('detail').classList.toggle('hidden', !plan && !selSeg);
+
+  if (r.mode === 'mrt') renderMrtSteps(r);
+  else {
+    $('route-steps').innerHTML = walkStep(r.route, 'A → B 門口');
+    $('alts').innerHTML = '';
+    $('route-table').innerHTML = segTable(effectiveWalk(r.route));
+    $('table-count').textContent = `（${effectiveWalk(r.route).segments.length} 段）`;
+    $('mrt-attribution').classList.add('hidden');
+  }
   renderElevStep(r);
-  routeTail.textContent = `到 ${floor.value || '1'} 樓`;
-  drawRouteMap(rt);
+  routeTail.textContent = `到 ${fl} 樓`;
+  if (r.mode === 'mrt') drawMrtMap(r.trip); else drawRouteMap(r.route);
 }
-function selectedWalk(walk) { return walk.alternative ?? walk; }
+
 function oneDecimal(value) { return Number(value).toFixed(1); }
 function platformCarLines(info, ride, withOfficial = true) {
   if (!info.curated) {
@@ -545,19 +936,19 @@ function platformCarLines(info, ride, withOfficial = true) {
   return lines.map((line, i) => `<p class="mrt-car-distance">${i === (info.chosen === 'tail' ? 1 : 0) ? `<strong>${esc(line)} ← 你選的</strong>` : esc(line)}</p>`).join('')
     + (info.note ? `<p class="note">${esc(info.note)}</p>` : '');
 }
-// 「台北車站」本身就以「站」結尾，不能再接一個「站」。
-const stationLabel = (name) => (name.endsWith('站') ? name : `${name}站`);
+const LINE_COLORS = { R: '#d6282f', BL: '#1f5fbf', G: '#128a5a', O: '#e8931a', BR: '#9a6b3e', Y: '#c9a600' };
 // 轉乘站把上一趟的到站距離和下一趟的上車資訊放在同一段，兩邊的車廂距離都列出來。
-function boardSection(ride, index, prevRide) {
+function boardStep(ride, index, prevRide) {
   const direction = ride.toward.map((name, i) => `${i ? '或往' : '往'}${esc(name)}`).join('');
   const platform = ride.board.curated ? `（${esc(ride.board.platform)} 月台）` : '';
   const avoids = ride.avoid.map((name) => `<p>往${esc(name)}的車不要上，它不到${esc(ride.to.name)}。</p>`).join('');
-  const head = index === 0
-    ? `<h3>${esc(stationLabel(ride.from.name))}上車</h3>`
-    : `<h3>${esc(stationLabel(ride.from.name))}換車</h3><p>${esc(prevRide.lineName)}到站：</p>${platformCarLines(prevRide.alight, prevRide)}<p>換搭${esc(ride.lineName)}：</p>`;
+  const title = index === 0 ? `${esc(stationLabel(ride.from.name))}上車` : `${esc(stationLabel(ride.from.name))}換車`;
+  const prev = index === 0 ? '' : `<p>${esc(prevRide.lineName)}到站：</p>${platformCarLines(prevRide.alight, prevRide)}<p>換搭${esc(ride.lineName)}：</p>`;
   // 同一站的官方電梯說明在「到站」那裡已經列過，換搭時不再重複。
   const withOfficial = index === 0 || prevRide.alight.curated;
-  return `<section class="mrt-section">${head}<p>搭${direction}的車${platform}。</p>${avoids}${platformCarLines(ride.board, ride, withOfficial)}</section>`;
+  const ride_ = `<p><b style="color:${LINE_COLORS[ride.lineId] ?? '#6b7280'}">${esc(ride.lineName)}</b>，${ride.stops} 站到${esc(stationLabel(ride.to.name))}。</p>`;
+  return step(icon('train', 22), title, `${prev}<p>搭${direction}的車${platform}。</p>${avoids}${platformCarLines(ride.board, ride, withOfficial)}${ride_}`,
+    `${oneDecimal(ride.board.chosenM)} m`, `style="color:${LINE_COLORS[ride.lineId] ?? '#6b7280'}"`);
 }
 function exitSentence(exit) {
   const name = esc(exit.no), desc = esc(exit.desc);
@@ -566,38 +957,25 @@ function exitSentence(exit) {
     : `${name}是無障礙出口，沒有出口電梯（${desc}）。`;
   return base + (exit.note ? ` ${esc(exit.note)}` : '');
 }
-function renderMrtRoute(r) {
-  const trip = r.trip, fin = r.final;
-  routeCard.className = 'on ' + fin.verdictKey;
-  routeVerdictEl.textContent = `${ROUTE_ICONS[fin.verdictKey] ?? trip.icon ?? '❓'} ${fin.verdict}`;
-  routeVerdictLine.textContent = fin.reason;
-  if (fin.pending === 'elevator') { routeCard.classList.toggle('pending', true); openCaptcha('route'); } else { routeCard.classList.toggle('pending', false); $('captcha').classList.remove('on'); }
-  const accessWalk = selectedWalk(trip.access.walk), egressWalk = selectedWalk(trip.egress.walk);
-  const platformM = trip.rides.reduce((sum, ride) => sum + ride.board.chosenM + ride.alight.chosenM, 0);
-  const transfers = trip.transfers.length;
-  const summary = `搭捷運：${trip.access.station.name}（${trip.access.exit.no}）→ ${trip.egress.station.name}（${trip.egress.exit.no}），${trip.stops} 站，${transfers ? `轉乘 ${transfers} 次` : '不用轉乘'}。全程推行約 ${trip.pushM} m（步行 ${accessWalk.distanceM} m、月台 ${oneDecimal(platformM)} m、步行 ${egressWalk.distanceM} m）${trip.pushEstimated ? '，月台距離有估計值' : ''}。`;
-  const accessParts = routeParts(trip.access.walk), egressParts = routeParts(trip.egress.walk);
-  const boardings = trip.rides.map((ride, i) => boardSection(ride, i, trip.rides[i - 1])).join('');
+function renderMrtSteps(r) {
+  const trip = r.trip;
   const lastRide = trip.rides.at(-1), exit = trip.egress.exit;
+  const eg = effectiveWalk(trip.egress.walk);
   const direct = exit.directMatch === 'landmark'
     ? `<p>出口說明直接寫到「${esc(trip.egress.walk.to.input)}」：${esc(exit.desc)}。</p>`
     : exit.directMatch === 'address' ? `<p>出口就在目的地門牌：${esc(exit.desc)}。</p>` : '';
   const otherExits = trip.egress.otherExits.length
-    ? `<p>其他無障礙出口：${trip.egress.otherExits.map((x) => `${esc(x.no)} ${x.walkM} m（${esc(x.desc)}）`).join('、')}。</p>` : '';
-  const alight = `<section class="mrt-section"><h3>${esc(stationLabel(trip.egress.station.name))}下車出站</h3>${platformCarLines(lastRide.alight, lastRide)}<p>搭月台電梯到大廳，從${esc(exit.no)}出站。</p></section>`;
-  const candidates = trip.candidates.length
-    ? `<section class="mrt-section"><h3>其他選擇</h3>${trip.candidates.map((c) => `<p>其他選擇：${esc(c.access)} → ${esc(c.egress)}，全程推行約 ${c.pushM} m。</p>`).join('')}</section>` : '';
-  const mapHtml = '<div id="route-map"></div>';
-  routeBody.innerHTML = `<p class="tagline">${esc(summary)}</p>${mapHtml}
-    <section class="mrt-section"><h3>A 起點 → ${esc(trip.access.station.name)} ${esc(trip.access.exit.no)}</h3>${accessParts.roadFlag}${accessParts.summary}${accessParts.where}${accessParts.table}${accessParts.roadRuns}${accessParts.alts}</section>
-    ${boardings}${alight}
-    <section class="mrt-section"><h3>${esc(trip.egress.station.name)} ${esc(exit.no)} → B 門口</h3><p>${exitSentence(exit)}</p>${direct}${otherExits}${egressParts.roadFlag}${egressParts.summary}${egressParts.where}${egressParts.table}${egressParts.roadRuns}${egressParts.alts}</section>
-    ${candidates}`;
-  renderElevStep(r);
-  routeTail.textContent = `到 ${floor.value || '1'} 樓`;
+    ? `<p class="note">其他無障礙出口：${trip.egress.otherExits.map((x) => `${esc(x.no)} ${x.walkM} m（${esc(x.desc)}）`).join('、')}。</p>` : '';
+  $('route-steps').innerHTML = walkStep(trip.access.walk, `A → ${esc(stationLabel(trip.access.station.name))} ${esc(trip.access.exit.no)}`)
+    + trip.rides.map((ride, i) => boardStep(ride, i, trip.rides[i - 1])).join('')
+    + step(icon('train', 22), `${esc(stationLabel(trip.egress.station.name))}下車出站`, `${platformCarLines(lastRide.alight, lastRide)}<p>搭月台電梯到大廳，從${esc(exit.no)}出站。</p>`, `${oneDecimal(lastRide.alight.chosenM)} m`)
+    + step(glyph(eg.verdict, 22), `${esc(trip.egress.station.name)} ${esc(exit.no)} → B 門口`, `<p>${exitSentence(exit)}</p>${direct}${otherExits}<p>${esc(eg.summary)}</p>${roadRunsHtml(eg)}`, `${eg.distanceM} m`);
+  $('alts').innerHTML = trip.candidates.length
+    ? `<section class="card"><div class="card-head"><h3>其他走法</h3></div><ul class="alt-list">${trip.candidates.map((c) => `<li>${glyph(c.verdict, 18)} ${esc(c.access)} → ${esc(c.egress)}，全程推行約 ${c.pushM} m${c.pushEstimated ? '（含估計）' : ''}${c.transfers ? `，轉乘 ${c.transfers} 次` : ''}。</li>`).join('')}</ul></section>` : '';
+  $('route-table').innerHTML = `<h4>A → ${esc(stationLabel(trip.access.station.name))} ${esc(trip.access.exit.no)}</h4>${segTable(effectiveWalk(trip.access.walk))}<h4>${esc(stationLabel(trip.egress.station.name))} ${esc(exit.no)} → B</h4>${segTable(eg)}`;
+  $('table-count').textContent = `（${effectiveWalk(trip.access.walk).segments.length + eg.segments.length} 段）`;
   $('mrt-attribution').textContent = trip.attribution;
   $('mrt-attribution').classList.remove('hidden');
-  drawMrtMap(trip);
 }
 
 async function runRoute() {
@@ -609,8 +987,9 @@ async function runRoute() {
   btn.disabled = true; status.textContent = '規劃路線中…';
   try {
     const r = await (await fetch('/api/route?' + p)).json();
-    if (r.error) { $('mrt-attribution').classList.add('hidden'); showOnly('route'); routeCard.className = 'on'; routeVerdictEl.textContent = ''; routeVerdictLine.textContent = ''; routeBody.innerHTML = `<p class="placeholder">${esc(r.error)}</p>`; elevBody.innerHTML = ''; routeTail.textContent = ''; status.textContent = ''; return; }
+    if (r.error) { routeError(r.error); return; }
     lastRouteInputs = { from: p.get('from'), to: p.get('to') };
+    lastRoute = r;
     showOnly('route');
     if (r.elevator && !r.elevator.error && !r.elevator.needCaptcha) last = r.elevator;
     renderRoute(r);
@@ -619,13 +998,25 @@ async function runRoute() {
   } catch (e) { status.textContent = '錯誤：' + e.message; }
   finally { btn.disabled = false; }
 }
+function routeError(msg) {
+  lastRoute = null;
+  $('mrt-attribution').classList.add('hidden');
+  showOnly('route');
+  routeCard.className = 'on';
+  setChip(routeVerdictEl, '', '');
+  $('route-headline').textContent = '這趟路沒辦法規劃';
+  routeVerdictLine.textContent = msg;
+  for (const id of ['route-tiles', 'route-flags', 'ribbon-h', 'ribbon-v', 'notes', 'section-frame', 'plan-frame', 'route-steps', 'alts', 'route-table']) $(id).innerHTML = '';
+  $('detail').classList.add('hidden');
+  elevBody.innerHTML = ''; routeTail.textContent = ''; status.textContent = '';
+}
 
 // Captcha (human-in-the-loop): only on a cache miss with the live session not yet passed.
 // 它掛在「B 門口 → 電梯」這一步裡；只查電梯時整塊搬到結果卡下面（同一顆元素，沒有複製）。
 function openCaptcha(where = 'elevator') {
   const box = $('captcha');
-  (where === 'route' ? $('elev-step') : $('result-card')).appendChild(box);
-  box.classList.add('on'); $('captcha-img').src = '/api/captcha?t=' + Date.now(); $('captcha-code').value = ''; $('captcha-code').focus(); $('captcha-msg').textContent = '';
+  (where === 'route' ? $('elev-body').parentElement : $('result-card')).appendChild(box);
+  box.classList.add('on'); $('captcha-img').src = '/api/captcha?t=' + Date.now(); $('captcha-code').value = ''; $('captcha-code').focus({ preventScroll: true }); $('captcha-msg').textContent = '';
 }
 $('captcha-refresh').addEventListener('click', () => { $('captcha-img').src = '/api/captcha?t=' + Date.now(); });
 $('captcha-submit').addEventListener('click', async () => {
@@ -637,7 +1028,7 @@ $('captcha-submit').addEventListener('click', async () => {
 // Recent searches as plain click targets (manual fallback for the demo driver).
 async function loadChips() {
   const list = await (await fetch('/api/recent')).json();
-  $('chips').innerHTML = list.map((r) => `<button type="button" class="chip" data-address="${esc(r.address || r.english)}" data-floor="${r.floor}">${esc(r.address || r.english)} · ${r.floor} 樓</button>`).join('');
+  $('chips').innerHTML = list.map((r) => `<button type="button" class="chip" data-address="${esc(r.address || r.english)}" data-floor="${r.floor}">${esc(String(r.address || r.english).replace(/^臺北市/, ''))}・${r.floor} 樓</button>`).join('');
   for (const b of $('chips').querySelectorAll('.chip')) b.addEventListener('click', () => { addr.value = b.dataset.address; floor.value = b.dataset.floor; if (isRoute()) { showOnly('route'); runRoute(); } else { showElevatorOnly(); run(); } });
 }
 loadChips();
