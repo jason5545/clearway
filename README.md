@@ -118,7 +118,7 @@ cached registry data yet, the route still renders in full, the elevator step sho
 inline, and the total verdict says so until you type the code and it re-runs.
 
 API: `GET /api/check?address=&floor=&chair=Leon|KP-40|KP-80|eFlexx|EVO[&length=&width=&radius=][&live=1]`,
-`GET /api/route?from=&to=&floor=&chair=…` (A → B route judgment, see below),
+`GET /api/route?from=&to=&floor=&chair=…[&mrt=1&car=head|tail]` (A → B route judgment, see below),
 `GET /api/session` → `{alive, passedAt}`, `GET /api/captcha`, `POST /api/captcha/check {code}`, `GET /api/recent`.
 
 Successful `/api/route` requests answer **HTTP 200** with `{route, elevator, final}`; invalid or
@@ -311,6 +311,33 @@ on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base 
   exact doorway matters.
 * Taipei City only. The whole UI (elevator and route) is zh-TW; verdict keys in the API stay English.
 
+## 捷運：接車站電梯（2026-09-27）
+
+在路線表單勾選「搭捷運（接車站電梯）」後，系統會依序處理：
+
+1. A、B 各地理編碼一次，在 1.5 km 內各取最近的三個車站。任一端沒有車站，或兩端最近的是同一站，就退回原本的步行規劃。
+2. 對每個候選站的出口電梯或無障礙出口計算步行路線；出口貼不到路網就略過。起點站選判定較好、距離較短的出口；目的站先選出口說明直接提到 B 門牌或地標的出口，再比較步行判定和距離。
+3. 對每組起訖站規劃搭車路線。先減少轉乘，再減少站數；同一實體站不同路線代碼之間可以轉乘。每一趟車會列出方向、要避開的區間車、月台，以及頭端和尾端車廂到月台電梯的距離。
+4. 比較候選行程時，依序看兩段步行中較差的判定、轉乘次數、推行總距離、總站數，最後以站碼穩定排序。總推行距離包含 A 到出口、每趟車上車與下車位置到月台電梯、出口到 B。
+5. 回傳前三個行程；第一個是主要建議，另外兩個列為其他選擇。行程判定取兩段步行中較差的一段，再和 B 的電梯判定比較，仍由較差者決定最後判定。
+6. 上車車廂預設頭端（第一節）；也可選尾端。卡片同時列出兩端距離，依所選車廂計算總推行距離。尚未整理月台位置的車站以半列車長估算，並標示估計值。
+
+API：`GET /api/route?from=&to=&floor=&chair=…&mrt=1&car=head|tail`。`car` 預設 `head`，只有 `tail` 會選尾端。捷運成功回 `{mode: 'mrt', trip: {access, rides, transfers, egress, candidates, pushM, pushEstimated, attribution}, elevator, final}`；退回步行時回 `{mode: 'walk', mrtNote, route, elevator, final}`。不傳 `mrt=1` 時維持既有 `{route, elevator, final}` 回應。
+
+### 資料來源與授權
+
+* TDX 的車站、路線、設施和路線名稱資料依政府資料開放授權條款第 1 版使用，回應需標示「資料介接『交通部TDX平臺』」。免金鑰額度只回應瀏覽器 User-Agent；程式重抓需先到 TDX 會員中心申請金鑰，設定 `TDX_CLIENT_ID` 和 `TDX_CLIENT_SECRET`，取用方式參考 [TDX 官方範例](https://github.com/tdxmotc/SampleCode)。沒有金鑰時，建置流程沿用 `data/raw/mrt/` 的既有快照。
+* 臺北捷運公司 `stationdetail` 是公開網頁 API，未標示開放授權。同內容的開放資料版列於 [data.gov.tw 128408](https://data.gov.tw/dataset/128408) 和 [data.gov.tw 128414](https://data.gov.tw/dataset/128414)。2026-09-27 當天 `data.taipei` 下載端點全站回 HTTP 500，因此本功能使用官網 API 回應。
+* 月台位置取自臺北捷運車站資訊圖；只將人工判讀的像素位置轉成距離數字，不轉載圖檔。
+
+目前整理過月台電梯位置的車站有三站：石牌（R19）、明德（R18）、台北101/世貿（R03）。TDX 與官網車站出口資料則涵蓋本功能納入的 122 個 TDX 站碼。
+
+### 限制
+
+* 其餘 106 站的月台距離是估計值。資訊圖是示意圖，依像素比例換算會有數公尺誤差；站內大廳和轉乘通道不計距離。
+* 新北捷運環狀線不在範圍內。北投－新北投、七張－小碧潭支線沒有另外調整列車長度。
+* 出口直通建築物的判斷只比對出口說明文字，不代表已確認室內通道無障礙或可通行。
+
 
 ## Demo-driver contract
 
@@ -320,6 +347,8 @@ is not reliable enough for live clicking). The page provides nine `data-testid`s
 `KP-80`, `eFlexx`, `EVO`), `check-button`, `result-card`, `result-verdict` (the elevator-only card,
 shown when 出發點 A is empty), and `from-input`, `route-card`, `route-verdict` (the route card, shown
 when A is filled). Only one card is ever visible at a time.
+
+捷運模式另外提供 `mrt-input`、`car-select` 與 `mrt-steps`，不改動上述九個既有測試識別碼。
 
 ## Known limitations
 
