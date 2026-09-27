@@ -40,10 +40,12 @@ export const CAUTION_MARGIN = 0.3; // C ≥ W + CAUTION_MARGIN → OK
 
 /**
  * 固定障礙物的假設寬度（公尺），依 data/taipei-route.json 的 sw[].o 順序：
- * [台電電桿, 路燈, 消防栓, 公車站牌]。未查證，假設值。
+ * [台電電桿, 路燈, 消防栓, 公車站牌, 行道樹]。前四個未查證，假設值。
+ * 行道樹用樹穴的橫向寬度 1.0 m：《市區道路及附屬工程設計規範》（內政部 113/9/12 修正）要求喬木植穴
+ * 面積 1.5 m² 以上，正方形約 1.2 m，沿路緣的長方形樹穴橫向會更窄，所以取 1.0 m，仍是假設值。
  * 這一版只影響「障礙物旁邊實際剩多寬」的計算，build 端與執行期共用同一個 judgeSegment。
  */
-export const OBSTACLE_WIDTH_M = [0.30, 0.25, 0.30, 0.40]; // 電桿, 路燈, 消防栓, 公車站牌 — 未查證，假設值
+export const OBSTACLE_WIDTH_M = [0.30, 0.25, 0.30, 0.40, 1.0]; // 電桿, 路燈, 消防栓, 公車站牌, 行道樹
 
 const RANK_OF = { OK: 0, CAUTION: 2, NG: 3 };
 
@@ -108,6 +110,15 @@ export function judgeSegment(clearM, obstacleCount, chairWidthM, passableM = nul
   }
   return verdict;
 }
+
+/** 一塊人行道的固定障礙物總數：sw[].o 各欄加總（電桿、路燈、消防栓、公車站牌、行道樹）。 */
+export const obstacleTotal = (o) => (o ?? []).reduce((a, b) => a + b, 0);
+
+/**
+ * 一塊人行道（data/taipei-route.json 的 sw[i]：淨寬 w、障礙物數 o、可通行寬度 p）對這張椅子的判定。
+ * build 與執行期都走這裡，障礙物數一律從 o 各欄加總，不從 p 是不是 null 去猜。
+ */
+export const judgeSidewalk = (s, chairWidthM) => judgeSegment(s.w, obstacleTotal(s.o), chairWidthM, s.p ?? null);
 
 // ---------- 障礙物旁邊的可通行寬度（build 與執行期共用；純函式，座標須為 TWD97 公尺） ----------
 

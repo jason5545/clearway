@@ -41,6 +41,12 @@ const SOURCES = [
     count: (buf) => JSON.parse(buf.toString('utf8')).length,
   },
   {
+    file: 'TaipeiTree.csv',
+    url: 'https://tppkl.blob.core.windows.net/blobfs/TaipeiTree.csv',
+    note: 'Taipei street trees (CSV, TWD97X/TWD97Y) — tree pits become fixed obstacles',
+    count: csvRows,
+  },
+  {
     file: 'tpe_fire_hydrants.csv',
     url: 'https://data.taipei/api/frontstage/tpeod/dataset/resource.download?rid=b9f8154d-c627-48a8-b3ef-512ed9cde9e7',
     note: 'Taipei fire hydrants (CSV, 97X/97Y + WGS84)',

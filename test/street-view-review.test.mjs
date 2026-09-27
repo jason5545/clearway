@@ -13,13 +13,15 @@ test('street-view review counts use aligned raw rows and survey-only Leon judgme
   const routeData = JSON.parse(readFileSync(ROUTE_FILE, 'utf8'));
   const raw = JSON.parse(readFileSync(RAW_FILE, 'utf8'));
   const rows = buildReviewRows(routeData, raw.features);
-  assert.equal(rows.length, 4551);
-  assert.equal(rows.filter((r) => r.leonVerdict === 'NG').length, 3971);
-  assert.equal(rows.filter((r) => r.leonVerdict === 'CAUTION').length, 580);
-  assert.deepEqual(signalCounts(rows), { NET_EQ_TOTAL: 191, NET_GT_TOTAL: 7 });
+  // 2026-09-27 起行道樹算固定障礙物（原本 4,551 列：NG 3,971、CAUTION 580）。
+  assert.equal(rows.length, 4853);
+  assert.equal(rows.filter((r) => r.leonVerdict === 'NG').length, 4205);
+  assert.equal(rows.filter((r) => r.leonVerdict === 'CAUTION').length, 648);
+  assert.equal(rows.filter((r) => r.trees > 0).length, 1088);
+  assert.deepEqual(signalCounts(rows), { NET_EQ_TOTAL: 243, NET_GT_TOTAL: 8 });
   assert.ok(rows.every((r) => !r.signals.some((s) => s.startsWith('FIELD_'))));
-  assert.ok(rows.slice(0, 7).every((r) => r.signals.includes('NET_GT_TOTAL')));
-  assert.ok(rows.slice(7, 198).every((r) => r.signals.includes('NET_EQ_TOTAL')));
+  assert.ok(rows.slice(0, 8).every((r) => r.signals.includes('NET_GT_TOTAL')));
+  assert.ok(rows.slice(8, 251).every((r) => r.signals.includes('NET_EQ_TOTAL')));
   assert.ok(renderCsv(rows).startsWith('\uFEFF'));
   assert.match(renderMarkdown(rows), /找到的先留在清單上，實地複查等系統做好後由 Jason 做。/);
 });

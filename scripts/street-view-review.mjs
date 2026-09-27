@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { judgeSegment } from '../src/route/judge.mjs';
+import { judgeSidewalk } from '../src/route/judge.mjs';
 import { polygonViewpoint, streetViewUrl, attachStreetViewMetadata } from '../src/route/street-view.mjs';
 
 const ROOT = new URL('../', import.meta.url).pathname;
@@ -10,7 +10,7 @@ const RAW_FILE = `${ROOT}data/raw/tpe_sidewalk_range.json`;
 const CACHE_FILE = `${ROOT}cache/streetview-meta.json`;
 const REPORT_CSV = `${ROOT}reports/street-view-review.csv`;
 const REPORT_MD = `${ROOT}reports/street-view-review.md`;
-const COLUMNS = ['polygonId', 'road', 'from', 'to', 'side', 'netWidthM', 'totalWidthM', 'poles', 'lamps', 'hydrants', 'busStops', 'leonVerdict', 'signals', 'streetViewUrl', 'panoDate', 'panoStatus'];
+const COLUMNS = ['polygonId', 'road', 'from', 'to', 'side', 'netWidthM', 'totalWidthM', 'poles', 'lamps', 'hydrants', 'busStops', 'trees', 'leonVerdict', 'signals', 'streetViewUrl', 'panoDate', 'panoStatus'];
 
 const numberOrNull = (value) => value === '' || value == null ? null : Number(value);
 
@@ -21,8 +21,7 @@ export function buildReviewRows(routeData, features) {
   for (let i = 0; i < routeData.sw.length; i++) {
     const sw = routeData.sw[i], feature = features[i], p = feature.properties;
     if (sw.i !== p.ID) throw new Error(`sidewalk ID mismatch at index ${i}: graph ${sw.i}, raw ${p.ID}`);
-    const obstacleCount = sw.o.reduce((sum, n) => sum + n, 0);
-    const verdict = judgeSegment(sw.w, obstacleCount, 0.62, sw.p ?? null).key;
+    const verdict = judgeSidewalk(sw, 0.62).key;
     if (verdict !== 'NG' && verdict !== 'CAUTION') continue;
     const total = numberOrNull(p.SW_WTH_ItemValue), net = numberOrNull(p.SWW_WTH);
     const signals = [];
@@ -39,7 +38,7 @@ export function buildReviewRows(routeData, features) {
       side: sw.d ?? '',
       netWidthM: p.SWW_WTH,
       totalWidthM: p.SW_WTH_ItemValue,
-      poles: sw.o[0], lamps: sw.o[1], hydrants: sw.o[2], busStops: sw.o[3],
+      poles: sw.o[0], lamps: sw.o[1], hydrants: sw.o[2], busStops: sw.o[3], trees: sw.o[4] ?? 0,
       leonVerdict: verdict,
       signals,
       streetViewUrl: streetViewUrl(viewpoint, sw.d),

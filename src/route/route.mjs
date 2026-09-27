@@ -1,7 +1,7 @@
 // Route-level orchestration: snapped points → Dijkstra paths → judged segments → route verdict.
 import proj4 from 'proj4';
 import { ROADS } from '../address.mjs';
-import { judgeSegment, ROUTE_VERDICTS, worseRoute } from './judge.mjs';
+import { judgeSegment, judgeSidewalk, obstacleTotal, ROUTE_VERDICTS, worseRoute } from './judge.mjs';
 import { toTWD97 } from './graph.mjs';
 import { streetViewUrl, pathMidpoint } from './street-view.mjs';
 import { avoidSentence, noAlternativeSentence, pickRoadRepresentative, roadRiskFacts, roadRiskSentence, roadSegmentSentence, roadSpeedSource, ROAD_VERDICTS, LAST_RESORT_KEY } from './road-risk.mjs';
@@ -11,7 +11,7 @@ const proj4wgs = (x, y) => proj4(TWD97, 'WGS84', [x, y]);
 
 export const roadEn = (zh) => ROADS.find((r) => r.zh === zh)?.en ?? zh;
 
-const OBS_LABELS = ['pole', 'lamp', 'hydrant', 'busStop'];
+const OBS_LABELS = ['pole', 'lamp', 'hydrant', 'busStop', 'tree'];
 export const RAMP_NEAR_PATH_M = 15;
 export const RAMP_SEARCH_M = 100;
 export const EDGE_TOL_M = 2;
@@ -138,14 +138,13 @@ export function legsToSegments(graph, legs, chairWidthM) {
       for (const p of path.slice(1)) lastRow.path.push(p);
       continue;
     }
-    const obs = s ? Object.fromEntries(OBS_LABELS.map((k, i) => [k, s.o[i]])) : null;
-    // 障礙物數（s.o 四欄加總）與可通行寬度 s.p 都要傳：判定規則 1 用的是障礙物數，
+    const obs = s ? Object.fromEntries(OBS_LABELS.map((k, i) => [k, s.o[i] ?? 0])) : null;
+    // judgeSidewalk 會傳障礙物數（s.o 各欄加總）與可通行寬度 s.p：判定規則 1 用的是障礙物數，
     // 規則 2 用的是 min(p, C)。p 是 null 不代表沒有障礙物（155 個多邊形就是這樣）。
-    const obsTotal = obs ? obs.pole + obs.lamp + obs.hydrant + obs.busStop : 0;
     const passableM = s ? (s.p ?? null) : null;
     const sidewalk = t.tier === 'STAIRS'
       ? { ...ROUTE_VERDICTS.NG, reason: '樓梯，輪椅走不了。' }
-      : judgeSegment(s ? s.w : null, obsTotal, chairWidthM, passableM);
+      : s ? judgeSidewalk(s, chairWidthM) : judgeSegment(null, 0, chairWidthM, null);
     // 兩側人行道都不合格或沒資料 → 這一段輪椅會下到車道，判定改用車道風險。
     const risk = rt.road ? rt.risk : null;
     const roadVerdict = rt.road ? rt.tier : null;
@@ -158,7 +157,8 @@ export function legsToSegments(graph, legs, chairWidthM) {
       roadZh: roadZh || '（無名路徑）', road: roadZh ? roadEn(roadZh) : '(unnamed path)',
       side: s ? s.d : null, from: s ? graph.names[s.ps] : null, to: s ? graph.names[s.pe] : null,
       polygonId: s ? s.i : null,
-      clearM: s ? s.w : null, passableM, obstacles: obs, verdict: v.key, icon: v.icon, reason: v.reason,
+      clearM: s ? s.w : null, passableM, obstacles: obs, obstacleCount: s ? obstacleTotal(s.o) : 0,
+      verdict: v.key, icon: v.icon, reason: v.reason,
       streetViewUrl: streetViewUrl(pathMidpoint(path), s?.d),
       sidewalkVerdict: sidewalk.key, roadVerdict, roadRisk: risk, riskText, speedText: risk ? roadSpeedSource(risk) : null,
       meters: 0, stairs: t.tier === 'STAIRS', path,

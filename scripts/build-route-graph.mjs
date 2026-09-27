@@ -1,14 +1,14 @@
 // Build data/taipei-route.json from data/raw/:
 //   nodes (WGS84) + edges (OSM ways split at nodes; stairs flagged) + per-edge left/right
-//   sidewalk-segment match (clear width, polygon ID, PSTART/PEND, side, obstacle counts)
-//   + curb-ramp flags on junction nodes. All spatial work is done in EPSG:3826 metres
+//   sidewalk-segment match (clear width, polygon ID, PSTART/PEND, side, obstacle counts incl. street
+//   trees) + curb-ramp flags on junction nodes. All spatial work is done in EPSG:3826 metres
 //   (TWD97 TM2); WGS84 is only the output encoding. Run: npm run build-route-graph
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import proj4 from 'proj4';
 import { downToRoadVerdict, densityPercentiles, densityP90, ACCIDENT_RADIUS_M, ACCIDENT_YEARS, EDGE_CLASS, highwayClass, nearestLaneEdge } from '../src/route/road-risk.mjs';
-import { judgeSegment, polygonPassableWidth, OBSTACLE_WIDTH_M, NG_MARGIN, CAUTION_MARGIN } from '../src/route/judge.mjs';
+import { judgeSegment, judgeSidewalk, obstacleTotal, polygonPassableWidth, OBSTACLE_WIDTH_M, NG_MARGIN, CAUTION_MARGIN } from '../src/route/judge.mjs';
 import { packRisk, densityOf } from '../src/route/graph.mjs';
 
 const RAW = new URL('../data/raw/', import.meta.url).pathname;
@@ -82,14 +82,14 @@ const sw = swGeo.features.map((f) => {
   return {
     id: p.ID, road: p.NAME_Road ?? '', dir: p.SW_DIRECT ?? '', ps: p.PSTART ?? '', pe: p.PEND ?? '',
     w: Math.round((+p.SWW_WTH || 0) * 100) / 100, code: p.code ?? '',
-    multi, bbox: bboxOf(multi), obs: [0, 0, 0, 0], // poles, lamps, hydrants, bus stops
+    multi, bbox: bboxOf(multi), obs: [0, 0, 0, 0, 0], // poles, lamps, hydrants, bus stops, street trees
     obsAt: [], // 這塊多邊形收到的障礙物座標（用來量障礙物旁邊剩多少寬度）
   };
 });
 console.log(`  ${sw.length} polygons`);
 
 // ---------- 2. obstacles ----------
-const obstacles = []; // { x, y, t: 0 pole | 1 lamp | 2 hydrant | 3 busStop }
+const obstacles = []; // { x, y, t: 0 pole | 1 lamp | 2 hydrant | 3 busStop | 4 tree }
 
 console.log('taipower poles (Taipei only) …');
 {
@@ -144,6 +144,23 @@ console.log('bus stops (SHP points) …');
     off += 8 + words * 2;
   }
   console.log(`  ${kept} bus stops`);
+}
+
+console.log('street trees …');
+{
+  const lines = readFileSync(RAW + 'TaipeiTree.csv', 'utf8').replace(/^\uFEFF/, '').split('\n');
+  const head = lines[0].split(',');
+  const ix = head.indexOf('TWD97X'), iy = head.indexOf('TWD97Y');
+  if (ix < 0 || iy < 0) throw new Error(`TaipeiTree.csv header changed: ${lines[0]}`);
+  let kept = 0;
+  for (const line of lines.slice(1)) {
+    const f = line.split(',');
+    const x = +f[ix], y = +f[iy];
+    if (!x || !y || Number.isNaN(x) || Number.isNaN(y)) continue;
+    obstacles.push({ x, y, t: 4 });
+    kept++;
+  }
+  console.log(`  ${kept} street trees`);
 }
 
 // Obstacle → polygon: counts when within the polygon expanded by 1.0 m.
@@ -326,8 +343,10 @@ const nodeRamp = new Array(nodesT.length).fill(0); // 0 not a junction, 1 RAMP, 
 // 也就是預設輪椅）。真正的路線判定在執行期用實際椅寬重算，這裡只為了建檔統計與可重現的報表。
 const REF_CHAIR_W = 0.62;
 const NG_OR_NODATA = new Set(['NG', 'NO_DATA']);
-/** 一個多邊形的固定障礙物總數（電桿＋路燈＋消防栓＋公車站牌）。p 是 null 不代表沒有障礙物。 */
-const obsTotalOf = (s) => s.obs[0] + s.obs[1] + s.obs[2] + s.obs[3];
+/** 一個多邊形的固定障礙物總數（電桿＋路燈＋消防栓＋公車站牌＋行道樹）。p 是 null 不代表沒有障礙物。 */
+const obsTotalOf = (s) => obstacleTotal(s.obs);
+/** 跟執行期同一個判定，用參考椅寬。 */
+const sidewalkVerdict = (i) => judgeSidewalk({ w: sw[i].w, o: sw[i].obs, p: passableW[i] }, REF_CHAIR_W).key;
 /** 這條邊兩側的人行道是不是都走不了（都 NG 或都 NO_DATA，或根本沒匹配到側面）。
  *  只對有車道的邊成立：步行路（footway／path／pedestrian）沒有車道可下，兩側沒多邊形是 NO_DATA。 */
 function sidesAllBad(e) {
@@ -335,10 +354,7 @@ function sidesAllBad(e) {
   if (e.cls === EDGE_CLASS.WALK) return false;
   const idx = [e.L, e.R].filter((i) => i >= 0);
   if (!idx.length) return true; // 兩側都沒有普查資料 → 只能下車道
-  return idx.every((i) => {
-    const sw2 = sw[i];
-    return NG_OR_NODATA.has(judgeSegment(sw2.w, obsTotalOf(sw2), REF_CHAIR_W, passableW[i]).key);
-  });
+  return idx.every((i) => NG_OR_NODATA.has(sidewalkVerdict(i)));
 }
 
 // ---------- 6b. 交通事故（112–114 年）→ 每條邊的車道風險屬性 ----------
@@ -560,8 +576,9 @@ console.log('\n=== 4. 對照表（只印出，不用來調參數、也不寫成�
     BT3857038: '（無）',
     BT3958032: 'NG（下車道，到斜坡道再上來）',
     BT3958033: 'NG（下車道，到斜坡道再上來）',
+    BT3958024: 'NG（樹穴旁邊過不去，2026-09-27）',
   };
-  const OBS_NAMES = ['電桿', '路燈', '消防栓', '公車站牌'];
+  const OBS_NAMES = ['電桿', '路燈', '消防栓', '公車站牌', '行道樹'];
   const rows = [];
   for (const id of Object.keys(JASON_FIELD)) {
     sw.forEach((s, i) => {
@@ -582,6 +599,20 @@ console.log('\n=== 4. 對照表（只印出，不用來調參數、也不寫成�
     console.log(`  ${pad(r.id, 11)} ${pad(r.dir, 5)} ${pad(r.w, 7)} ${pad(r.kinds, 16)} ${pad(r.obs, 7)} ${pad(r.pass, 9)} ${pad(r.old, 8)} ${pad(r.now, 8)} ${r.field}`);
   }
   if (!rows.length) console.log('  （這幾個 polygonId 都不在圖上）');
+}
+
+console.log('\n=== 5. 行道樹（參考椅寬 Leon 0.62 m） ===');
+{
+  const tally = (f) => { const m = {}; sw.forEach((s, i) => { const k = f(i); m[k] = (m[k] ?? 0) + 1; }); return m; };
+  const fmt = (m) => Object.entries(m).sort().map(([k, v]) => `${k} ${v}`).join('、');
+  const withoutTrees = (i) => {
+    const s = sw[i];
+    const rest = s.obsAt.filter((o) => o.t !== 4);
+    return judgeSegment(s.w, obsTotalOf(s) - s.obs[4], REF_CHAIR_W, polygonPassableWidth(s.multi, rest)).key;
+  };
+  console.log(`有行道樹的多邊形：${sw.filter((s) => s.obs[4] > 0).length} / ${sw.length}`);
+  console.log(`不算行道樹：${fmt(tally(withoutTrees))}`);
+  console.log(`算行道樹  ：${fmt(tally(sidewalkVerdict))}`);
 }
 
 // ---------- 6d. 停止條件 ----------
@@ -642,7 +673,8 @@ const both = edges.filter((e) => e.L >= 0 && e.R >= 0).length;
 const out = {
   meta: {
     crs: 'WGS84 (nodes); matching done in EPSG:3826',
-    counts: { sidewalks: sw.length, nodes: nodesT.length, edges: edges.length, accidents: accidents.length, ramps: ramps.length },
+    counts: { sidewalks: sw.length, nodes: nodesT.length, edges: edges.length, accidents: accidents.length, ramps: ramps.length,
+      trees: obstacles.filter((o) => o.t === 4).length, sidewalksWithTree: sw.filter((s) => s.obs[4] > 0).length },
     roadRisk: {
       years: ACCIDENT_YEARS, radiusM: ACCIDENT_RADIUS_M, highDensity,
       referenceChairWidthM: REF_CHAIR_W,
@@ -653,7 +685,7 @@ const out = {
       edgesRoadCaution: roadCautionCount, edgesLastResort: lastResortCount,
       accidentsAssigned: assignedCount, accidentsDropped: droppedCount,
     },
-    sources: Object.fromEntries(['tpe_sidewalk_range.json', 'tpe_ramp.json', 'taipower_poles_all.csv', 'taipei_lights.json', 'tpe_fire_hydrants.csv', 'busstop.zip', 'osm_taipei_walk.json', 'a1_112.csv', 'a1_113.csv', 'a1_114.csv']
+    sources: Object.fromEntries(['tpe_sidewalk_range.json', 'tpe_ramp.json', 'taipower_poles_all.csv', 'taipei_lights.json', 'TaipeiTree.csv', 'tpe_fire_hydrants.csv', 'busstop.zip', 'osm_taipei_walk.json', 'a1_112.csv', 'a1_113.csv', 'a1_114.csv']
       .map((f) => [f, createHash('sha256').update(readFileSync(RAW + f)).digest('hex')])),
   },
   names,

@@ -398,7 +398,8 @@ function drawRouteMap(r, alternative = null) {
 }
 
 function segRow(s, badges) {
-  const obs = s.obstacles ? s.obstacles.pole + s.obstacles.lamp + s.obstacles.hydrant + s.obstacles.busStop : null;
+  const obs = s.obstacles ? s.obstacleCount : null;
+  const trees = s.obstacles?.tree ?? 0;
   const risk = s.roadRisk;
   const roadCell = risk
     ? `${risk.speedLimit} km/h<span class="road-mini">${risk.speedSource === 'accident' ? '事故資料' : risk.speedSource === 'osm' ? 'OSM maxspeed' : '依道路等級預設'}｜${risk.accidentDensity} 件／100 m${risk.pedAccidents > 0 ? `｜行人 ${risk.pedAccidents} 件` : ''}</span>`
@@ -410,7 +411,7 @@ function segRow(s, badges) {
     <td>${s.streetViewUrl ? `<a href="${esc(s.streetViewUrl)}" target="_blank" rel="noopener">街景</a>` : '－'}</td>
     <td>${esc(s.side ?? '－')}</td>
     <td>${s.clearM != null ? s.clearM.toFixed(2) + ' m' : '無資料'}</td>
-    <td>${obs ? obs : ''}</td>
+    <td>${obs ? `${obs}${trees ? `（行道樹 ${trees}）` : ''}` : ''}</td>
     <td class="road">${roadCell}</td>
     <td>${Math.round(s.meters)} m</td>
   </tr>`;

@@ -147,7 +147,8 @@ confirm button (a neighbouring number holds the elevators); the registry captcha
 not cached yet; and "destination is a coordinate, no elevator data" when B is not a door number.
 
 Section rule (chair width W, sidewalk net clear width C in metres, fixed obstacles counted per
-section — Taipower poles, street lights, fire hydrants, bus-stop signs within 1 m of the polygon):
+section — Taipower poles, street lights, fire hydrants, bus-stop signs and street trees within 1 m
+of the polygon):
 
 Two verdicts are computed and **the worse one wins**:
 1. the surveyed net clear width **C**, and
@@ -173,7 +174,12 @@ The obstacle count is always passed into the judgment explicitly, never inferred
 polygons have obstacles whose geometry could not be measured** (the obstacle sits within the 1 m
 association buffer but outside the polygon), so their P is null while the section still has
 obstacles. The obstacle widths used to measure P (Taipower pole 0.30 m, street light 0.25 m,
-fire hydrant 0.30 m, bus-stop sign 0.40 m) are **assumed values, not surveyed**.
+fire hydrant 0.30 m, bus-stop sign 0.40 m, street-tree pit 1.0 m) are **assumed values, not
+surveyed**. The tree-pit width follows 《市區道路及附屬工程設計規範》（內政部 113/9/12 修正）, which asks
+for tree pits of at least 1.5 m² (about 1.2 m square); pits along the curb are narrower across, so
+1.0 m. Street trees (added 2026-09-27) turned 205 OK sections into NG, 105 OK into CAUTION and 33
+CAUTION into NG for Leon; on 明德路188巷 north side (BT3958024, 1.44 m total, 15 trees) only 0.29 m
+is left beside a pit, which Jason confirmed from memory the same day.
 
 Route verdict = the worst section on the route. The main route is **weighted** (distance × weight:
 OK 1.0, NO DATA 1.5, CAUTION 2.0, ROAD CAUTION 4.0, NG 5.0, LAST RESORT 10.0, stairs unroutable).
@@ -257,7 +263,12 @@ side, which the card shows. Junction nodes (degree ≥ 3) get a RAMP flag when a
   [data.taipei](https://data.taipei/dataset/detail?id=715d3a83-8445-4496-b6bf-b0900538b7e7),
   政府資料開放授權條款第 1 版.
 * **國土署全國人行道資料 202606 版** — 22 個縣市的 WGS84 GeoJSON，只供缺漏比例報告使用，不參與臺北路線判定。
+  臺北的淨寬跟市府資料有 5,069 筆說法不同（全國檔寫淨寬＝總寬，市府扣很多）；2026-09-27 比對過兩輪街景盲測、
+  行道樹分布和 Jason 的實地判定（有實地判定的 4 段全部是市府對），判定照市府。
   [data.gov.tw/dataset/58791](https://data.gov.tw/dataset/58791).
+* **臺北市行道樹及公園樹木分布圖**（行道樹 CSV）— 90,804 street trees with TWD97 coordinates;
+  5,076 sidewalk polygons have at least one. [data.gov.tw/dataset/128274](https://data.gov.tw/dataset/128274),
+  政府資料開放授權條款第 1 版.
 * **臺北市人行道固定設施物_無障礙斜坡道** — 34,684 curb ramp points.
   [data.taipei](https://data.taipei/dataset/detail?id=8ab0c662-b560-4310-a825-001ae7fdc524),
   政府資料開放授權條款第 1 版.
@@ -286,7 +297,8 @@ on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base 
 * Net clear width is one value per surveyed section — the narrowest point inside a section is
   averaged into it.
 * No arcade (騎樓) data anywhere; no transformer-box (變電箱) point data exists in open data; no
-  curb heights or slopes. Ramp search uses distance to the route line and does not distinguish which
+  curb heights or slopes. Street trees are points: the tree pit's real size and whether it is paved
+  over are unknown, so every tree counts as a 1.0 m pit. Ramp search uses distance to the route line and does not distinguish which
   side of the road the ramp is on.
 * 人行道判定全部來自普查資料加現行演算法，目前還沒有實地修正；實地複查排在系統完成之後，由 Jason 進行。
 * 街景功能只提供連結，不下載影像，也不自動判讀畫面。

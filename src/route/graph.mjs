@@ -2,7 +2,7 @@
 // Metric work is done in EPSG:3826 (TWD97 TM2 metres); the file's nodes are WGS84 [lat, lng].
 import { readFileSync } from 'node:fs';
 import proj4 from 'proj4';
-import { judgeSegment, ROUTE_VERDICTS } from './judge.mjs';
+import { judgeSidewalk, ROUTE_VERDICTS } from './judge.mjs';
 import { downToRoadVerdict, mustUseRoad, ROAD_WEIGHT, ACCIDENT_RADIUS_M, HIGH_DENSITY, EDGE_CLASS, edgeClass, isLaneClass } from './road-risk.mjs';
 
 const TWD97 = '+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
@@ -172,10 +172,9 @@ export class RouteGraph {
     for (const [side, swIdx] of [['L', e[5]], ['R', e[6]]]) {
       if (swIdx < 0) continue;
       const s = this.sw[swIdx];
-      // 障礙物數一定要傳：155 個多邊形有障礙物但算不出可通行寬度（p 是 null），
+      // judgeSidewalk 會把障礙物數一起傳：155 個多邊形有障礙物但算不出可通行寬度（p 是 null），
       // 不能用 p 有沒有值來判斷這一段有沒有障礙物。
-      const obs = s.o[0] + s.o[1] + s.o[2] + s.o[3];
-      sides.push({ side, swIdx, v: judgeSegment(s.w, obs, chairWidthM, s.p ?? null), w: s.w });
+      sides.push({ side, swIdx, v: judgeSidewalk(s, chairWidthM), w: s.w });
     }
     if (!sides.length) return { tier: 'NO_DATA', side: null, swIdx: -1 };
     sides.sort((a, b) => a.v.rank - b.v.rank || b.w - a.w);
@@ -218,12 +217,8 @@ export class RouteGraph {
     if (!isLaneClass(edgeClass(e[4]))) return false; // 步行路：沒有車道可下
     const idx = [e[5], e[6]].filter((i) => i >= 0);
     if (!idx.length) return true; // 兩側都沒有普查資料 → 只能下車道
-    return idx.every((i) => {
-      const s = this.sw[i];
-      // 同 edgeTier：障礙物數一定要傳，不能用 p 是不是 null 來判斷有沒有障礙物。
-      const obs = s.o[0] + s.o[1] + s.o[2] + s.o[3];
-      return mustUseRoad(judgeSegment(s.w, obs, chairWidthM, s.p ?? null).key);
-    });
+    // 同 edgeTier 用 judgeSidewalk（障礙物數一定要傳，不能用 p 是不是 null 來判斷有沒有障礙物）。
+    return idx.every((i) => mustUseRoad(judgeSidewalk(this.sw[i], chairWidthM).key));
   }
 
   /**

@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { judgeSegment } from '../src/route/judge.mjs';
+import { judgeSegment, judgeSidewalk, obstacleTotal } from '../src/route/judge.mjs';
 import { RouteGraph } from '../src/route/graph.mjs';
 import { computeRoutes } from '../src/route/route.mjs';
 import { routeApi } from '../src/route/api.mjs';
@@ -19,9 +19,9 @@ const LEON = { length: 1060, width: 620, turnRadius: 800 }; // W = 0.62 m
 
 const swById = (id) => DATA.sw.filter((s) => s.i === id).map((s) => ({ ...s, road: DATA.names[s.r], ps: DATA.names[s.ps], pe: DATA.names[s.pe] }));
 // 每個多邊形的可通行寬度：build 已經算好存在第 7 欄 p（沒有障礙物 = null）。
-// 判定要用兩個輸入：障礙物數（s.o 四欄加總，規則 1）與可通行寬度（s.p，規則 2）。
+// 判定要用兩個輸入：障礙物數（s.o 各欄加總，規則 1）與可通行寬度（s.p，規則 2）。
 // 兩者都要傳：p 是 null 不代表沒有障礙物（155 個多邊形就是這樣）。
-const obsTotal = (s) => s.o[0] + s.o[1] + s.o[2] + s.o[3];
+const obsTotal = (s) => obstacleTotal(s.o); // 電桿、路燈、消防栓、公車站牌、行道樹
 const passable = (s) => s.p ?? null;
 
 // 6029cad 的門檻測試（三個參數的舊呼叫要照舊能用）：淨寬 C 對椅寬 W，障礙物只在 CAUTION 區間降級。
@@ -193,7 +193,12 @@ test('route gold 3: 忠孝東路三段 → 大安森林公園 — route must com
 
 test('road-run ramp guidance matches the gold routes and remains survey-only', () => {
   const gold1 = computeRoutes(graph, graph.snap(...MRT_MINGDE), graph.snap(...MINGDE_SCHOOL), LEON);
-  assert.equal(gold1.roadRuns.length, 3);
+  // 2026-09-27 起行道樹算固定障礙物：明德路 188 巷北側（BT3958024，總寬 1.44 m、15 棵樹）樹穴旁邊
+  // 只剩 0.29 m，兩條 gold 都多一段 65.9 m 的下車道。Jason 同日確認「樹穴旁邊應該過不去」。
+  assert.equal(gold1.roadRuns.length, 4);
+  const treeRun = gold1.roadRuns.find((run) => gold1.segments.slice(run.fromSeg, run.toSeg + 1).some((s) => s.polygonId === 'BT3958024'));
+  assert.ok(treeRun, 'the street-tree stretch on 明德路188巷 must be a road run');
+  assert.ok(Math.abs(treeRun.meters - 65.9) <= 1);
   const shortJianmin = gold1.roadRuns.find((run) => Math.abs(run.meters - 50.8) < 0.1);
   assert.ok(shortJianmin);
   assert.equal(shortJianmin.rampUp, null);
@@ -204,7 +209,7 @@ test('road-run ramp guidance matches the gold routes and remains survey-only', (
   assert.ok(Math.abs(longRun.rampDown.metersBefore - 80.6) <= 3);
 
   const gold2 = computeRoutes(graph, graph.snap(...MINGDE_SCHOOL), graph.snap(...ZHENXING_337), LEON);
-  assert.equal(gold2.roadRuns.length, 4);
+  assert.equal(gold2.roadRuns.length, 5);
   const east = gold2.roadRuns.find((run) => gold2.segments.slice(run.fromSeg, run.toSeg + 1).some((s) => s.polygonId === 'BT3958032'));
   assert.ok(east);
   assert.ok(Math.abs(east.meters - 68.4) <= 1);
@@ -223,6 +228,19 @@ test('road-run ramp guidance matches the gold routes and remains survey-only', (
 
   const gold3 = computeRoutes(graph, graph.snap(25.0416, 121.5395), graph.snap(25.0330, 121.5350), LEON);
   assert.deepEqual(gold3.roadRuns, []);
+});
+
+// 「只能降級」由 build 的停止條件保證（判定變好的多邊形數必須是 0，否則 exit 3），這裡只釘住實例。
+test('street trees are fixed obstacles: tree pits narrow the passable width', () => {
+  assert.equal(DATA.meta.counts.trees, 90804);
+  assert.equal(DATA.meta.counts.sidewalksWithTree, 5076);
+  assert.ok(DATA.sw.every((s) => s.o.length === 5));
+  const s = DATA.sw.find((x) => x.i === 'BT3958024');
+  assert.equal(s.o[4], 15);
+  assert.equal(s.p, 0.29);
+  const v = judgeSidewalk(s, 0.62);
+  assert.equal(v.key, 'NG');
+  assert.match(v.reason, /障礙物旁邊只剩 0\.29 m/);
 });
 
 test('route graph decodes and indexes the complete ordered curb-ramp point set', () => {
