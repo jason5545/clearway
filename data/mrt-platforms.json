@@ -1,39 +1,1584 @@
 {
   "meta": {
-    "source": "臺北捷運公司車站資訊圖 https://web.metro.taipei/img/ALL/INFOPDF/<sid>.pdf，PDF 內只有一張 3000×3225 px 點陣圖，版本 26.05",
-    "method": "x 是點陣圖的像素欄位。輪椅候車位置（各方向第一節車廂）和月台電梯都取圖上紅色引線或紅點的中心。pxPerM = 兩端輪椅候車位置的像素距離 ÷ 141 m（把兩個輪椅區之間當成一列車長；實際略短，誤差在 5% 內）。",
-    "curatedBy": "Claude Code 2026-09-27 從資訊圖判讀，尚未實地確認"
+    "source": "臺北捷運公司車站資訊圖 https://web.metro.taipei/img/ALL/INFOPDF/<sid>.pdf；109 站、117 頁，含點陣與向量 PDF。原圖及疊圖不進 Git。",
+    "method": "依月台黃色範圍、輪椅候車位置及電梯圖示的紅色引線端點量測，逐張檢視疊圖。高運量 pxPerM = 兩方向頭端候車位置距離 ÷ 141 m；文湖線 BR13 另以 1／8 號月台門中心距 48.23 m 假設換算，該站標記 scaleAssumed。",
+    "curatedBy": "原三站：Claude Code 2026-09-27；新增站：Codex Luna 2026-09-27，待實地確認"
   },
   "stations": {
-    "R19": {
-      "name": "石牌", "sid": "061", "map": "R19-SW(26.05)", "pxPerM": 13.3759,
+    "BL02": {
+      "sid": "077",
+      "name": "永寧",
+      "map": "BL02-SW(24.01)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 3.8065,
       "platforms": [
-        { "platform": "1", "towardLabel": "往淡水", "next": "R20", "prev": "R18", "travel": -1, "headZoneX": 374 },
-        { "platform": "2", "towardLabel": "往廣慈/奉天宮", "next": "R18", "prev": "R20", "travel": 1, "headZoneX": 2260 }
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL01",
+          "prev": "BL03",
+          "travel": -1,
+          "headZoneX": 157.8666,
+          "range": [
+            123.2825,
+            729.3945
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL03",
+          "prev": "BL01",
+          "travel": 1,
+          "headZoneX": 694.5888,
+          "range": [
+            123.2825,
+            729.3945
+          ]
+        }
       ],
       "elevators": [
-        { "x": 1320, "serves": ["1", "2"], "label": "月台中央電梯" },
-        { "x": 2646, "serves": ["1", "2"], "label": "月台南端電梯（月台盡頭通道內）" }
+        {
+          "x": 240.7504,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
       ]
     },
-    "R18": {
-      "name": "明德", "sid": "060", "map": "R18-SW(26.05)", "pxPerM": 16.9362,
+    "BL04": {
+      "sid": "079",
+      "name": "海山",
+      "map": "BL04-SW(24.08)",
+      "coord": "pdf-pt p1 y",
+      "pxPerM": 3.0544,
       "platforms": [
-        { "platform": "1", "towardLabel": "往淡水", "next": "R19", "prev": "R17", "travel": -1, "headZoneX": 336 },
-        { "platform": "2", "towardLabel": "往廣慈/奉天宮", "next": "R17", "prev": "R19", "travel": 1, "headZoneX": 2724 }
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL03",
+          "prev": "BL05",
+          "travel": 1,
+          "headZoneX": 721.0856,
+          "range": [
+            237.6076,
+            778.6316
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL05",
+          "prev": "BL03",
+          "travel": -1,
+          "headZoneX": 290.4182,
+          "range": [
+            237.6076,
+            778.6316
+          ]
+        }
       ],
       "elevators": [
-        { "x": 1518, "serves": ["1", "2"], "label": "月台中央電梯" }
+        {
+          "x": 529.2365,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL05": {
+      "sid": "080",
+      "name": "亞東醫院",
+      "map": "BL05-SW(24.01)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 3.979,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL04",
+          "prev": "BL06",
+          "travel": -1,
+          "headZoneX": 125.8,
+          "range": [
+            56.6208,
+            761.7388
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL06",
+          "prev": "BL04",
+          "travel": 1,
+          "headZoneX": 687.0,
+          "range": [
+            56.6208,
+            761.7388
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 437.1,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL07": {
+      "sid": "082",
+      "name": "板橋",
+      "map": "BL07-SW(26.01)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 2.8881,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL06",
+          "prev": "BL08",
+          "travel": -1,
+          "headZoneX": 152.8152,
+          "range": [
+            145.2843,
+            567.5533
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL08",
+          "prev": "BL06",
+          "travel": 1,
+          "headZoneX": 560.0436,
+          "range": [
+            145.2843,
+            567.5533
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 441.5241,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL08": {
+      "sid": "083",
+      "name": "新埔",
+      "map": "BL08-SW(25.07)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 5.6598,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL07",
+          "prev": "BL09",
+          "travel": -1,
+          "headZoneX": 356.1478,
+          "range": [
+            352.627,
+            1156.264
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL09",
+          "prev": "BL07",
+          "travel": 1,
+          "headZoneX": 1154.1818,
+          "range": [
+            352.627,
+            1156.264
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1065.9156,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL09": {
+      "sid": "084",
+      "name": "江子翠",
+      "map": "BL09-SW(24.11)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 3.3459,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL08",
+          "prev": "BL10",
+          "travel": -1,
+          "headZoneX": 212.8861,
+          "range": [
+            184.619,
+            719.589
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL10",
+          "prev": "BL08",
+          "travel": 1,
+          "headZoneX": 684.6539,
+          "range": [
+            184.619,
+            719.589
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 259.2778,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL13": {
+      "sid": "088",
+      "name": "善導寺",
+      "map": "BL13-SW(26.01)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 3.7546,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL12",
+          "prev": "BL14",
+          "travel": -1,
+          "headZoneX": 153.6,
+          "range": [
+            123.5441,
+            712.1241
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL14",
+          "prev": "BL12",
+          "travel": 1,
+          "headZoneX": 683.0,
+          "range": [
+            123.5441,
+            712.1241
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 221.2,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL15": {
+      "sid": "010",
+      "name": "忠孝復興",
+      "map": "BL15-SW(26.06)",
+      "coord": "pdf-pt p2 x",
+      "pxPerM": 4.1946,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL14",
+          "prev": "BL16",
+          "travel": -1,
+          "headZoneX": 142.3671,
+          "range": [
+            115.5401,
+            752.5571
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL16",
+          "prev": "BL14",
+          "travel": 1,
+          "headZoneX": 733.8063,
+          "range": [
+            115.5401,
+            752.5571
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 215.1489,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL16": {
+      "sid": "091",
+      "name": "忠孝敦化",
+      "map": "BL16-SW(26.02)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 4.0246,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL15",
+          "prev": "BL17",
+          "travel": -1,
+          "headZoneX": 99.6148,
+          "range": [
+            71.9013,
+            694.1253
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL17",
+          "prev": "BL15",
+          "travel": 1,
+          "headZoneX": 667.0825,
+          "range": [
+            71.9013,
+            694.1253
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 595.1149,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL17": {
+      "sid": "092",
+      "name": "國父紀念館",
+      "map": "BL17-SW(26.06)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 3.381,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL16",
+          "prev": "BL18",
+          "travel": -1,
+          "headZoneX": 116.5,
+          "range": [
+            122.177,
+            585.182
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL18",
+          "prev": "BL16",
+          "travel": 1,
+          "headZoneX": 593.2,
+          "range": [
+            122.177,
+            585.182
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 522.3,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL18": {
+      "sid": "093",
+      "name": "市政府",
+      "map": "BL18-SW(26.06)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 4.0312,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL17",
+          "prev": "BL19",
+          "travel": -1,
+          "headZoneX": 119.6,
+          "range": [
+            113.7136,
+            693.0816
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL19",
+          "prev": "BL17",
+          "travel": 1,
+          "headZoneX": 688.0,
+          "range": [
+            113.7136,
+            693.0816
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 207.2,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL19": {
+      "sid": "094",
+      "name": "永春",
+      "map": "BL19-SW(26.06)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 4.0943,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL18",
+          "prev": "BL20",
+          "travel": -1,
+          "headZoneX": 82.4,
+          "range": [
+            55.8,
+            687.0
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL20",
+          "prev": "BL18",
+          "travel": 1,
+          "headZoneX": 659.7,
+          "range": [
+            55.8,
+            687.0
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 583.5,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL20": {
+      "sid": "095",
+      "name": "後山埤",
+      "map": "BL20-SW(26.06)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 3.876,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL19",
+          "prev": "BL21",
+          "travel": -1,
+          "headZoneX": 71.4332,
+          "range": [
+            42.0692,
+            647.6282
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL21",
+          "prev": "BL19",
+          "travel": 1,
+          "headZoneX": 617.9433,
+          "range": [
+            42.0692,
+            647.6282
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 548.0268,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL21": {
+      "sid": "096",
+      "name": "昆陽",
+      "map": "BL21-SW(24.09)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 8.9699,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL20",
+          "prev": "BL22",
+          "travel": -1,
+          "headZoneX": 194.45,
+          "range": [
+            144.7162,
+            1483.2183
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL22",
+          "prev": "BL20",
+          "travel": 1,
+          "headZoneX": 1459.2,
+          "range": [
+            144.7162,
+            1483.2183
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 782.3,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BL22": {
+      "sid": "097",
+      "name": "南港",
+      "map": "BL22-SW(26.01)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 3.944,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往頂埔",
+          "next": "BL21",
+          "prev": "BL23",
+          "travel": -1,
+          "headZoneX": 128.5,
+          "range": [
+            69.0246,
+            744.9576
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BL23",
+          "prev": "BL21",
+          "travel": 1,
+          "headZoneX": 684.6,
+          "range": [
+            69.0246,
+            744.9576
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 452.6,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "BR13": {
+      "sid": "007",
+      "name": "松山機場",
+      "map": "BR13-SW(24.01)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 7.1491,
+      "scaleAssumed": true,
+      "scaleAssumption": "兩個輪椅候車標記視為 1 號與 8 號月台門中心；假設八扇門等距，55.12×7/8=48.23 m。官方未提供兩門中心距離。",
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往動物園",
+          "next": "BR12",
+          "prev": "BR14",
+          "travel": -1,
+          "headZoneX": 770.05,
+          "tailZoneX": 1114.85,
+          "range": [
+            643.3729,
+            1242.7
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往南港展覽館",
+          "next": "BR14",
+          "prev": "BR12",
+          "travel": 1,
+          "headZoneX": 1114.85,
+          "tailZoneX": 770.05,
+          "range": [
+            643.3729,
+            1242.7
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 866.7,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯（西側）"
+        },
+        {
+          "x": 889.1,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯（東側）"
+        }
+      ]
+    },
+    "G04": {
+      "sid": "036",
+      "name": "大坪林",
+      "map": "Y07G04-SW(26.09)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 1.7454,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往松山",
+          "next": "G05",
+          "prev": "G03",
+          "travel": -1,
+          "headZoneX": 170.9,
+          "range": [
+            156.3396,
+            432.9436
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往新店",
+          "next": "G03",
+          "prev": "G05",
+          "travel": 1,
+          "headZoneX": 417.0,
+          "range": [
+            156.3396,
+            432.9436
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 200.0,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "G05": {
+      "sid": "037",
+      "name": "景美",
+      "map": "G05-SW(24.01)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 4.1493,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往新店",
+          "next": "G04",
+          "prev": "G06",
+          "travel": -1,
+          "headZoneX": 129.8178,
+          "range": [
+            102.2374,
+            741.8164
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往松山",
+          "next": "G06",
+          "prev": "G04",
+          "travel": 1,
+          "headZoneX": 714.8683,
+          "range": [
+            102.2374,
+            741.8164
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 204.8011,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "G06": {
+      "sid": "038",
+      "name": "萬隆",
+      "map": "G06-SW(26.08)",
+      "coord": "pdf-pt p1 y",
+      "pxPerM": 3.5344,
+      "platforms": [
+        {
+          "platform": "2",
+          "towardLabel": "往新店",
+          "next": "G05",
+          "prev": "G07",
+          "travel": 1,
+          "headZoneX": 762.9209,
+          "range": [
+            249.5641,
+            778.6151
+          ]
+        },
+        {
+          "platform": "1",
+          "towardLabel": "往松山",
+          "next": "G07",
+          "prev": "G05",
+          "travel": -1,
+          "headZoneX": 264.5693,
+          "range": [
+            249.5641,
+            778.6151
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 343.0567,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "O15": {
+      "sid": "125",
+      "name": "三重",
+      "map": "O15-SW(25.12)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 6.8549,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往迴龍",
+          "next": "O16",
+          "prev": "O14",
+          "travel": -1,
+          "headZoneX": 481.4038,
+          "range": [
+            460.0856,
+            1457.9486
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往南勢角",
+          "next": "O14",
+          "prev": "O16",
+          "travel": 1,
+          "headZoneX": 1447.9485,
+          "range": [
+            460.0856,
+            1457.9486
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1020.6169,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "O19": {
+      "sid": "121",
+      "name": "輔大",
+      "map": "O19-SW(25.07)",
+      "coord": "pdf-pt p1 x",
+      "pxPerM": 6.9817,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往迴龍",
+          "next": "O20",
+          "prev": "O18",
+          "travel": -1,
+          "headZoneX": 277.562,
+          "range": [
+            253.6149,
+            1333.2129
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往南勢角",
+          "next": "O18",
+          "prev": "O20",
+          "travel": 1,
+          "headZoneX": 1261.9854,
+          "range": [
+            253.6149,
+            1333.2129
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 793.4307,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯"
+        }
+      ]
+    },
+    "O50": {
+      "name": "三重國小",
+      "sid": "178",
+      "map": "O50-SW(26.09)",
+      "coord": "image-px p1",
+      "pxPerM": 7.0496,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往蘆洲",
+          "next": "O51",
+          "prev": "O12",
+          "travel": -1,
+          "headZoneX": 207,
+          "range": [
+            178,
+            1230
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往南勢角",
+          "next": "O12",
+          "prev": "O51",
+          "travel": 1,
+          "headZoneX": 1201,
+          "range": [
+            178,
+            1230
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 703,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ]
+    },
+    "O51": {
+      "name": "三和國中",
+      "sid": "177",
+      "map": "O51-SW(25.08)",
+      "coord": "image-px p1",
+      "pxPerM": 7.227,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往蘆洲",
+          "next": "O52",
+          "prev": "O50",
+          "travel": -1,
+          "headZoneX": 373,
+          "range": [
+            277,
+            1427
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往南勢角",
+          "next": "O50",
+          "prev": "O52",
+          "travel": 1,
+          "headZoneX": 1392,
+          "range": [
+            277,
+            1427
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 852,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯（往大廳）"
+        }
+      ]
+    },
+    "O53": {
+      "name": "三民高中",
+      "sid": "175",
+      "map": "O53-SW(26.09)",
+      "coord": "image-px p1",
+      "pxPerM": 6.8794,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往蘆洲",
+          "next": "O54",
+          "prev": "O52",
+          "travel": -1,
+          "headZoneX": 271,
+          "range": [
+            238,
+            1266
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往南勢角",
+          "next": "O52",
+          "prev": "O54",
+          "travel": 1,
+          "headZoneX": 1241,
+          "range": [
+            238,
+            1266
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 732,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯（往大廳）"
+        }
       ]
     },
     "R03": {
-      "name": "台北101/世貿", "sid": "100", "map": "R03-SW(26.05)", "pxPerM": 9.8582,
+      "name": "台北101/世貿",
+      "sid": "100",
+      "map": "R03-SW(26.05)",
+      "pxPerM": 9.8582,
       "platforms": [
-        { "platform": "1", "towardLabel": "往淡水", "next": "R04", "prev": "R02", "travel": -1, "headZoneX": 749 },
-        { "platform": "2", "towardLabel": "往廣慈/奉天宮", "next": "R02", "prev": "R04", "travel": 1, "headZoneX": 2139 }
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R04",
+          "prev": "R02",
+          "travel": -1,
+          "headZoneX": 749,
+          "range": [
+            648,
+            2239
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R02",
+          "prev": "R04",
+          "travel": 1,
+          "headZoneX": 2139,
+          "range": [
+            648,
+            2239
+          ]
+        }
       ],
       "elevators": [
-        { "x": 1470, "serves": ["1", "2"], "label": "月台中央電梯" }
+        {
+          "x": 1470,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ],
+      "coord": "image-px p1"
+    },
+    "R04": {
+      "name": "信義安和",
+      "sid": "101",
+      "map": "R04-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 12.7163,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R05",
+          "prev": "R03",
+          "travel": -1,
+          "headZoneX": 548,
+          "range": [
+            368,
+            2471
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R03",
+          "prev": "R05",
+          "travel": 1,
+          "headZoneX": 2341,
+          "range": [
+            368,
+            2471
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1274,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ]
+    },
+    "R06": {
+      "name": "大安森林公園",
+      "sid": "103",
+      "map": "R06-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 12.1773,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R07",
+          "prev": "R05",
+          "travel": -1,
+          "headZoneX": 597,
+          "range": [
+            542,
+            2368
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R05",
+          "prev": "R07",
+          "travel": 1,
+          "headZoneX": 2314,
+          "range": [
+            542,
+            2368
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1455,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ]
+    },
+    "R09": {
+      "name": "台大醫院",
+      "sid": "050",
+      "map": "R09-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 12.9645,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R10",
+          "prev": "R08",
+          "travel": 1,
+          "headZoneX": 2126,
+          "range": [
+            225,
+            2213
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R08",
+          "prev": "R10",
+          "travel": -1,
+          "headZoneX": 298,
+          "range": [
+            225,
+            2213
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1897,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯（往大廳）"
+        }
+      ]
+    },
+    "R12": {
+      "name": "雙連",
+      "sid": "054",
+      "map": "R12-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 14.2128,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R13",
+          "prev": "R11",
+          "travel": -1,
+          "headZoneX": 436,
+          "range": [
+            301,
+            2523
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R11",
+          "prev": "R13",
+          "travel": 1,
+          "headZoneX": 2440,
+          "range": [
+            301,
+            2523
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1405,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ]
+    },
+    "R14": {
+      "name": "圓山",
+      "sid": "056",
+      "map": "R14-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 12.1986,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R15",
+          "prev": "R13",
+          "travel": 1,
+          "headZoneX": 2364,
+          "range": [
+            548,
+            2439
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R13",
+          "prev": "R15",
+          "travel": -1,
+          "headZoneX": 644,
+          "range": [
+            548,
+            2439
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1465,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ]
+    },
+    "R15": {
+      "name": "劍潭",
+      "sid": "057",
+      "map": "R15-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 14.0142,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R16",
+          "prev": "R14",
+          "travel": 1,
+          "headZoneX": 2540,
+          "range": [
+            500,
+            2506
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R14",
+          "prev": "R16",
+          "travel": -1,
+          "headZoneX": 564,
+          "range": [
+            500,
+            2506
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1110,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯（出口 2）"
+        },
+        {
+          "x": 2028,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台電梯（出口 1、3）"
+        }
+      ]
+    },
+    "R16": {
+      "name": "士林",
+      "sid": "058",
+      "map": "R16-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 18.0284,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R17",
+          "prev": "R15",
+          "travel": -1,
+          "headZoneX": 284,
+          "range": [
+            208,
+            2900
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R15",
+          "prev": "R17",
+          "travel": 1,
+          "headZoneX": 2826,
+          "range": [
+            208,
+            2900
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1229,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ]
+    },
+    "R18": {
+      "name": "明德",
+      "sid": "060",
+      "map": "R18-SW(26.05)",
+      "pxPerM": 16.9362,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R19",
+          "prev": "R17",
+          "travel": -1,
+          "headZoneX": 336,
+          "range": [
+            227,
+            2811
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R17",
+          "prev": "R19",
+          "travel": 1,
+          "headZoneX": 2724,
+          "range": [
+            227,
+            2811
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1518,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ],
+      "coord": "image-px p1"
+    },
+    "R19": {
+      "name": "石牌",
+      "sid": "061",
+      "map": "R19-SW(26.05)",
+      "pxPerM": 13.3759,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R20",
+          "prev": "R18",
+          "travel": -1,
+          "headZoneX": 374,
+          "range": [
+            304,
+            2660
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R18",
+          "prev": "R20",
+          "travel": 1,
+          "headZoneX": 2260,
+          "range": [
+            304,
+            2660
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1320,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        },
+        {
+          "x": 2646,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台南端電梯（月台盡頭通道內）"
+        }
+      ],
+      "coord": "image-px p1"
+    },
+    "R20": {
+      "name": "唭哩岸",
+      "sid": "062",
+      "map": "R20-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 17.2837,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R21",
+          "prev": "R19",
+          "travel": -1,
+          "headZoneX": 330,
+          "range": [
+            228,
+            2868
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R19",
+          "prev": "R21",
+          "travel": 1,
+          "headZoneX": 2767,
+          "range": [
+            228,
+            2868
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1547,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
+      ]
+    },
+    "R21": {
+      "name": "奇岩",
+      "sid": "063",
+      "map": "R21-SW(26.05)",
+      "coord": "image-px p1",
+      "pxPerM": 15.6241,
+      "platforms": [
+        {
+          "platform": "1",
+          "towardLabel": "往淡水",
+          "next": "R22",
+          "prev": "R20",
+          "travel": -1,
+          "headZoneX": 424,
+          "range": [
+            225,
+            2753
+          ]
+        },
+        {
+          "platform": "2",
+          "towardLabel": "往廣慈/奉天宮",
+          "next": "R20",
+          "prev": "R22",
+          "travel": 1,
+          "headZoneX": 2627,
+          "range": [
+            225,
+            2753
+          ]
+        }
+      ],
+      "elevators": [
+        {
+          "x": 1491,
+          "serves": [
+            "1",
+            "2"
+          ],
+          "label": "月台中央電梯"
+        }
       ]
     }
   }
