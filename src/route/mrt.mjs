@@ -209,7 +209,7 @@ export function platformInfo(mrt, stationId, { next = null, prev = null, lineId 
     const available = platformData.elevators.filter((elevator) => elevator.serves.includes(platform.platform));
     if (!available.length) return null;
     const headX = platform.headZoneX;
-    const tailX = headX - platform.travel * trainSpanM * platformData.pxPerM;
+    const tailX = platform.tailZoneX ?? headX - platform.travel * trainSpanM * platformData.pxPerM;
     const nearest = (x) => {
       const elevator = available.map((candidate) => ({
         elevatorLabel: candidate.label,

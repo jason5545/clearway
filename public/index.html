@@ -170,10 +170,10 @@
     <div class="row-full mrt-row">
       <label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="mrt-input" data-testid="mrt-input" style="width:auto"> 搭捷運（接車站電梯）</label>
       <span class="mrt-options" id="mrt-options">
-        <label for="car-select">上車車廂</label>
+        <label for="car-select">上車位置</label>
         <select id="car-select" data-testid="car-select">
-          <option value="head" selected>頭端車廂（第 1 節，建議）</option>
-          <option value="tail">尾端車廂（最後一節）</option>
+          <option value="head" selected>頭端（高運量第 1 節／文湖線 1 號月台門）</option>
+          <option value="tail">尾端（高運量最後一節／文湖線 8 號月台門）</option>
         </select>
       </span>
     </div>
@@ -536,9 +536,11 @@ function platformCarLines(info, ride, withOfficial = true) {
     const official = withOfficial ? `官方說明：\n${esc(info.elevatorText)}${map}` : '官方說明同上。';
     return `<p class="mrt-map-note">這站月台電梯的位置還沒整理，先用半列車長估 ${info.chosenM} m。${official}</p>`;
   }
+  const headLabel = ride.lineId === 'BR' ? '頭端（1 號月台門）' : '頭端車廂（第 1 節，輪椅區在駕駛座後方）';
+  const tailLabel = ride.lineId === 'BR' ? '尾端（8 號月台門）' : `尾端車廂（第 ${ride.cars} 節）`;
   const lines = [
-    `頭端車廂（第 1 節，輪椅區在駕駛座後方）：離${info.head.elevatorLabel}約 ${info.head.m} m。`,
-    `尾端車廂（第 ${ride.cars} 節）：離${info.tail.elevatorLabel}約 ${info.tail.m} m。`,
+    `${headLabel}：離${info.head.elevatorLabel}約 ${info.head.m} m。`,
+    `${tailLabel}：離${info.tail.elevatorLabel}約 ${info.tail.m} m。`,
   ];
   return lines.map((line, i) => `<p class="mrt-car-distance">${i === (info.chosen === 'tail' ? 1 : 0) ? `<strong>${esc(line)} ← 你選的</strong>` : esc(line)}</p>`).join('')
     + (info.note ? `<p class="note">${esc(info.note)}</p>` : '');

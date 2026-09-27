@@ -12,7 +12,8 @@
     "street-view-review": "node scripts/street-view-review.mjs",
     "county-sidewalk-gaps": "node scripts/county-sidewalk-gaps.mjs",
     "fetch-mrt-data": "node scripts/fetch-mrt-data.mjs",
-    "build-mrt-data": "node scripts/build-mrt-data.mjs"
+    "build-mrt-data": "node scripts/build-mrt-data.mjs",
+    "check-mrt-platforms": "node scripts/check-mrt-platforms.mjs"
   },
   "license": "MIT",
   "dependencies": {
