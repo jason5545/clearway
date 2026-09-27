@@ -1,7 +1,7 @@
 {
   "name": "last-100m",
   "version": "0.1.0",
-  "description": "最後一百公尺 (Last 100 m): plan a route from A to B on Taipei sidewalk clear widths, then check whether the elevator at B fits.",
+  "description": "坦坦 (Last 100 m): plan a route from A to B on Taipei sidewalk clear widths, then check whether the elevator at B fits.",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
