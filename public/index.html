@@ -24,6 +24,11 @@
   .custom { display:none; gap:10px; align-items:center; }
   .custom.on { display:flex; }
   .custom input { width:92px; }
+  .mrt-row { align-items:center; }
+  .mrt-options { display:none; gap:8px; align-items:center; }
+  .mrt-options.on { display:flex; }
+  .mrt-options label { margin:0; }
+  .mrt-options select { width:auto; min-width:245px; padding:7px 10px; }
   .chips { margin:14px 0 0; display:flex; flex-wrap:wrap; gap:8px; }
   .chip { background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 14px; font-size:14px; color:var(--ink); cursor:pointer; font-weight:500; }
   .chip:hover { border-color:var(--accent); }
@@ -115,6 +120,11 @@
   .badge.worst { background:var(--cant); } .badge.narrowest { background:var(--straight); }
   .road-run { margin:8px 0; padding:9px 12px; border-left:4px solid #d97706; border-radius:6px; background:#fff8e8; font-size:14px; }
   .alt { border:1px dashed var(--line); border-radius:10px; padding:10px 14px; margin-top:10px; font-size:14px; color:var(--ink); }
+  .mrt-section { border-top:1px dashed var(--line); padding-top:12px; margin-top:14px; }
+  .mrt-section h3 { font-size:18px; margin:0 0 8px; }
+  .mrt-car-distance { margin:5px 0; }
+  .mrt-map-note { color:var(--muted); font-size:13px; }
+  .mrt-attribution { color:var(--muted); font-size:12px; margin:14px 0 0; }
 </style>
 </head>
 <body>
@@ -157,6 +167,16 @@
       </span>
       <label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="live" style="width:auto"> 即時查詢（略過快取）</label>
     </div>
+    <div class="row-full mrt-row">
+      <label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="mrt-input" data-testid="mrt-input" style="width:auto"> 搭捷運（接車站電梯）</label>
+      <span class="mrt-options" id="mrt-options">
+        <label for="car-select">上車車廂</label>
+        <select id="car-select" data-testid="car-select">
+          <option value="head" selected>頭端車廂（第 1 節，建議）</option>
+          <option value="tail">尾端車廂（最後一節）</option>
+        </select>
+      </span>
+    </div>
   </form>
 
   <div class="chips" id="chips"></div>
@@ -164,7 +184,7 @@
   <section id="route-card" data-testid="route-card">
     <p id="route-verdict" data-testid="route-verdict"></p>
     <p id="route-verdict-line"></p>
-    <div id="route-steps"></div>
+    <div id="route-steps" data-testid="mrt-steps"></div>
     <div id="elev-step">
       <p class="step-head">B 門口 → 電梯</p>
       <div id="elev-body"></div>
@@ -187,6 +207,7 @@
       <div class="lg NO_DATA"><span class="lg-icon">❓</span><b>無資料</b><span>這段沒有人行道普查資料</span></div>
     </div>
     <p class="note">「下車道」不是判定，是最後手段：人行道走不通時，輪椅只能下到車道走，上面寫的是那一段車道的速限與近三年事故數。只有樓梯才是真的走不了。沒有替代路線時，任何一段都不會被標成不能走——它就是那條唯一的路。</p>
+    <p id="mrt-attribution" class="mrt-attribution hidden"></p>
   </section>
 
   <section id="result-card" data-testid="result-card">
@@ -234,6 +255,11 @@ const isRoute = () => !!$('from-input').value.trim();
 sel.addEventListener('change', () => { showChairDims(); if (isRoute() && lastRouteInputs) runRoute(); else recompute(); });
 for (const id of ['c-len', 'c-wid', 'c-rad']) $(id).addEventListener('input', () => { showChairDims(); if (isRoute() && lastRouteInputs) runRoute(); else recompute(); });
 showChairDims();
+const mrtInput = $('mrt-input'), mrtOptions = $('mrt-options'), carSelect = $('car-select');
+function syncMrtOptions() { mrtOptions.classList.toggle('on', mrtInput.checked); }
+mrtInput.addEventListener('change', () => { syncMrtOptions(); if (isRoute() && lastRouteInputs) runRoute(); });
+carSelect.addEventListener('change', () => { if (isRoute() && lastRouteInputs) runRoute(); });
+syncMrtOptions();
 
 function setCard(key, verdictText, html) {
   card.className = key;
@@ -351,49 +377,81 @@ const ROUTE_ICONS = {
   FITS: '✅', STRAIGHT_IN: '⚠️', SQUEEZE: '⚠️❌', CANT_ENTER: '❌', NO_ELEVATOR: '❌',
 };
 const routeLabel = (k) => ROUTE_LABELS[k] ?? k;
-let map = null, mapLayers = [];
-function drawRouteMap(r, alternative = null) {
-  const el = $('route-map');
-  if (!window.L) { el.innerHTML = '<p class="note" style="padding:14px">地圖底圖需要網路連線，下面的分段清單就是完整結果。</p>'; return; }
+let map = null, mapLayers = [], mapContainer = null;
+function prepareMap(el, center) {
+  if (!window.L) { el.innerHTML = '<p class="note" style="padding:14px">地圖底圖需要網路連線，下面的分段清單就是完整結果。</p>'; return false; }
+  if (map && mapContainer !== el) { map.remove(); map = null; mapLayers = []; }
   if (!map) {
-    map = L.map(el).setView([r.from.lat, r.from.lng], 16);
+    map = L.map(el).setView(center, 16);
+    mapContainer = el;
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors (ODbL)' }).addTo(map);
-  }
-  for (const l of mapLayers) l.remove();
+  } else map.invalidateSize();
+  for (const layer of mapLayers) layer.remove();
   mapLayers = [];
-  const pts = [];
-  // 有替代路線時，主路線（含下車道段）畫成虛線墊在下面，替代路線才是預設顯示的那條。
-  const drawSegs = (segs, dashed, opacity) => {
-    for (const s of segs) {
-      const line = L.polyline(s.path, {
-        color: ROUTE_COLORS[s.verdict] ?? '#8a919c', weight: dashed ? 3 : 7, opacity,
-        ...(dashed ? { dashArray: '5 7' } : {}),
-      }).addTo(map).bindPopup(`${esc(s.roadZh)} ${esc(s.from ?? '')}→${esc(s.to ?? '')}，${s.clearM != null ? '淨寬 ' + s.clearM + ' m' : '無資料'}${s.passableM != null ? '（障礙物旁 ' + s.passableM + ' m）' : ''}，${routeLabel(s.verdict)}${s.roadRisk ? `，速限 ${s.roadRisk.speedLimit} km/h、${s.roadRisk.accidentDensity} 件／100 m` : ''}`);
-      mapLayers.push(line);
-      pts.push(...s.path);
-    }
-  };
-  const drawRampMarkers = (route, opacity = 1) => {
-    for (const run of route.roadRuns ?? []) {
-      for (const [key, label, color] of [['rampDown', '下車道', '#2457d6'], ['rampUp', '回人行道', '#17834a']]) {
-        const p = run[key];
-        if (!p) continue;
-        const marker = L.circleMarker([p.lat, p.lng], { radius: 5, color: '#fff', weight: 2, fillColor: color, fillOpacity: opacity }).addTo(map)
-          .bindTooltip(`${label}｜${p.hand === 'left' ? '左' : '右'}手邊`);
-        mapLayers.push(marker);
-        pts.push([p.lat, p.lng]);
-      }
-    }
-  };
-  if (alternative) drawSegs(r.segments, true, 0.5);
-  if (alternative) drawRampMarkers(r, 0.5);
-  drawSegs(alternative ? alternative.segments : r.segments, false, 0.9);
-  drawRampMarkers(alternative ?? r, 1);
-  for (const [label, p, color] of [['A', r.from, '#2457d6'], ['B', r.to, '#b3261e']]) {
-    const mk = L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(map).bindTooltip(label);
-    mapLayers.push(mk);
-    pts.push([p.lat, p.lng]);
+  return true;
+}
+function drawRouteSegments(segments, dashed, opacity, pts) {
+  for (const s of segments ?? []) {
+    const line = L.polyline(s.path, {
+      color: ROUTE_COLORS[s.verdict] ?? '#8a919c', weight: dashed ? 3 : 7, opacity,
+      ...(dashed ? { dashArray: '5 7' } : {}),
+    }).addTo(map).bindPopup(`${esc(s.roadZh)} ${esc(s.from ?? '')}→${esc(s.to ?? '')}，${s.clearM != null ? '淨寬 ' + s.clearM + ' m' : '無資料'}${s.passableM != null ? '（障礙物旁 ' + s.passableM + ' m）' : ''}，${routeLabel(s.verdict)}${s.roadRisk ? `，速限 ${s.roadRisk.speedLimit} km/h、${s.roadRisk.accidentDensity} 件／100 m` : ''}`);
+    mapLayers.push(line);
+    pts.push(...s.path);
   }
+}
+function drawRampMarkers(route, opacity, pts) {
+  for (const run of route.roadRuns ?? []) {
+    for (const [key, label, color] of [['rampDown', '下車道', '#2457d6'], ['rampUp', '回人行道', '#17834a']]) {
+      const p = run[key];
+      if (!p) continue;
+      const marker = L.circleMarker([p.lat, p.lng], { radius: 5, color: '#fff', weight: 2, fillColor: color, fillOpacity: opacity }).addTo(map)
+        .bindTooltip(`${label}｜${p.hand === 'left' ? '左' : '右'}手邊`);
+      mapLayers.push(marker);
+      pts.push([p.lat, p.lng]);
+    }
+  }
+}
+function drawWalkLayers(route, pts) {
+  if (route.alternative) {
+    drawRouteSegments(route.segments, true, 0.5, pts);
+    drawRampMarkers(route, 0.5, pts);
+  }
+  const chosen = route.alternative ?? route;
+  drawRouteSegments(chosen.segments, false, 0.9, pts);
+  drawRampMarkers(chosen, 1, pts);
+}
+function addMapMarker(label, point, color, pts, radius = 9) {
+  const marker = L.circleMarker([point.lat, point.lng], { radius, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(map).bindTooltip(esc(label));
+  mapLayers.push(marker);
+  pts.push([point.lat, point.lng]);
+}
+function drawRouteMap(r) {
+  const el = $('route-map');
+  if (!prepareMap(el, [r.from.lat, r.from.lng])) return;
+  const pts = [];
+  drawWalkLayers(r, pts);
+  addMapMarker('A', r.from, '#2457d6', pts);
+  addMapMarker('B', r.to, '#b3261e', pts);
+  if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15));
+}
+function drawMrtMap(trip) {
+  const el = $('route-map'), origin = trip.access.walk.from;
+  if (!prepareMap(el, [origin.lat, origin.lng])) return;
+  const pts = [];
+  drawWalkLayers(trip.access.walk, pts);
+  drawWalkLayers(trip.egress.walk, pts);
+  for (const ride of trip.rides) {
+    if (ride.path.length > 1) {
+      const line = L.polyline(ride.path, { color: '#6b7280', weight: 5, opacity: 0.9, dashArray: '8 8' }).addTo(map);
+      mapLayers.push(line);
+      pts.push(...ride.path);
+    }
+  }
+  addMapMarker('A', trip.access.walk.from, '#2457d6', pts);
+  addMapMarker('B', trip.egress.walk.to, '#b3261e', pts);
+  addMapMarker(`${trip.access.station.name} ${trip.access.exit.no}`, trip.access.exit, '#17834a', pts, 7);
+  addMapMarker(`${trip.egress.station.name} ${trip.egress.exit.no}`, trip.egress.exit, '#b3261e', pts, 7);
   if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15));
 }
 
@@ -432,17 +490,11 @@ function renderElevStep(r) {
   elevBody.innerHTML = `<p id="elev-verdict">${esc(p.verdictText)}</p>${p.html}`;
   for (const b of elevBody.querySelectorAll('button.confirm')) b.addEventListener('click', () => { addr.value = b.dataset.address; runRoute(); });
 }
-function renderRoute(r) {
-  const rt = r.route, fin = r.final;
-  routeCard.className = 'on ' + fin.verdictKey;
-  routeVerdictEl.textContent = `${ROUTE_ICONS[fin.verdictKey] ?? '❓'} ${fin.verdict}`;
-  routeVerdictLine.textContent = fin.reason;
-  if (fin.pending === 'elevator') { routeCard.classList.toggle('pending', true); openCaptcha('route'); } else { routeCard.classList.toggle('pending', false); $('captcha').classList.remove('on'); }
+function routeParts(rt) {
   const summary = `<p class="tagline">${esc(rt.summary)}</p>`;
   const where = `<p class="where">A：${esc(rt.from.input)} → (${rt.from.lat}, ${rt.from.lng})${rt.from.snapM ? `，貼齊路網 ${rt.from.snapM} m` : ''}<br>
     B：${esc(rt.to.input)} → (${rt.to.lat}, ${rt.to.lng})${rt.to.snapM ? `，貼齊路網 ${rt.to.snapM} m` : ''}${rt.to.level === 'road' ? '（只定位到路段，地理編碼查不到這個門牌）' : ''}<br>
     輪椅：${esc(rt.chair.name === 'Custom' ? '自訂' : rt.chair.name)}（寬 ${rt.chair.width} mm）· 全程 ${rt.distanceM} m</p>`;
-  const mapHtml = '<div id="route-map"></div>';
   const rows = rt.segments.map((s, i) => {
     const badges = [];
     if (i === rt.worstIdx) badges.push('worst');
@@ -459,10 +511,86 @@ function renderRoute(r) {
   const alts = rt.alternative
     ? `<div class="alt"><b>避開下車道的替代路線：</b>${rt.alternative.icon} ${routeLabel(rt.alternative.verdict)}，${rt.alternative.distanceM} m（主路線 ${rt.distanceM} m，多走 ${rt.alternative.extraMeters} m）。${esc(rt.alternative.summary)}${roadRunsHtml(rt.alternative)}</div>`
     : '';
-  routeBody.innerHTML = roadFlag + summary + where + mapHtml + table + roadRunsHtml(rt) + alts;
+  return { roadFlag, summary, where, table, roadRuns: roadRunsHtml(rt), alts };
+}
+function renderRoute(r) {
+  if (r.mode === 'mrt') return renderMrtRoute(r);
+  const rt = r.route, fin = r.final, parts = routeParts(rt);
+  $('mrt-attribution').classList.add('hidden');
+  routeCard.className = 'on ' + fin.verdictKey;
+  routeVerdictEl.textContent = `${ROUTE_ICONS[fin.verdictKey] ?? '❓'} ${fin.verdict}`;
+  routeVerdictLine.textContent = fin.reason;
+  if (fin.pending === 'elevator') { routeCard.classList.toggle('pending', true); openCaptcha('route'); } else { routeCard.classList.toggle('pending', false); $('captcha').classList.remove('on'); }
+  const mapHtml = '<div id="route-map"></div>';
+  const roadFlag = r.mrtNote ? `<p class="note mrt-note">${esc(r.mrtNote)}</p>` : '';
+  routeBody.innerHTML = roadFlag + parts.roadFlag + parts.summary + parts.where + mapHtml + parts.table + parts.roadRuns + parts.alts;
   renderElevStep(r);
   routeTail.textContent = `到 ${floor.value || '1'} 樓`;
-  drawRouteMap(rt, rt.alternative);
+  drawRouteMap(rt);
+}
+function selectedWalk(walk) { return walk.alternative ?? walk; }
+function oneDecimal(value) { return Number(value).toFixed(1); }
+function platformCarLines(info, ride) {
+  if (!info.curated) {
+    const map = info.mapUrl ? ` <a href="${esc(info.mapUrl)}" target="_blank" rel="noopener">車站資訊圖</a>` : '';
+    return `<p class="mrt-map-note">這站月台電梯的位置還沒整理，先用半列車長估 ${info.chosenM} m。官方說明：${esc(info.elevatorText)}${map}</p>`;
+  }
+  const lines = [
+    `頭端車廂（第 1 節，輪椅區在駕駛座後方）：離${info.head.elevatorLabel}約 ${info.head.m} m。`,
+    `尾端車廂（第 ${ride.cars} 節）：離${info.tail.elevatorLabel}約 ${info.tail.m} m。`,
+  ];
+  return lines.map((line, i) => `<p class="mrt-car-distance">${i === (info.chosen === 'tail' ? 1 : 0) ? `<strong>${esc(line)} ← 你選的</strong>` : esc(line)}</p>`).join('')
+    + (info.note ? `<p class="note">${esc(info.note)}</p>` : '');
+}
+function boardSection(ride, index) {
+  const direction = ride.toward.map((name, i) => `${i ? '或往' : '往'}${esc(name)}`).join('');
+  const platform = ride.board.curated ? `（${esc(ride.board.platform)} 月台）` : '';
+  const avoids = ride.avoid.map((name) => `<p>往${esc(name)}的車不要上，它不到${esc(ride.to.name)}。</p>`).join('');
+  return `<section class="mrt-section"><h3>${index === 0 ? `${esc(ride.from.name)}站上車` : `${esc(ride.from.name)}站轉乘後上車`}</h3>
+    <p>搭${direction}的車${platform}。</p>${avoids}${platformCarLines(ride.board, ride)}</section>`;
+}
+function transferSection(transfer, nextRide) {
+  return `<section class="mrt-section"><h3>轉乘</h3><p>在${esc(transfer.station)}站下車，從 ${esc(transfer.from)} 換搭 ${esc(nextRide.lineName)}（${esc(transfer.to)}）。</p></section>`;
+}
+function exitSentence(exit) {
+  const name = esc(exit.no), desc = esc(exit.desc);
+  const base = exit.kind === 'elevator'
+    ? `${name}有出口電梯（${desc}）。`
+    : `${name}是無障礙出口，沒有出口電梯（${desc}）。`;
+  return base + (exit.note ? ` ${esc(exit.note)}` : '');
+}
+function renderMrtRoute(r) {
+  const trip = r.trip, fin = r.final;
+  routeCard.className = 'on ' + fin.verdictKey;
+  routeVerdictEl.textContent = `${ROUTE_ICONS[fin.verdictKey] ?? trip.icon ?? '❓'} ${fin.verdict}`;
+  routeVerdictLine.textContent = fin.reason;
+  if (fin.pending === 'elevator') { routeCard.classList.toggle('pending', true); openCaptcha('route'); } else { routeCard.classList.toggle('pending', false); $('captcha').classList.remove('on'); }
+  const accessWalk = selectedWalk(trip.access.walk), egressWalk = selectedWalk(trip.egress.walk);
+  const platformM = trip.rides.reduce((sum, ride) => sum + ride.board.chosenM + ride.alight.chosenM, 0);
+  const transfers = trip.transfers.length;
+  const summary = `搭捷運：${trip.access.station.name}（${trip.access.exit.no}）→ ${trip.egress.station.name}（${trip.egress.exit.no}），${trip.stops} 站，${transfers ? `轉乘 ${transfers} 次` : '不用轉乘'}。全程推行約 ${trip.pushM} m（步行 ${accessWalk.distanceM} m、月台 ${oneDecimal(platformM)} m、步行 ${egressWalk.distanceM} m）${trip.pushEstimated ? '，月台距離有估計值' : ''}。`;
+  const accessParts = routeParts(trip.access.walk), egressParts = routeParts(trip.egress.walk);
+  const boardings = trip.rides.map((ride, i) => (i ? transferSection(trip.transfers[i - 1], ride) : '') + boardSection(ride, i)).join('');
+  const lastRide = trip.rides.at(-1), exit = trip.egress.exit;
+  const direct = exit.directMatch === 'landmark'
+    ? `<p>出口說明直接寫到「${esc(trip.egress.walk.to.input)}」：${esc(exit.desc)}。</p>`
+    : exit.directMatch === 'address' ? `<p>出口就在目的地門牌：${esc(exit.desc)}。</p>` : '';
+  const otherExits = trip.egress.otherExits.length
+    ? `<p>其他無障礙出口：${trip.egress.otherExits.map((x) => `${esc(x.no)} ${x.walkM} m（${esc(x.desc)}）`).join('、')}。</p>` : '';
+  const alight = `<section class="mrt-section"><h3>${esc(trip.egress.station.name)}站下車出站</h3>${platformCarLines(lastRide.alight, lastRide)}<p>搭月台電梯到大廳，從${esc(exit.no)}出站。</p></section>`;
+  const candidates = trip.candidates.length
+    ? `<section class="mrt-section"><h3>其他選擇</h3>${trip.candidates.map((c) => `<p>其他選擇：${esc(c.access)} → ${esc(c.egress)}，全程推行約 ${c.pushM} m。</p>`).join('')}</section>` : '';
+  const mapHtml = '<div id="route-map"></div>';
+  routeBody.innerHTML = `<p class="tagline">${esc(summary)}</p>${mapHtml}
+    <section class="mrt-section"><h3>A 起點 → ${esc(trip.access.station.name)} ${esc(trip.access.exit.no)}</h3>${accessParts.roadFlag}${accessParts.summary}${accessParts.where}${accessParts.table}${accessParts.roadRuns}${accessParts.alts}</section>
+    ${boardings}${alight}
+    <section class="mrt-section"><h3>${esc(trip.egress.station.name)} ${esc(exit.no)} → B 門口</h3><p>${exitSentence(exit)}</p>${direct}${otherExits}${egressParts.roadFlag}${egressParts.summary}${egressParts.where}${egressParts.table}${egressParts.roadRuns}${egressParts.alts}</section>
+    ${candidates}`;
+  renderElevStep(r);
+  routeTail.textContent = `到 ${floor.value || '1'} 樓`;
+  $('mrt-attribution').textContent = trip.attribution;
+  $('mrt-attribution').classList.remove('hidden');
+  drawMrtMap(trip);
 }
 
 async function runRoute() {
@@ -470,10 +598,11 @@ async function runRoute() {
   const c = chair();
   const p = new URLSearchParams({ from: $('from-input').value.trim(), to: addr.value.trim(), floor: floor.value || '1', chair: c.name });
   if (c.name === 'Custom') { p.set('length', c.length); p.set('width', c.width); p.set('radius', c.turnRadius); }
+  if (mrtInput.checked && p.get('from')) { p.set('mrt', '1'); p.set('car', carSelect.value); }
   btn.disabled = true; status.textContent = '規劃路線中…';
   try {
     const r = await (await fetch('/api/route?' + p)).json();
-    if (r.error) { showOnly('route'); routeCard.className = 'on'; routeVerdictEl.textContent = ''; routeVerdictLine.textContent = ''; routeBody.innerHTML = `<p class="placeholder">${esc(r.error)}</p>`; elevBody.innerHTML = ''; routeTail.textContent = ''; status.textContent = ''; return; }
+    if (r.error) { $('mrt-attribution').classList.add('hidden'); showOnly('route'); routeCard.className = 'on'; routeVerdictEl.textContent = ''; routeVerdictLine.textContent = ''; routeBody.innerHTML = `<p class="placeholder">${esc(r.error)}</p>`; elevBody.innerHTML = ''; routeTail.textContent = ''; status.textContent = ''; return; }
     lastRouteInputs = { from: p.get('from'), to: p.get('to') };
     showOnly('route');
     if (r.elevator && !r.elevator.error && !r.elevator.needCaptcha) last = r.elevator;

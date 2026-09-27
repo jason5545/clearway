@@ -66,7 +66,7 @@ async function api(req, res, url) {
     let customChair = null;
     if (q.get('length') && q.get('width') && q.get('radius')) customChair = { length: +q.get('length'), width: +q.get('width'), turnRadius: +q.get('radius') };
     try {
-      const result = await routeApi(registry, { from, to, floor, chair, customChair });
+      const result = await routeApi(registry, { from, to, floor, chair, customChair, mrt: q.get('mrt') === '1', car: q.get('car') });
       if (result.elevator && !result.elevator.error && !result.elevator.needCaptcha) cache.pushRecent({ address: result.elevator.address.zh, floor: result.elevator.floor, english: result.elevator.address.en });
       return json(res, 200, result);
     } catch (e) {

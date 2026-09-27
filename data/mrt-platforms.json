@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "source": "臺北捷運公司車站資訊圖 https://web.metro.taipei/img/ALL/INFOPDF/<sid>.pdf，PDF 內只有一張 3000×3225 px 點陣圖，版本 26.05",
+    "method": "x 是點陣圖的像素欄位。輪椅候車位置（各方向第一節車廂）和月台電梯都取圖上紅色引線或紅點的中心。pxPerM = 兩端輪椅候車位置的像素距離 ÷ 141 m（把兩個輪椅區之間當成一列車長；實際略短，誤差在 5% 內）。",
+    "curatedBy": "Claude Code 2026-09-27 從資訊圖判讀，尚未實地確認"
+  },
+  "stations": {
+    "R19": {
+      "name": "石牌", "sid": "061", "map": "R19-SW(26.05)", "pxPerM": 13.3759,
+      "platforms": [
+        { "platform": "1", "towardLabel": "往淡水", "next": "R20", "prev": "R18", "travel": -1, "headZoneX": 374 },
+        { "platform": "2", "towardLabel": "往廣慈/奉天宮", "next": "R18", "prev": "R20", "travel": 1, "headZoneX": 2260 }
+      ],
+      "elevators": [
+        { "x": 1320, "serves": ["1", "2"], "label": "月台中央電梯" },
+        { "x": 2646, "serves": ["1", "2"], "label": "月台南端電梯（月台盡頭通道內）" }
+      ]
+    },
+    "R18": {
+      "name": "明德", "sid": "060", "map": "R18-SW(26.05)", "pxPerM": 16.9362,
+      "platforms": [
+        { "platform": "1", "towardLabel": "往淡水", "next": "R19", "prev": "R17", "travel": -1, "headZoneX": 336 },
+        { "platform": "2", "towardLabel": "往廣慈/奉天宮", "next": "R17", "prev": "R19", "travel": 1, "headZoneX": 2724 }
+      ],
+      "elevators": [
+        { "x": 1518, "serves": ["1", "2"], "label": "月台中央電梯" }
+      ]
+    },
+    "R03": {
+      "name": "台北101/世貿", "sid": "100", "map": "R03-SW(26.05)", "pxPerM": 9.8582,
+      "platforms": [
+        { "platform": "1", "towardLabel": "往淡水", "next": "R04", "prev": "R02", "travel": -1, "headZoneX": 749 },
+        { "platform": "2", "towardLabel": "往廣慈/奉天宮", "next": "R02", "prev": "R04", "travel": 1, "headZoneX": 2139 }
+      ],
+      "elevators": [
+        { "x": 1470, "serves": ["1", "2"], "label": "月台中央電梯" }
+      ]
+    }
+  }
+}
