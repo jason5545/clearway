@@ -1,0 +1,5049 @@
+{
+  "meta": {
+    "sources": {
+      "tdxStation": "交通部 TDX Rail/Metro/Station",
+      "tdxStationOfRoute": "交通部 TDX Rail/Metro/StationOfRoute",
+      "tdxStationFacility": "交通部 TDX Rail/Metro/StationFacility",
+      "tdxLine": "交通部 TDX Rail/Metro/Line",
+      "trtcStationdetail": "臺北捷運公司 stationdetail 公開網頁 API"
+    },
+    "sha256": {
+      "station": "9fc49186ff312b2545839d49e87b2403d63f81d63c0b901165913aa78f6cf108",
+      "stationOfRoute": "78867ad73d9352729601866f919114d2cb3aadde61532db340682d15a5a77fbf",
+      "stationFacility": "1e2301bc7f097fee7ae46082874bdf67de65c9f87d4c788116fd3e12819a4cf0",
+      "line": "81c17a70fd1fc32d4a3943852b18ba33dc293c31e5ad74c24e4d9761296043d6",
+      "trtc": "a2e6a98a09a611883abcab8fb105906e73eafcee7f133a64517ccfa47028bf16"
+    },
+    "counts": {
+      "tdxStations": 122,
+      "routes": 22,
+      "facilities": 122,
+      "lines": 5,
+      "stations": 109,
+      "stationIds": 122,
+      "exits": 376,
+      "elevatorExits": 136,
+      "accessibleWithoutElevator": 49
+    }
+  },
+  "lines": {
+    "R": {
+      "name": "淡水信義線",
+      "cars": 6,
+      "carLengthM": 23.5,
+      "trainSpanM": 141
+    },
+    "BL": {
+      "name": "板南線",
+      "cars": 6,
+      "carLengthM": 23.5,
+      "trainSpanM": 141
+    },
+    "G": {
+      "name": "松山新店線",
+      "cars": 6,
+      "carLengthM": 23.5,
+      "trainSpanM": 141
+    },
+    "O": {
+      "name": "中和新蘆線",
+      "cars": 6,
+      "carLengthM": 23.5,
+      "trainSpanM": 141
+    },
+    "BR": {
+      "name": "文湖線",
+      "cars": 4,
+      "carLengthM": 13.78,
+      "trainSpanM": 55.12
+    }
+  },
+  "stations": [
+    {
+      "sid": "007",
+      "name": "松山機場",
+      "ids": [
+        "BR13"
+      ],
+      "lat": 25.0629075,
+      "lng": 121.55201,
+      "elevatorText": "1.出口電梯：出口1, 2, 3（臨松山機場）\n2.月臺電梯：B4月臺層",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/007.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.063717,
+          "lng": 121.552335,
+          "desc": "松山機場東側",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.063673,
+          "lng": 121.551294,
+          "desc": "松山機場西側",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.062923,
+          "lng": 121.552241,
+          "desc": "松山機場正前方約40公尺",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "008",
+      "name": "中山國中",
+      "ids": [
+        "BR12"
+      ],
+      "lat": 25.06085,
+      "lng": 121.544215,
+      "elevatorText": "1.出口電梯：單一出口\n2.月臺電梯：月臺層北側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/008.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "elevator",
+          "lat": 25.060889,
+          "lng": 121.544031,
+          "desc": "近民權東路3段與復興北路交叉口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "009",
+      "name": "南京復興",
+      "ids": [
+        "G16",
+        "BR11"
+      ],
+      "lat": 25.052044,
+      "lng": 121.544303,
+      "elevatorText": "1.出口電梯：\n出口1 （臨遼寧街155巷）\n出口2 （南京東路3段與遼寧街轉角）\n出口7 （復興北路與南京東路口）\n2.月臺電梯：\n文湖線：月臺層北側\n松山新店線：月臺中央及東側各一臺\n3. 轉乘電梯：大廳層閘門旁付費區內（文湖線）",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/009.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.052625,
+          "lng": 121.542121,
+          "desc": "遼寧街與遼寧街155巷口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.051748,
+          "lng": 121.541863,
+          "desc": "南京東路3段與遼寧街口西南隅",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.051719,
+          "lng": 121.543237,
+          "desc": "南京東路3段與復興北路口西南隅、近南京東路3段194巷",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.051719,
+          "lng": 121.543237,
+          "desc": "南京東路3段與復興北路口西南隅、近南京東路3段216巷",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.051727,
+          "lng": 121.544338,
+          "desc": "南京東路3段與復興北路口東南隅、近南京東路3段256巷",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.052057,
+          "lng": 121.544908,
+          "desc": "南京東路3段(北側)、近兄弟飯店",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "elevator",
+          "lat": 25.052329,
+          "lng": 121.54447,
+          "desc": "南京東路3段與復興北路口東北隅(臨慶城街)、兄弟飯店旁",
+          "note": ""
+        },
+        {
+          "no": "出口8",
+          "kind": "none",
+          "lat": 25.052018,
+          "lng": 121.543819,
+          "desc": "南京東路3段與復興北路口西北隅",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "010",
+      "name": "忠孝復興",
+      "ids": [
+        "BL15",
+        "BR10"
+      ],
+      "lat": 25.041749,
+      "lng": 121.545026,
+      "elevatorText": "1.出口電梯：出口2（忠孝東路3段與復興南路1段交叉口）\n2.月臺電梯：\n板南線：大廳層西側付費區近詢問處\n文湖線：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/010.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.041797,
+          "lng": 121.543143,
+          "desc": "忠孝東路3段291號與安東街交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.041355,
+          "lng": 121.543422,
+          "desc": "忠孝東路3段與復興南路1段交叉口，近SOGO百貨復興館",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.041467,
+          "lng": 121.544806,
+          "desc": "忠孝東路4段52號、SOGO百貨忠孝館對面",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.041772,
+          "lng": 121.54506,
+          "desc": "忠孝東路4段47號、近SOGO百貨忠孝館",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.04202,
+          "lng": 121.543985,
+          "desc": "復興南路1段153號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "011",
+      "name": "大安",
+      "ids": [
+        "R05",
+        "BR09"
+      ],
+      "lat": 25.033311,
+      "lng": 121.54237,
+      "elevatorText": "1.出口電梯：\n出口3（信義路3段188號前）\n2.月臺電梯：\n淡水信義線：大廳層付費區\n文湖線：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/011.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.033508,
+          "lng": 121.541949,
+          "desc": "信義路3段147-1號、近147巷口、近台北農會信義大樓",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.033515,
+          "lng": 121.541826,
+          "desc": "信義路3段145號、師大附中旁",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.033241,
+          "lng": 121.54233,
+          "desc": "信義路3段180號、近166巷口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "accessible",
+          "lat": 25.033066,
+          "lng": 121.544057,
+          "desc": "信義路4段2號與復興南路2段交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.032862,
+          "lng": 121.543719,
+          "desc": "信義路4段與復興南路2段交叉、近信義路4段30巷8弄口",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.034006,
+          "lng": 121.543749,
+          "desc": "復興南路1段317號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "012",
+      "name": "科技大樓",
+      "ids": [
+        "BR08"
+      ],
+      "lat": 25.02612,
+      "lng": 121.5434615,
+      "elevatorText": "1.出口電梯：出口1(復興南路2段)、出口2(臨龍鳳公園)\n2.月臺電梯：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/012.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.026154,
+          "lng": 121.543636,
+          "desc": "復興南路2段235號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.0260116550812,
+          "lng": 121.543214945321,
+          "desc": "復興南路2段224號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "013",
+      "name": "六張犁",
+      "ids": [
+        "BR07"
+      ],
+      "lat": 25.02381,
+      "lng": 121.55302,
+      "elevatorText": "1.出口電梯：單一出口\n2.月臺電梯：月臺層北側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/013.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "elevator",
+          "lat": 25.023852,
+          "lng": 121.552737,
+          "desc": "和平東路3段與基隆路2段交叉口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "014",
+      "name": "麟光",
+      "ids": [
+        "BR06"
+      ],
+      "lat": 25.018495,
+      "lng": 121.5588335,
+      "elevatorText": "1.出口電梯：單一出口\n2.月臺電梯：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/014.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "accessible",
+          "lat": 25.018554,
+          "lng": 121.558606,
+          "desc": "和平東路3段410號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "015",
+      "name": "辛亥",
+      "ids": [
+        "BR05"
+      ],
+      "lat": 25.005455,
+      "lng": 121.5570455,
+      "elevatorText": "1.出口電梯：單一出口\n2.月臺電梯：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/015.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "accessible",
+          "lat": 25.005119,
+          "lng": 121.557021,
+          "desc": "辛亥路4段128號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "016",
+      "name": "萬芳醫院",
+      "ids": [
+        "BR04"
+      ],
+      "lat": 24.99932,
+      "lng": 121.558092,
+      "elevatorText": "1.出口電梯：單一出口\n2.月臺電梯：月臺層北側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/016.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "elevator",
+          "lat": 24.999383,
+          "lng": 121.557737,
+          "desc": "興隆路3段113號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "017",
+      "name": "萬芳社區",
+      "ids": [
+        "BR03"
+      ],
+      "lat": 24.99857,
+      "lng": 121.568088,
+      "elevatorText": "1.出口電梯：單一出口\n2.月臺電梯：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/017.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "accessible",
+          "lat": 24.99858,
+          "lng": 121.568409,
+          "desc": "萬芳路與萬和街交叉口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "018",
+      "name": "木柵",
+      "ids": [
+        "BR02"
+      ],
+      "lat": 24.99824,
+      "lng": 121.573127,
+      "elevatorText": "1.出口電梯：單一出口\n2.月臺電梯：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/018.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "accessible",
+          "lat": 24.998174,
+          "lng": 121.573417,
+          "desc": "木柵路4段135號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "019",
+      "name": "動物園",
+      "ids": [
+        "BR01"
+      ],
+      "lat": 24.998205,
+      "lng": 121.579501,
+      "elevatorText": "1.出口電梯：出口1（臨動物園）及出口2（臨貓空纜車）\n2.月臺電梯：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/019.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 24.99825,
+          "lng": 121.579916,
+          "desc": "新光路2段(臨動物園)",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 24.997948,
+          "lng": 121.579417,
+          "desc": "新光路2段(臨貓空纜車)",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "021",
+      "name": "大直",
+      "ids": [
+        "BR14"
+      ],
+      "lat": 25.07943,
+      "lng": 121.54679,
+      "elevatorText": "1.出口電梯：出口1（大直婦女中心）及出口3（臨海基會）\n2.月臺電梯：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/021.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.080118,
+          "lng": 121.547104,
+          "desc": "大直街(大直婦女中心)",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.079584,
+          "lng": 121.546823,
+          "desc": "北安路與大直街交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.07931,
+          "lng": 121.546901,
+          "desc": "北安路與大直街交叉口(臨海基會)",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "022",
+      "name": "劍南路",
+      "ids": [
+        "BR15"
+      ],
+      "lat": 25.08483,
+      "lng": 121.5555825,
+      "elevatorText": "1.出口電梯：出口1臨北安路、出口2臨北安路\n2.月臺電梯：月臺層東側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/022.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.085174,
+          "lng": 121.555226,
+          "desc": "北安路811巷",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.084754,
+          "lng": 121.555097,
+          "desc": "北安路798號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.084484,
+          "lng": 121.556098,
+          "desc": "北安路798號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "023",
+      "name": "西湖",
+      "ids": [
+        "BR16"
+      ],
+      "lat": 25.08216,
+      "lng": 121.567227,
+      "elevatorText": "1.出口電梯：出口1（西湖市場旁）及出口2（臨基湖路）\n2.月臺電梯：月臺層東側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/023.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.082339,
+          "lng": 121.566647,
+          "desc": "內湖路1段(西湖市場旁)",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.082023,
+          "lng": 121.567141,
+          "desc": "內湖路1段(臨基湖路)",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "024",
+      "name": "港墘",
+      "ids": [
+        "BR17"
+      ],
+      "lat": 25.08007,
+      "lng": 121.57516,
+      "elevatorText": "1.出口電梯：出口1（臨內湖路1段667巷）及出口2（臨內湖高工）\n2.月臺電梯：月臺層南、北側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/024.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.080152,
+          "lng": 121.57556,
+          "desc": "臨內湖路1段667巷",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.080065,
+          "lng": 121.574704,
+          "desc": "內湖路1段(臨內湖高工)",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "025",
+      "name": "文德",
+      "ids": [
+        "BR18"
+      ],
+      "lat": 25.078455,
+      "lng": 121.5849995,
+      "elevatorText": "1.出口電梯：出口1（內湖高中對面）及出口2（內湖高中旁）\n2.月臺電梯：月臺層東側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/025.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.078671,
+          "lng": 121.58564,
+          "desc": "文德路(內湖高中對面)",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.078408,
+          "lng": 121.58447,
+          "desc": "文德路(內湖高中旁)",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "026",
+      "name": "內湖",
+      "ids": [
+        "BR19"
+      ],
+      "lat": 25.083675,
+      "lng": 121.594363,
+      "elevatorText": "1.出口電梯：出口1（臨成功路4段182巷）及出口2（臨成功路4段167巷）\n2.月臺電梯：月臺層西側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/026.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.083745,
+          "lng": 121.594266,
+          "desc": "臨成功路4段182巷",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.083636,
+          "lng": 121.594612,
+          "desc": "臨成功路4段167巷",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "027",
+      "name": "大湖公園",
+      "ids": [
+        "BR20"
+      ],
+      "lat": 25.083805,
+      "lng": 121.602214,
+      "elevatorText": "1.出口電梯：出口1（臨大湖山莊街）及出口2（臨大湖公園）\n2.月臺電梯：月臺層(南、北)側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/027.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.083894,
+          "lng": 121.602377,
+          "desc": "成功路5段(大湖山莊街)",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.083675,
+          "lng": 121.60221,
+          "desc": "成功路5段(大湖公園)",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "028",
+      "name": "葫洲",
+      "ids": [
+        "BR21"
+      ],
+      "lat": 25.07271,
+      "lng": 121.6071455,
+      "elevatorText": "1.出口電梯：出口1康寧路3段  出口2：康寧路3段16巷側\n2.月臺電梯：月臺層(東、西)側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/028.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.072638,
+          "lng": 121.608047,
+          "desc": "康寧路3段39號旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.072534,
+          "lng": 121.607197,
+          "desc": "康寧路3段16巷側",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "029",
+      "name": "東湖",
+      "ids": [
+        "BR22"
+      ],
+      "lat": 25.067455,
+      "lng": 121.611535,
+      "elevatorText": "1.出口電梯：出口1（臨康寧公園）、出口2（臨南湖高中）及出口3（臨安康公園）\n2.月臺電梯：月臺層南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/029.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.067218,
+          "lng": 121.611129,
+          "desc": "康寧路3段(臨康寧公園)",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.067111,
+          "lng": 121.611239,
+          "desc": "康寧路3段(臨南湖高中)",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.067053,
+          "lng": 121.611724,
+          "desc": "康寧路3段(臨安康公園)",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "030",
+      "name": "南港軟體園區",
+      "ids": [
+        "BR23"
+      ],
+      "lat": 25.05992,
+      "lng": 121.615,
+      "elevatorText": "1.出口電梯：出口1臨經貿二路185巷西側 出口2：臨經貿二路185巷東側\n2.月臺電梯：月臺層西側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/030.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.059995,
+          "lng": 121.615817,
+          "desc": "臨經貿二路185巷西側",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.059883,
+          "lng": 121.616091,
+          "desc": "臨經貿二路185巷東側",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "031",
+      "name": "南港展覽館",
+      "ids": [
+        "BL23",
+        "BR24"
+      ],
+      "lat": 25.054919,
+      "lng": 121.616861,
+      "elevatorText": "文湖線：\n1.出口電梯：出口1（南港展覽館南側）及出口2（南港路1段與經貿二路口）\n2.月臺電梯：月臺層西側\n板南線：\n1.出口電梯:出口5、6中間（臨南港路1段）及出口2A\n2.月臺電梯:大廳層南側付費區內\n3.轉乘電梯:大廳層西側閘門旁付費區內",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/031.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.055847,
+          "lng": 121.616936,
+          "desc": "經貿二路、南港展覽館旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.055308,
+          "lng": 121.616984,
+          "desc": "南港路1段32號與經貿二路交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口2A",
+          "kind": "elevator",
+          "lat": 25.05524,
+          "lng": 121.617043,
+          "desc": "南港路1段32號與經貿二路交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "accessible",
+          "lat": 25.055123,
+          "lng": 121.618239,
+          "desc": "南港路1段與經貿一路交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "accessible",
+          "lat": 25.055386,
+          "lng": 121.618266,
+          "desc": "經貿一路、南港展覽館旁",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.054917,
+          "lng": 121.616861,
+          "desc": "南港路1段與研究院路1段交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.054739,
+          "lng": 121.618183,
+          "desc": "南港路1段與經貿一路交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "none",
+          "lat": 25.054035,
+          "lng": 121.618148,
+          "desc": "富康街1巷16弄、近誠正國中",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "032",
+      "name": "小碧潭",
+      "ids": [
+        "G03A"
+      ],
+      "lat": 24.97188,
+      "lng": 121.53058,
+      "elevatorText": "出口電梯：出口1（臨環河路）、出口2（臨中央路）",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/032.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 24.971684,
+          "lng": 121.530311,
+          "desc": "環河路與中央路交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 24.973192,
+          "lng": 121.52995,
+          "desc": "中央路與中央三街交叉口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "033",
+      "name": "新店",
+      "ids": [
+        "G01"
+      ],
+      "lat": 24.95761,
+      "lng": 121.53746,
+      "elevatorText": "1.月臺電梯：大廳層北側付費區，臨近詢問處\n2.停車場電梯：大廳層西側出口（臨新店路）",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/033.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "accessible",
+          "lat": 24.957877,
+          "lng": 121.537558,
+          "desc": "北新路1段與北宜路1段交叉口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "034",
+      "name": "新店區公所",
+      "ids": [
+        "G02"
+      ],
+      "lat": 24.96744,
+      "lng": 121.5413,
+      "elevatorText": "月臺電梯：出口1無障礙閘門後方、第1月臺中央、第2月臺中央",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/034.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 24.967393,
+          "lng": 121.541124,
+          "desc": "北新路1段295號與中華路交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 24.967986,
+          "lng": 121.541845,
+          "desc": "北新路1段與北新路88巷交叉口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "035",
+      "name": "七張",
+      "ids": [
+        "G03"
+      ],
+      "lat": 24.97545,
+      "lng": 121.542985,
+      "elevatorText": "月臺電梯：出口1無障礙閘門旁、第2月臺中央",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/035.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 24.975025,
+          "lng": 121.543068,
+          "desc": "北新路2段150號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 24.97691,
+          "lng": 121.542641,
+          "desc": "北新路2段、鄰近明德路口、近新店郵局",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "036",
+      "name": "大坪林",
+      "ids": [
+        "G04"
+      ],
+      "lat": 24.9827205,
+      "lng": 121.54134,
+      "elevatorText": "1.出口電梯：\n出口3（臨民權路北側）\n出口5（中興路三段與民權路路口西南隅）\n2.月臺電梯：\n松山新店線：大廳層北側付費區，臨近詢問處\n環狀線：月臺層中央",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/036.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 24.982754,
+          "lng": 121.540874,
+          "desc": "民權路27號、北新路三段與民權路路口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 24.982051,
+          "lng": 121.541619,
+          "desc": "北新路3段142巷口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 24.982982,
+          "lng": 121.541572,
+          "desc": "北新路3段190號、北新路三段與民權路路口、鄰近消防署",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 24.983539,
+          "lng": 121.541405,
+          "desc": "北新路3段200號、鄰近景美橋",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 24.982859,
+          "lng": 121.543209,
+          "desc": "中興路三段與民權路路口西南隅",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "037",
+      "name": "景美",
+      "ids": [
+        "G05"
+      ],
+      "lat": 24.992824,
+      "lng": 121.5406975,
+      "elevatorText": "1.出口電梯：出口1（羅斯福路6段393號）\n2.月臺電梯：大廳層南側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/037.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 24.992296,
+          "lng": 121.540933,
+          "desc": "羅斯福路6段401巷口、景美郵局旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 24.993069,
+          "lng": 121.541517,
+          "desc": "景中街1號與景美街交叉口、文山二分局斜對面",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 24.992744,
+          "lng": 121.540546,
+          "desc": "羅斯福路6段218號與景福街交叉口、臺灣銀行旁",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "038",
+      "name": "萬隆",
+      "ids": [
+        "G06"
+      ],
+      "lat": 25.001978,
+      "lng": 121.539008,
+      "elevatorText": "1.出口電梯：出口4（臨羅斯福路5段西側）\n2.月臺電梯：大廳層北側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/038.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.001367,
+          "lng": 121.538896,
+          "desc": "羅斯福路5段238號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.00151,
+          "lng": 121.539613,
+          "desc": "羅斯福路5段245號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.002215,
+          "lng": 121.539195,
+          "desc": "羅斯福路5段215號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 25.002676,
+          "lng": 121.538572,
+          "desc": "羅斯福路5段214號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "039",
+      "name": "公館",
+      "ids": [
+        "G07"
+      ],
+      "lat": 25.014781,
+      "lng": 121.534358,
+      "elevatorText": "1.出口電梯：出口1（臨羅斯福路）、出口2（臨舟山路）\n2.月臺電梯：大廳層南側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/039.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.014509,
+          "lng": 121.534377,
+          "desc": "羅斯福路4段74號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.014718,
+          "lng": 121.534721,
+          "desc": "羅斯福路4段舟山路口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.015413,
+          "lng": 121.534055,
+          "desc": "羅斯福路4段台灣大學",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.015148,
+          "lng": 121.533623,
+          "desc": "羅斯福路4段44號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "040",
+      "name": "台電大樓",
+      "ids": [
+        "G08"
+      ],
+      "lat": 25.020733,
+      "lng": 121.5281435,
+      "elevatorText": "1.出口電梯：出口5（臨羅斯福路和師大路交叉口）\n2.月臺電梯：大廳層北側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/040.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.01962,
+          "lng": 121.528577,
+          "desc": "辛亥路1段、羅斯福路3段142巷口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.020192,
+          "lng": 121.529093,
+          "desc": "羅斯福路3段與辛亥路1段交叉口、古亭國小旁",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.021179,
+          "lng": 121.527849,
+          "desc": "羅斯福路3段177號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.021018,
+          "lng": 121.527297,
+          "desc": "羅斯福路3段100號、師大路130巷口",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.020758,
+          "lng": 121.527739,
+          "desc": "羅斯福路3段126號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "041",
+      "name": "古亭",
+      "ids": [
+        "G09",
+        "O05"
+      ],
+      "lat": 25.026373,
+      "lng": 121.522868,
+      "elevatorText": "1.出口電梯：出口1（羅斯福路）\n2.月臺電梯：大廳南側付費區，詢問處後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/041.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.025976,
+          "lng": 121.522973,
+          "desc": "羅斯福路 2 段 136 號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.025502,
+          "lng": 121.523353,
+          "desc": "羅斯福路 2 段 168 號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.026078,
+          "lng": 121.523353,
+          "desc": "羅斯福路 2 段 79 號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.026424,
+          "lng": 121.523069,
+          "desc": "羅斯福路 2 段 69 號",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.027184,
+          "lng": 121.522873,
+          "desc": "和平東路 1 段 17 號",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.027537,
+          "lng": 121.522297,
+          "desc": "羅斯福路 2 段 43 號",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "none",
+          "lat": 25.02742,
+          "lng": 121.521937,
+          "desc": "羅斯福路 2 段 50 號、近郵政醫院、婦幼醫院",
+          "note": ""
+        },
+        {
+          "no": "出口8",
+          "kind": "none",
+          "lat": 25.027056,
+          "lng": 121.521894,
+          "desc": "和平西路 1 段 13 號",
+          "note": ""
+        },
+        {
+          "no": "出口9",
+          "kind": "none",
+          "lat": 25.026798,
+          "lng": 121.522404,
+          "desc": "羅斯福路 2 段 100 號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "042",
+      "name": "中正紀念堂",
+      "ids": [
+        "G10",
+        "R08"
+      ],
+      "lat": 25.032767,
+      "lng": 121.518273,
+      "elevatorText": "1.出口電梯：出口1（羅斯福路、南海路口）；出口5（愛國東路、中山南路口）\n2.月臺電梯：南、北側大廳層付費區，臨近南、北側詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/042.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.033034,
+          "lng": 121.517764,
+          "desc": "羅斯福路1段、近勞保局",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.032406,
+          "lng": 121.518261,
+          "desc": "羅斯福路1段8之1號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.032281,
+          "lng": 121.519,
+          "desc": "羅斯福路1段、近金華街口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.033525,
+          "lng": 121.51796,
+          "desc": "羅斯福路1段7號",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.035148,
+          "lng": 121.517109,
+          "desc": "愛國東路、中山南路口、近中正紀念堂",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.03588,
+          "lng": 121.516543,
+          "desc": "愛國西路、中山南路口、市立大學附設小學、國家圖書館",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "none",
+          "lat": 25.034565,
+          "lng": 121.515983,
+          "desc": "愛國西路2號、 近中央銀行",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "043",
+      "name": "小南門",
+      "ids": [
+        "G11"
+      ],
+      "lat": 25.035585,
+      "lng": 121.51088,
+      "elevatorText": "1.出口電梯：出口3及出口4中間（愛國西路博愛路口及愛國西路重慶南路口中間）\n2.月臺電梯：大廳層東側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/043.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.036434,
+          "lng": 121.509752,
+          "desc": "愛國西路、臺北市後備指揮部旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.035736,
+          "lng": 121.509865,
+          "desc": "愛國西路30號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.035309,
+          "lng": 121.510988,
+          "desc": "愛國西路、博愛路口、近植物園",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.035226,
+          "lng": 121.511455,
+          "desc": "愛國西路22號、近臺灣菸酒公司",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "045",
+      "name": "頂溪",
+      "ids": [
+        "O04"
+      ],
+      "lat": 25.013858,
+      "lng": 121.515462,
+      "elevatorText": "1.出口電梯：出口1（永和路2段和復興街口）\n2.月臺電梯：大廳南側付費區，詢問處後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/045.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.012895,
+          "lng": 121.515414,
+          "desc": "永和路2段168號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.014222,
+          "lng": 121.515446,
+          "desc": "永和路2段233號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "046",
+      "name": "永安市場",
+      "ids": [
+        "O03"
+      ],
+      "lat": 25.002895,
+      "lng": 121.511225,
+      "elevatorText": "1.出口電梯：出口1（中和路上）\n2.月臺電梯：臨近詢問處，大廳層及二月臺中央",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/046.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "elevator",
+          "lat": 25.002375,
+          "lng": 121.510962,
+          "desc": "中和路388號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "047",
+      "name": "景安",
+      "ids": [
+        "O02"
+      ],
+      "lat": 24.99392,
+      "lng": 121.505114,
+      "elevatorText": "月臺電梯:\n中和新蘆線：大廳層男廁旁\n環狀線：月臺層中央",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/047.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "accessible",
+          "lat": 24.993731,
+          "lng": 121.504632,
+          "desc": "景平路486號、近景平路、景安路口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "048",
+      "name": "南勢角",
+      "ids": [
+        "O01"
+      ],
+      "lat": 24.990065,
+      "lng": 121.509237,
+      "elevatorText": "1.出口電梯：出口3與出口4中間（捷運路上）\n2.月臺電梯：大廳南側付費區，臨近詢問處。",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/048.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 24.990016,
+          "lng": 121.508639,
+          "desc": "捷運路52號、近南山路399巷",
+          "note": "時段調整：<br> 06:00-09:00<br>向下"
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 24.989919,
+          "lng": 121.508853,
+          "desc": "捷運路22號",
+          "note": "時段調整：<br> 06:00-09:00<br>向上"
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 24.989651,
+          "lng": 121.509395,
+          "desc": "捷運路16號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 24.989486,
+          "lng": 121.509776,
+          "desc": "捷運路6號、近興南路1段",
+          "note": "時段調整：<br> 06:00-09:00<br>向下"
+        }
+      ]
+    },
+    {
+      "sid": "050",
+      "name": "台大醫院",
+      "ids": [
+        "R09"
+      ],
+      "lat": 25.041399,
+      "lng": 121.51602,
+      "elevatorText": "1.出口電梯：\n出口1（二二八和平公園）\n出口2（常德街）\n出口3（公園路）\n2.月臺電梯：大廳北側付費區，詢問處後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/050.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.040913,
+          "lng": 121.515731,
+          "desc": "公園路52號、近總統府",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.041224,
+          "lng": 121.516589,
+          "desc": "常德街1號、臺大醫院舊館大門旁",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.042808,
+          "lng": 121.516632,
+          "desc": "公園路、臺大醫院復健部旁",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.042876,
+          "lng": 121.516299,
+          "desc": "公園路、近國立台灣博物館",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "051",
+      "name": "台北車站",
+      "ids": [
+        "BL12",
+        "R10"
+      ],
+      "lat": 25.04631,
+      "lng": 121.517415,
+      "elevatorText": "1號電梯：B2層（板南線大廳中央偏北處）>B4層（淡水信義線2號月臺南側）\n2號電梯：B3層（淡水信義線大廳中央）>B4層（淡水信義線月臺中央）\n3號電梯：地面層（出口M1及出口M2中間）>B3層（淡水信義線大廳北處）\n4號電梯：B1層（出口M4及出口M5中間）>B2層（板南線大廳西側）\n5號電梯：出口M4（忠孝西路靠臺鐵側）>B1層\n6號電梯：B2層（板南線大廳中央處）>B3層（板南線月臺中央）\n7號電梯：B1層>B2層（板南線大廳東側）",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/051.pdf",
+      "exits": [
+        {
+          "no": "M1",
+          "kind": "none",
+          "lat": 25.048232,
+          "lng": 121.518193,
+          "desc": "台鐵台北車站北一門旁",
+          "note": ""
+        },
+        {
+          "no": "M2",
+          "kind": "elevator",
+          "lat": 25.048064,
+          "lng": 121.519067,
+          "desc": "市民大道1段209號對面、近國父史蹟紀念館",
+          "note": ""
+        },
+        {
+          "no": "M3",
+          "kind": "none",
+          "lat": 25.046337,
+          "lng": 121.517882,
+          "desc": "忠孝西路1段45號",
+          "note": ""
+        },
+        {
+          "no": "M4",
+          "kind": "elevator",
+          "lat": 25.046485,
+          "lng": 121.517345,
+          "desc": "忠孝西路1段38號對面",
+          "note": ""
+        },
+        {
+          "no": "M5",
+          "kind": "none",
+          "lat": 25.046755,
+          "lng": 121.516246,
+          "desc": "忠孝西路1段66號對面",
+          "note": ""
+        },
+        {
+          "no": "M6",
+          "kind": "none",
+          "lat": 25.046234,
+          "lng": 121.516787,
+          "desc": "忠孝西路1段38號",
+          "note": ""
+        },
+        {
+          "no": "M7",
+          "kind": "none",
+          "lat": 25.046077,
+          "lng": 121.518643,
+          "desc": "忠孝西路1段33號",
+          "note": ""
+        },
+        {
+          "no": "M8",
+          "kind": "none",
+          "lat": 25.045948,
+          "lng": 121.517479,
+          "desc": "公園路13號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "053",
+      "name": "中山",
+      "ids": [
+        "G14",
+        "R11"
+      ],
+      "lat": 25.052621,
+      "lng": 121.520364,
+      "elevatorText": "1.出口電梯：\n出口4（臨南京西路）\n出口5（臨南京西路）\n出口6（臨南京西路）\n2.月臺電梯：\n淡水信義線：大廳層中央處\n松山新店線：月臺東側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/053.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.052414,
+          "lng": 121.520303,
+          "desc": "南京西路16號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.052382,
+          "lng": 121.521063,
+          "desc": "南京西路12號旁、近中山北路1段",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.052611,
+          "lng": 121.521154,
+          "desc": "南京西路11號旁、近中山北路2段",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 25.052858,
+          "lng": 121.520306,
+          "desc": "南京西路27號旁",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.053037,
+          "lng": 121.519329,
+          "desc": "南京西路55號、近南京西路與赤峰街路口東北隅",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "elevator",
+          "lat": 25.052833,
+          "lng": 121.519007,
+          "desc": "南京西路與赤峰街路口東南隅，南京西路64巷旁",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "054",
+      "name": "雙連",
+      "ids": [
+        "R12"
+      ],
+      "lat": 25.057575,
+      "lng": 121.520685,
+      "elevatorText": "1.出口電梯：出口2（臨民生西路北側）\n2.月臺電梯：大廳層中間付費區，詢問處正後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/054.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.057499,
+          "lng": 121.520588,
+          "desc": "民生西路72號旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.057825,
+          "lng": 121.520615,
+          "desc": "民生西路47號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "055",
+      "name": "民權西路",
+      "ids": [
+        "O11",
+        "R13"
+      ],
+      "lat": 25.06235,
+      "lng": 121.519585,
+      "elevatorText": "1. 出口電梯（中和新蘆線）：出口10（民權西路與天祥路口西北隅）\n2. 月臺電梯：淡水信義線大廳層付費區、中和新蘆線大廳層付費區各1臺",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/055.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.062641,
+          "lng": 121.519454,
+          "desc": "民權西路72號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.061878,
+          "lng": 121.519614,
+          "desc": "成淵高中後方",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.061766,
+          "lng": 121.519786,
+          "desc": "天祥路16巷口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.061936,
+          "lng": 121.519867,
+          "desc": "天祥路48巷35號對面",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.063122,
+          "lng": 121.518558,
+          "desc": "承德路3段、撫順街口",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.062693,
+          "lng": 121.51853,
+          "desc": "承德路2段、民權西路口，近台灣銀行",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "none",
+          "lat": 25.06267,
+          "lng": 121.520092,
+          "desc": "民權西路58、60號前",
+          "note": ""
+        },
+        {
+          "no": "出口8",
+          "kind": "none",
+          "lat": 25.06266,
+          "lng": 121.520602,
+          "desc": "民權西路、天祥路口，近民權西路48號",
+          "note": ""
+        },
+        {
+          "no": "出口9",
+          "kind": "none",
+          "lat": 25.063027,
+          "lng": 121.520744,
+          "desc": "民權西路、天祥路口，近民權西路53號",
+          "note": ""
+        },
+        {
+          "no": "出口10",
+          "kind": "elevator",
+          "lat": 25.063063,
+          "lng": 121.519791,
+          "desc": "民權西路67、69號前",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "056",
+      "name": "圓山",
+      "ids": [
+        "R14"
+      ],
+      "lat": 25.0714085,
+      "lng": 121.520074,
+      "elevatorText": "月臺電梯：站體中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/056.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.070785,
+          "lng": 121.520033,
+          "desc": "酒泉街與玉門街",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.071776,
+          "lng": 121.520108,
+          "desc": "庫倫街",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "057",
+      "name": "劍潭",
+      "ids": [
+        "R15"
+      ],
+      "lat": 25.0842015,
+      "lng": 121.5249545,
+      "elevatorText": "月臺電梯：大廳層北側近出口3、大廳層南側近出口2",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/057.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.08503,
+          "lng": 121.525175,
+          "desc": "中山北路5段65號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.083466,
+          "lng": 121.524807,
+          "desc": "基河路22號對面",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "accessible",
+          "lat": 25.084284,
+          "lng": 121.52496,
+          "desc": "劍潭路",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "058",
+      "name": "士林",
+      "ids": [
+        "R16"
+      ],
+      "lat": 25.0934925,
+      "lng": 121.52623,
+      "elevatorText": "月臺電梯：站體中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/058.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.094106,
+          "lng": 121.525966,
+          "desc": "中正路247巷旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.092901,
+          "lng": 121.526433,
+          "desc": "福德路1號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "059",
+      "name": "芝山",
+      "ids": [
+        "R17"
+      ],
+      "lat": 25.102718,
+      "lng": 121.522546,
+      "elevatorText": "月臺電梯：站體中央處、站體北側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/059.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.102046,
+          "lng": 121.522636,
+          "desc": "福國路70號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.103804,
+          "lng": 121.522356,
+          "desc": "福華路162巷口對面",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "060",
+      "name": "明德",
+      "ids": [
+        "R18"
+      ],
+      "lat": 25.109815,
+      "lng": 121.518785,
+      "elevatorText": "月臺電梯：站體中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/060.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.109298,
+          "lng": 121.519153,
+          "desc": "明德路95號、明德國中斜對面",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.110008,
+          "lng": 121.518728,
+          "desc": "東華街一段378號對面",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "accessible",
+          "lat": 25.110163,
+          "lng": 121.518495,
+          "desc": "西安街一段175號對面",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "061",
+      "name": "石牌",
+      "ids": [
+        "R19"
+      ],
+      "lat": 25.114455,
+      "lng": 121.515572,
+      "elevatorText": "月臺電梯：站體中央處、站體南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/061.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.115007,
+          "lng": 121.515171,
+          "desc": "石牌路1段、2段與東華街、西安街交叉口、近市立石牌國中",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.113602,
+          "lng": 121.516205,
+          "desc": "西安街1段329號對面",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "062",
+      "name": "唭哩岸",
+      "ids": [
+        "R20"
+      ],
+      "lat": 25.1208515,
+      "lng": 121.506234,
+      "elevatorText": "月臺電梯：站體中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/062.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.120673,
+          "lng": 121.506987,
+          "desc": "西安街2段279號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.120854,
+          "lng": 121.50589,
+          "desc": "西安街2段347號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "063",
+      "name": "奇岩",
+      "ids": [
+        "R21"
+      ],
+      "lat": 25.1254705,
+      "lng": 121.50114,
+      "elevatorText": "月臺電梯：站體中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/063.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.126169,
+          "lng": 121.50096,
+          "desc": "北投路1段與三合街2段交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.1252864,
+          "lng": 121.501073,
+          "desc": "北投路1段53號對面",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "accessible",
+          "lat": 25.1252925,
+          "lng": 121.5012359,
+          "desc": "清江路266號對面",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "064",
+      "name": "北投",
+      "ids": [
+        "R22"
+      ],
+      "lat": 25.1318185,
+      "lng": 121.4986475,
+      "elevatorText": "月臺電梯：一、二、三、四月臺站體中央處、站體南側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/064.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.132316,
+          "lng": 121.49824,
+          "desc": "育仁路與光明路交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.1310726,
+          "lng": 121.4992307,
+          "desc": "近大興街",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "065",
+      "name": "新北投",
+      "ids": [
+        "R22A"
+      ],
+      "lat": 25.1369315,
+      "lng": 121.5025955,
+      "elevatorText": "月臺電梯：大廳中央",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/065.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.136968,
+          "lng": 121.503524,
+          "desc": "大業路與光明路交叉口、近北投公園",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.136834,
+          "lng": 121.502455,
+          "desc": "近七星街",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "066",
+      "name": "復興崗",
+      "ids": [
+        "R23"
+      ],
+      "lat": 25.137497,
+      "lng": 121.485456,
+      "elevatorText": "月臺電梯：一、二 月臺樓梯後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/066.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.137665,
+          "lng": 121.485373,
+          "desc": "中央北路3段53巷內",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.137325,
+          "lng": 121.485159,
+          "desc": "捷運北投機廠",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "067",
+      "name": "忠義",
+      "ids": [
+        "R24"
+      ],
+      "lat": 25.1309225,
+      "lng": 121.4732975,
+      "elevatorText": "月臺電梯：一、二 月臺樓梯後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/067.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.131056,
+          "lng": 121.473169,
+          "desc": "中央北路4段301號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.130905,
+          "lng": 121.473657,
+          "desc": "近和信醫院",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "068",
+      "name": "關渡",
+      "ids": [
+        "R25"
+      ],
+      "lat": 25.12551,
+      "lng": 121.467,
+      "elevatorText": "月臺電梯：一、二 月臺樓梯後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/068.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.125431,
+          "lng": 121.467215,
+          "desc": "大度路3段296巷51號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.12547,
+          "lng": 121.466861,
+          "desc": "中央北路4段583巷11弄內、近關渡國小",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "069",
+      "name": "竹圍",
+      "ids": [
+        "R26"
+      ],
+      "lat": 25.1369,
+      "lng": 121.45955,
+      "elevatorText": "月臺電梯：一、二 月臺樓梯後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/069.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.136971,
+          "lng": 121.459726,
+          "desc": "民權路與民族路交叉口、近馬偕醫院",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.136854,
+          "lng": 121.459383,
+          "desc": "民權一街16號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "070",
+      "name": "紅樹林",
+      "ids": [
+        "R27"
+      ],
+      "lat": 25.15399,
+      "lng": 121.4588,
+      "elevatorText": "月臺電梯：一、二 月臺樓梯後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/070.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.154137,
+          "lng": 121.459039,
+          "desc": "中正東路2段68號、近淡海輕軌紅樹林站",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "accessible",
+          "lat": 25.153831,
+          "lng": 121.458583,
+          "desc": "自行車步道紅樹林段、近紅樹林教育館",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "071",
+      "name": "淡水",
+      "ids": [
+        "R28"
+      ],
+      "lat": 25.167745,
+      "lng": 121.445805,
+      "elevatorText": "月臺電梯：電扶梯後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/071.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.168084,
+          "lng": 121.445355,
+          "desc": "中正東路、近英專路",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.167577,
+          "lng": 121.445988,
+          "desc": "中正東路、近學府路",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.167601,
+          "lng": 121.445573,
+          "desc": "近金色水岸",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "076",
+      "name": "頂埔",
+      "ids": [
+        "BL01"
+      ],
+      "lat": 24.96012,
+      "lng": 121.4205,
+      "elevatorText": "1.出口電梯：\n出口1 (中央路4段約100號旁)\n出口3 (中央路4段51-6號)\n出口4 (中央路4段62號旁)\n2.月臺電梯：大廳層付費區中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/076.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 24.959306,
+          "lng": 121.418218,
+          "desc": "中央路4段約100號旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 24.95931,
+          "lng": 121.419,
+          "desc": "中央路4段，近鴻海精密工業",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 24.95962,
+          "lng": 121.4196,
+          "desc": "中央路4段51-6號，近嵿埔之星科技廣場",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 24.96039,
+          "lng": 121.4201,
+          "desc": "中央路4段62號旁",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "077",
+      "name": "永寧",
+      "ids": [
+        "BL02"
+      ],
+      "lat": 24.96682,
+      "lng": 121.43613,
+      "elevatorText": "1.出口電梯：出口1（中央路3段與承天路口，臨康是美）、出口2（中央路3段與承天路口停車場旁）\n2.月臺電梯：大廳層西側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/077.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 24.966714,
+          "lng": 121.435254,
+          "desc": "中央路3段98巷口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 24.966102,
+          "lng": 121.43568,
+          "desc": "中央路3段、承天路口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 24.966947,
+          "lng": 121.436799,
+          "desc": "中央路3段、近89巷口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 24.967191,
+          "lng": 121.436412,
+          "desc": "中央路3段60號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "078",
+      "name": "土城",
+      "ids": [
+        "BL03"
+      ],
+      "lat": 24.97313,
+      "lng": 121.44432,
+      "elevatorText": "1.出口電梯：出口1（金城路旁）\n2.月臺電梯：大廳層東側付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/078.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 24.973251,
+          "lng": 121.444173,
+          "desc": "金城路1段、近金城公園",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 24.972663,
+          "lng": 121.443671,
+          "desc": "金城路1段、和平路交叉口、近土城區戶政事務所",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 24.973714,
+          "lng": 121.445266,
+          "desc": "金城路1段",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "079",
+      "name": "海山",
+      "ids": [
+        "BL04"
+      ],
+      "lat": 24.985305,
+      "lng": 121.44873,
+      "elevatorText": "1.出口電梯：出口2（臨新北高工運動場側邊）\n2.月臺電梯：大廳層西側付費區，月臺層中央",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/079.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 24.985375,
+          "lng": 121.448615,
+          "desc": "海山路、樂利國小旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 24.985329,
+          "lng": 121.448956,
+          "desc": "海山路、新北高工運動場旁",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 24.98609,
+          "lng": 121.449127,
+          "desc": "裕民路92巷22弄3號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "080",
+      "name": "亞東醫院",
+      "ids": [
+        "BL05"
+      ],
+      "lat": 24.99828,
+      "lng": 121.452465,
+      "elevatorText": "1.出口電梯：出口3（南雅南路2段）\n2.月臺電梯：大廳層西側付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/080.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 24.998933,
+          "lng": 121.452581,
+          "desc": "南雅南路2段120號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 24.998252,
+          "lng": 121.452388,
+          "desc": "南雅南路2段122號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 24.998875,
+          "lng": 121.45287,
+          "desc": "南雅南路2段、高爾富路口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "081",
+      "name": "府中",
+      "ids": [
+        "BL06"
+      ],
+      "lat": 25.008465,
+      "lng": 121.459276,
+      "elevatorText": "1.出口電梯：出口1〈近府中路側〉\n2.月臺電梯：大廳層西側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/081.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.008486,
+          "lng": 121.459077,
+          "desc": "縣民大道1段193號、近板橋農會",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.008943,
+          "lng": 121.459501,
+          "desc": "縣民大道、府中路口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.009162,
+          "lng": 121.45897,
+          "desc": "府中路30號、近板橋區公所",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "082",
+      "name": "板橋",
+      "ids": [
+        "BL07"
+      ],
+      "lat": 25.013825,
+      "lng": 121.462305,
+      "elevatorText": "1.出口電梯：出口3（臨站前路）\n2.月臺電梯：大廳層北側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/082.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.013416,
+          "lng": 121.461754,
+          "desc": "站前路、新府路口、新板萬坪都會公園旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.013192,
+          "lng": 121.462483,
+          "desc": "縣民大道、新府路口、板橋公車站旁",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.014554,
+          "lng": 121.462589,
+          "desc": "站前路5號、板橋火車站對面",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "083",
+      "name": "新埔",
+      "ids": [
+        "BL08"
+      ],
+      "lat": 25.02327,
+      "lng": 121.468055,
+      "elevatorText": "1.出口電梯：出口4（臨文化路2段)、出口5（臨民生路3段）\n2.月臺電梯：大廳層東側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/083.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.023063,
+          "lng": 121.467457,
+          "desc": "民生路3段15號、新埔市場旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.0222,
+          "lng": 121.468176,
+          "desc": "民生路2段251號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.022844,
+          "lng": 121.468574,
+          "desc": "民生路2段234巷口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 25.023638,
+          "lng": 121.468728,
+          "desc": "文化路1段360號",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.024163,
+          "lng": 121.468138,
+          "desc": "民生路3段6號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "084",
+      "name": "江子翠",
+      "ids": [
+        "BL09"
+      ],
+      "lat": 25.030265,
+      "lng": 121.47257,
+      "elevatorText": "1.出口電梯：出口3（臨文化路2段）\n2.月臺電梯：大廳層西側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/084.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.030298,
+          "lng": 121.471914,
+          "desc": "雙十路3段10巷口、近板橋農村公園",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.029782,
+          "lng": 121.471903,
+          "desc": "文化路2段313號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.029459,
+          "lng": 121.472156,
+          "desc": "文化路2段296號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.029763,
+          "lng": 121.472719,
+          "desc": "雙十路2段178號、近松柏街",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.031027,
+          "lng": 121.473609,
+          "desc": "文化路2段384號、近仁化街口",
+          "note": "時段調整：<br>平日：<br>06:00-10:00<br>向下"
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.031095,
+          "lng": 121.473126,
+          "desc": "文化路2段383巷口、近江翠國小",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "085",
+      "name": "龍山寺",
+      "ids": [
+        "BL10"
+      ],
+      "lat": 25.03528,
+      "lng": 121.500325,
+      "elevatorText": "1.出口電梯：出口1（臨西園路1段）及出口2（B1至龍山商場夾層）\n2.月臺電梯：大廳層中間付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/085.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.035484,
+          "lng": 121.49953,
+          "desc": "和平西路3段、西園路1段路口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.035109,
+          "lng": 121.499798,
+          "desc": "和平西路3段、近萬華區公所",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.035421,
+          "lng": 121.501622,
+          "desc": "和平西路3段81巷口、近康定路",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "086",
+      "name": "西門",
+      "ids": [
+        "BL11",
+        "G12"
+      ],
+      "lat": 25.042025,
+      "lng": 121.508175,
+      "elevatorText": "1.出口電梯：出口4（衡陽路）、出口6（中華路與成都路口）\n2.月臺電梯：大廳層中間付費區，詢問處後方",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/086.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.042137,
+          "lng": 121.507566,
+          "desc": "漢中街、成都路口、近西門紅樓",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.041545,
+          "lng": 121.508435,
+          "desc": "中華路1段59號、近台北市憲兵隊",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.041789,
+          "lng": 121.508888,
+          "desc": "中華路1段、寶慶路口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 25.042203,
+          "lng": 121.509006,
+          "desc": "中華路1段、衡陽路口",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.042935,
+          "lng": 121.508789,
+          "desc": "中華路1段、秀山街口",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "elevator",
+          "lat": 25.042573,
+          "lng": 121.507602,
+          "desc": "漢中街、成都路口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "088",
+      "name": "善導寺",
+      "ids": [
+        "BL13"
+      ],
+      "lat": 25.04468,
+      "lng": 121.523885,
+      "elevatorText": "1.出口電梯：出口3（忠孝東路1段58號巷口，臨忠孝東路1段南側）\n2.月臺電梯：大廳層西側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/088.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.045097,
+          "lng": 121.523009,
+          "desc": "忠孝東路1段與林森北路交叉口、近警政署",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.044796,
+          "lng": 121.523053,
+          "desc": "忠孝東路1段與林森南路交叉口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.044568,
+          "lng": 121.523734,
+          "desc": "忠孝東路1段70巷巷口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.044111,
+          "lng": 121.524217,
+          "desc": "忠孝東路1段84巷巷口、近青島國宅",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.044256,
+          "lng": 121.52482,
+          "desc": "忠孝東路1段與紹興南街交叉口、近華山市場",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.044632,
+          "lng": 121.524898,
+          "desc": "忠孝東路1段與紹興北街交叉口、近善導寺",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "089",
+      "name": "忠孝新生",
+      "ids": [
+        "BL14",
+        "O07"
+      ],
+      "lat": 25.042498,
+      "lng": 121.53321,
+      "elevatorText": "1.出口電梯：出口2（臨忠孝公園）、出口3（近忠孝東路3段）\n2.月臺電梯：板南線大廳層付費區、中和新蘆線大廳層付費區各1臺",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/089.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.042784,
+          "lng": 121.531829,
+          "desc": "忠孝東路2段101號、近忠孝國小",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.042103,
+          "lng": 121.532065,
+          "desc": "忠孝東路2段134巷、近忠孝公園",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.041783,
+          "lng": 121.53368,
+          "desc": "忠孝東路3段10巷",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.042458,
+          "lng": 121.533213,
+          "desc": "忠孝東路3段與新生南路1段交叉口、近台北科技大學",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.041214,
+          "lng": 121.532232,
+          "desc": "新生南路1段56巷口，近濟南路",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.040791,
+          "lng": 121.533068,
+          "desc": "新生南路1段、濟南路口",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "none",
+          "lat": 25.041729,
+          "lng": 121.533068,
+          "desc": "新生南路1段、忠孝東路3段口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "091",
+      "name": "忠孝敦化",
+      "ids": [
+        "BL16"
+      ],
+      "lat": 25.041505,
+      "lng": 121.55045,
+      "elevatorText": "1.出口電梯：出口2（忠孝東路4段203號）\n2.月臺電梯：大廳層東側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/091.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.041642,
+          "lng": 121.550578,
+          "desc": "忠孝東路4段175號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.041632,
+          "lng": 121.551694,
+          "desc": "忠孝東路4段203號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.04134,
+          "lng": 121.551586,
+          "desc": "忠孝東路4段182號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.04135,
+          "lng": 121.550567,
+          "desc": "忠孝東路4段166號",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.041238,
+          "lng": 121.549824,
+          "desc": "忠孝東路4段148號",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.041029,
+          "lng": 121.549174,
+          "desc": "敦化南路1段219號",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "none",
+          "lat": 25.041661,
+          "lng": 121.549913,
+          "desc": "忠孝東路4段151號",
+          "note": ""
+        },
+        {
+          "no": "出口8",
+          "kind": "none",
+          "lat": 25.041928,
+          "lng": 121.549194,
+          "desc": "敦化南路1段209號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "092",
+      "name": "國父紀念館",
+      "ids": [
+        "BL17"
+      ],
+      "lat": 25.04137,
+      "lng": 121.557815,
+      "elevatorText": "1.出口電梯：出口3、4中間（臨忠孝東路與光復南路交叉口）\n出口5（臨台北大巨蛋）\n2.月臺電梯：大廳東側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/092.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.041838,
+          "lng": 121.556663,
+          "desc": "忠孝東路4段327號、近中華電視公司",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.041029,
+          "lng": 121.556704,
+          "desc": "忠孝東路4段304號、近觀光局",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.041195,
+          "lng": 121.557981,
+          "desc": "忠孝東路4段400號與光復南路交叉口、近光復國小",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 25.04117,
+          "lng": 121.558539,
+          "desc": "忠孝東路4段、光復國小側門旁",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.041501,
+          "lng": 121.558002,
+          "desc": "忠孝東路4段與光復南路交叉口、光復國小對面",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "093",
+      "name": "市政府",
+      "ids": [
+        "BL18"
+      ],
+      "lat": 25.041135,
+      "lng": 121.565685,
+      "elevatorText": "1.出口電梯：出口2（臨基隆路/忠孝東路口）\n2.月臺電梯：大廳層西側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/093.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.041408,
+          "lng": 121.565459,
+          "desc": "忠孝東路5段15巷口、市府轉運站對面",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.040971,
+          "lng": 121.565062,
+          "desc": "忠孝東路5段2號、近市府轉運站",
+          "note": "節能時段：<br>平日：<br>06:00-07:00，20:00-01:00<br>假日：<br>06:00-10:00，20:00-01:00<br>時段調整：<br>平日：<br>07:00-16:00<br>向上，<br>16:00-20:00<br>向下<br>假日：<br>10:00-20:00<br>向上"
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.040903,
+          "lng": 121.567149,
+          "desc": "忠孝東路5段與松仁路交叉口、近台北市政府消防局",
+          "note": "節能時段：<br>平日：<br>06:00-07:00，11:00-16:00, 20:00-01:00<br>假日：<br>06:00-10:00，20:00-01:00<br>時段調整：<br>平日：<br>07:00-11:00<br>向上，<br>16:00-20:00<br>向下<br>假日：<br>10:00-20:00<br>向上"
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.041263,
+          "lng": 121.567181,
+          "desc": "忠孝東路5段71巷口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "094",
+      "name": "永春",
+      "ids": [
+        "BL19"
+      ],
+      "lat": 25.040855,
+      "lng": 121.5762,
+      "elevatorText": "1.出口電梯：出口5（忠孝東路5段與虎林街交叉口，聯邦銀行旁）\n2.月臺電梯：大廳東側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/094.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.040995,
+          "lng": 121.57512,
+          "desc": "忠孝東路5段與423巷口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.040704,
+          "lng": 121.575383,
+          "desc": "忠孝東路5段420號",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.040704,
+          "lng": 121.576155,
+          "desc": "忠孝東路5段446號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.040699,
+          "lng": 121.576574,
+          "desc": "忠孝東路5段464號與虎林街交叉口、台北永春郵局前",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.040961,
+          "lng": 121.576622,
+          "desc": "忠孝東路5段455號與虎林街交叉口、近永春市場",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "095",
+      "name": "後山埤",
+      "ids": [
+        "BL20"
+      ],
+      "lat": 25.044715,
+      "lng": 121.58227,
+      "elevatorText": "1.出口電梯：出口3（臨忠孝東路6段，玉成街口）\n2.月臺電梯：大廳層東側付費區，臨近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/095.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.044422,
+          "lng": 121.58141,
+          "desc": "忠孝東路5段743巷與中坡北路交叉口、近五分埔",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.043703,
+          "lng": 121.581854,
+          "desc": "忠孝東路5段790巷口、中坡南路口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.045232,
+          "lng": 121.583277,
+          "desc": "忠孝東路6段6號、玉成街140巷對面、近聯合醫院忠孝院區",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.045653,
+          "lng": 121.582441,
+          "desc": "玉成街98巷口、永吉路605號、近合作金庫銀行",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "096",
+      "name": "昆陽",
+      "ids": [
+        "BL21"
+      ],
+      "lat": 25.0504585,
+      "lng": 121.5932285,
+      "elevatorText": "月臺電梯：大廳層中間",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/096.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.050319,
+          "lng": 121.592726,
+          "desc": "忠孝東路6段403巷口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.050402,
+          "lng": 121.592825,
+          "desc": "忠孝東路6段403巷1弄",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.050599,
+          "lng": 121.59363,
+          "desc": "忠孝東路6段403巷1弄、近昆陽街側",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "accessible",
+          "lat": 25.050572,
+          "lng": 121.593799,
+          "desc": "忠孝東路6段449號與昆陽街交叉口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "097",
+      "name": "南港",
+      "ids": [
+        "BL22"
+      ],
+      "lat": 25.052035,
+      "lng": 121.60697,
+      "elevatorText": "1.出口電梯：出口2（臨忠孝東路7段，近極限運動中心）\n2.月臺電梯：大廳層東側付費區，鄰近詢問處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/097.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.051911,
+          "lng": 121.606357,
+          "desc": "忠孝東路7段380號、臺鐵南港站對面",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.052025,
+          "lng": 121.60743,
+          "desc": "忠孝東路7段、近極限運動中心",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "099",
+      "name": "象山",
+      "ids": [
+        "R02"
+      ],
+      "lat": 25.032395,
+      "lng": 121.570116,
+      "elevatorText": "1.出口電梯：\n出口1（信義路5段與松勇路口）\n出口2（象山公園）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/099.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.033025,
+          "lng": 121.569394,
+          "desc": "信義路5段與松勇路口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.032366,
+          "lng": 121.569809,
+          "desc": "信義路5段150巷口、近象山公園、信義快速道路",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.03302,
+          "lng": 121.570408,
+          "desc": "信義路5段、近91巷、信義快速道路",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "100",
+      "name": "台北101/世貿",
+      "ids": [
+        "R03"
+      ],
+      "lat": 25.032865,
+      "lng": 121.563667,
+      "elevatorText": "1.出口電梯：\n出口3（信義路5段南側）\n出口5（信義路5段北側、市府路西側）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/100.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.033107,
+          "lng": 121.561671,
+          "desc": "信義路5段與莊敬路口、世貿一館旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.032733,
+          "lng": 121.561564,
+          "desc": "信義路5段與莊敬路口、世貿一館對面",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.032742,
+          "lng": 121.563646,
+          "desc": "信義路5段20號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 25.033034,
+          "lng": 121.564112,
+          "desc": "信義路5段7號B1、台北101B1廣場",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.033102,
+          "lng": 121.563292,
+          "desc": "信義路5段與市府路口、世貿一館旁",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "101",
+      "name": "信義安和",
+      "ids": [
+        "R04"
+      ],
+      "lat": 25.033015,
+      "lng": 121.552326,
+      "elevatorText": "1.出口電梯：\n出口2A(信義路4段與安和路2段路口)\n出口5（信義路4段北側與239巷口）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/101.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.033377,
+          "lng": 121.552602,
+          "desc": "信義路4段與安和路1段路口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.033032,
+          "lng": 121.552332,
+          "desc": "信義路4段與安和路2段路口、安和路派出所前",
+          "note": ""
+        },
+        {
+          "no": "出口2A",
+          "kind": "elevator",
+          "lat": 25.032848,
+          "lng": 121.552582,
+          "desc": "信義路4段與安和路2段路口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.033022,
+          "lng": 121.553282,
+          "desc": "信義路4段236號與通安街口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.033022,
+          "lng": 121.5534,
+          "desc": "信義路4段248號與通安街口",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.033326,
+          "lng": 121.553526,
+          "desc": "信義路4段239巷口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "103",
+      "name": "大安森林公園",
+      "ids": [
+        "R06"
+      ],
+      "lat": 25.033225,
+      "lng": 121.536151,
+      "elevatorText": "1.出口電梯：\n出口4（信義路3段南側、東側光塔）\n出口5（信義路3段南側、近建國南路2段）\n出口6（信義路3段北側，仁愛路3段24巷東側）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/103.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.033693,
+          "lng": 121.534442,
+          "desc": "信義路3段、信義路3段31巷口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.033391,
+          "lng": 121.534487,
+          "desc": "信義路3段、近新生南路2段",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.033396,
+          "lng": 121.534882,
+          "desc": "信義路3段、西側光塔",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 25.033391,
+          "lng": 121.535292,
+          "desc": "信義路3段、東側光塔",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.033369,
+          "lng": 121.535989,
+          "desc": "信義路3段、近建國南路2段",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "elevator",
+          "lat": 25.033654,
+          "lng": 121.535952,
+          "desc": "信義路3段、仁愛路3段24巷口、近產業發展署",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "104",
+      "name": "廣慈/奉天宮",
+      "ids": [
+        "R01"
+      ],
+      "lat": 25.037568,
+      "lng": 121.582635,
+      "elevatorText": "1.出口電梯：\n出口1（福德街86號）\n出口2（大道路116號）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": null,
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.037434,
+          "lng": 121.581772,
+          "desc": "福德街86號，福德街派出所旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.038349,
+          "lng": 121.583362,
+          "desc": "大道路116號，廣慈衛福大樓",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "105",
+      "name": "北門",
+      "ids": [
+        "G13"
+      ],
+      "lat": 25.049554,
+      "lng": 121.510184,
+      "elevatorText": "1.出口電梯：\n出口2 （塔城街東側）\n出口3 （塔城街與鄭州路口西南隅，於鄭州路上）\n2.月臺電梯：大廳層付費區東、西側",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/105.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.048737,
+          "lng": 121.509862,
+          "desc": "塔城街與忠孝西路2段路口西北隅（於塔城街上）",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.049583,
+          "lng": 121.510506,
+          "desc": "塔城街東側",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.049943,
+          "lng": 121.510227,
+          "desc": "塔城街與鄭州路口西南隅（於鄭州路上）",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "109",
+      "name": "台北小巨蛋",
+      "ids": [
+        "G17"
+      ],
+      "lat": 25.05152,
+      "lng": 121.552549,
+      "elevatorText": "1.出口電梯：\n出口1 （臨南京東路4段53巷）\n出口2 （南京東路4段近小巨蛋旁）\n出口3 （南京東路4段與北寧路交叉口西南隅）\n2.月臺電梯：大廳層中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/109.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.051836,
+          "lng": 121.55153,
+          "desc": "南京東路4段(北側)、近南京東路4段53巷",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.051571,
+          "lng": 121.550715,
+          "desc": "南京東路4段(南側)、近台北小巨蛋",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.05152,
+          "lng": 121.552549,
+          "desc": "南京東路4段與北寧路口西南隅、近臺北體育館",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.051534,
+          "lng": 121.552898,
+          "desc": "南京東路4段與北寧路口東南隅",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.051838,
+          "lng": 121.552069,
+          "desc": "南京東路4段與健康路口西北隅",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "110",
+      "name": "南京三民",
+      "ids": [
+        "G18"
+      ],
+      "lat": 25.051588,
+      "lng": 121.56471,
+      "elevatorText": "1.出口電梯：\n出口1 （臨南京東路5段）\n出口2 （臨南京東路5段）\n2.月臺電梯：大廳層中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/110.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.051517,
+          "lng": 121.563643,
+          "desc": "南京東路5段與三民路口西北隅",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.051215,
+          "lng": 121.563073,
+          "desc": "南京東路5段與三民路口西南隅",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.051328,
+          "lng": 121.564595,
+          "desc": "南京東路5段與三民路口東南隅",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.051588,
+          "lng": 121.56471,
+          "desc": "南京東路5段、近南京東路與三民路口東北隅",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "111",
+      "name": "松山",
+      "ids": [
+        "G19"
+      ],
+      "lat": 25.050118,
+      "lng": 121.577706,
+      "elevatorText": "1.出口電梯：\n出口3（松山區行政中心左側）\n出口5（八德路4段近松山國小）\n2.月臺電梯：大廳層付費區中央處",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/111.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.050171,
+          "lng": 121.577022,
+          "desc": "八德路4段與松山路口西北隅、近饒河街觀光夜市",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.050171,
+          "lng": 121.576244,
+          "desc": "八德路4段北側、近松山市場",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "elevator",
+          "lat": 25.049799,
+          "lng": 121.577464,
+          "desc": "八德路4段與松山路口西南隅、近松山區行政中心",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.049799,
+          "lng": 121.577971,
+          "desc": "八德路4段與松山路口東南隅、近五分埔商圈",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "elevator",
+          "lat": 25.050557,
+          "lng": 121.57813,
+          "desc": "八德路4段與松山路口東北隅、近松山國小",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "121",
+      "name": "輔大",
+      "ids": [
+        "O19"
+      ],
+      "lat": 25.03279,
+      "lng": 121.435735,
+      "elevatorText": "1.出口電梯：出口1（中正路，近輔大校門）、出口2（福營路，近建國一路口）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/121.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.032932,
+          "lng": 121.435264,
+          "desc": "中正路510之1號、近輔大校門",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.032315,
+          "lng": 121.435277,
+          "desc": "福營路、近建國一路、福營派出所",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.032776,
+          "lng": 121.436541,
+          "desc": "鄰近中正路537號",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.033175,
+          "lng": 121.43652,
+          "desc": "鄰近中正路488號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "122",
+      "name": "新莊",
+      "ids": [
+        "O18"
+      ],
+      "lat": 25.03608,
+      "lng": 121.45218,
+      "elevatorText": "1.出口電梯：出口1（中正路、中華路口）、出口2（中正路、新莊國中校門旁）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/122.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.03615,
+          "lng": 121.452168,
+          "desc": "中正路138號、近中華路1段、新莊區衛生所旁",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.036014,
+          "lng": 121.4525,
+          "desc": "中正路、近新莊國中校門旁",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "123",
+      "name": "頭前庄",
+      "ids": [
+        "O17"
+      ],
+      "lat": 25.039735,
+      "lng": 121.461655,
+      "elevatorText": "1.月臺電梯：\n中和新蘆線：大廳層付費區內\n環狀線：月臺層北側\n2.轉乘電梯：大廳層付費區內（中和新蘆線）",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/123.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "accessible",
+          "lat": 25.039844,
+          "lng": 121.460303,
+          "desc": "思源路20號、近中正路口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.039068,
+          "lng": 121.460931,
+          "desc": "中正路81巷口、近大漢橋",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.039853,
+          "lng": 121.462247,
+          "desc": "中正路、近中正路61巷",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.040485,
+          "lng": 121.462242,
+          "desc": "中正路、近中正路56巷",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "124",
+      "name": "先嗇宮",
+      "ids": [
+        "O16"
+      ],
+      "lat": 25.04632,
+      "lng": 121.47165,
+      "elevatorText": "1.出口電梯：出口1（重新路5段、近光復路口）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/124.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.046497,
+          "lng": 121.471319,
+          "desc": "重新路5段515號、近光復路1段",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.046094,
+          "lng": 121.471372,
+          "desc": "重新路5段、近中興南街",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.046239,
+          "lng": 121.471801,
+          "desc": "重新路5段、近光復路1段路口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "125",
+      "name": "三重",
+      "ids": [
+        "O15"
+      ],
+      "lat": 25.05571,
+      "lng": 121.48422,
+      "elevatorText": "1.出口電梯：出口1（捷運路、近水漾路1段及桃園機場捷運三重站）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/125.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.055303,
+          "lng": 121.483748,
+          "desc": "捷運路36號、近水漾路1段及桃園機場捷運三重站",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.055429,
+          "lng": 121.484451,
+          "desc": "捷運路、近捷運路22巷口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.056134,
+          "lng": 121.485282,
+          "desc": "捷運路、近捷運路19巷口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "126",
+      "name": "菜寮",
+      "ids": [
+        "O14"
+      ],
+      "lat": 25.059451,
+      "lng": 121.491421,
+      "elevatorText": "1.出口電梯：出口2（重新路3段、近光明街口）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/126.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.05971,
+          "lng": 121.490673,
+          "desc": "重新路3段115巷旁、近三重簡易庭",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.059287,
+          "lng": 121.491106,
+          "desc": "重新路3段150號、近光明路",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.060556,
+          "lng": 121.492111,
+          "desc": "重新路3段、近新北大道1段",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "127",
+      "name": "台北橋",
+      "ids": [
+        "O13"
+      ],
+      "lat": 25.063075,
+      "lng": 121.500575,
+      "elevatorText": "1.出口電梯：單一出口（重新路1段、近文化南路）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/127.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "elevator",
+          "lat": 25.062966,
+          "lng": 121.500281,
+          "desc": "重新路1段108號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "128",
+      "name": "大橋頭",
+      "ids": [
+        "O12"
+      ],
+      "lat": 25.06322,
+      "lng": 121.5130035,
+      "elevatorText": "1.出口電梯：出口1後方（民權西路225巷口，近延平北路）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/128.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.06318,
+          "lng": 121.512319,
+          "desc": "民權西路225巷口",
+          "note": ""
+        },
+        {
+          "no": "出口1A",
+          "kind": "none",
+          "lat": 25.063367,
+          "lng": 121.511543,
+          "desc": "民權西路、延平北路3段口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.063195,
+          "lng": 121.513258,
+          "desc": "民權西路、重慶北路3段口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.063739,
+          "lng": 121.51344,
+          "desc": "重慶北路3段、大橋國小旁",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "130",
+      "name": "中山國小",
+      "ids": [
+        "O10"
+      ],
+      "lat": 25.062665,
+      "lng": 121.526609,
+      "elevatorText": "1.出口電梯：出口2(民權東路1段新興國中北側)、出口4（民權東路1段中山國小校門旁）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/130.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.06284,
+          "lng": 121.526095,
+          "desc": "民權東路1段、林森北路口，近中山國小",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.062461,
+          "lng": 121.526148,
+          "desc": "民權東路1段、林森北路口，近新興國中",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.062476,
+          "lng": 121.527114,
+          "desc": "民權東路1段、新生北路2段口，近新興國中",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "elevator",
+          "lat": 25.062835,
+          "lng": 121.526835,
+          "desc": "民權東路1段、新生北路3段口，近中山國小",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "131",
+      "name": "行天宮",
+      "ids": [
+        "O09"
+      ],
+      "lat": 25.05924,
+      "lng": 121.53315,
+      "elevatorText": "1.出口電梯：出口2（民生東路2段與松江路口東北隅，近松江路235巷）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/131.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.058316,
+          "lng": 121.533004,
+          "desc": "松江路218號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.058792,
+          "lng": 121.533342,
+          "desc": "松江路235巷口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.059868,
+          "lng": 121.533393,
+          "desc": "松江路273號、近錦州街口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.060365,
+          "lng": 121.532991,
+          "desc": "松江路318號、近錦州街口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "132",
+      "name": "松江南京",
+      "ids": [
+        "G15",
+        "O08"
+      ],
+      "lat": 25.052693,
+      "lng": 121.53285,
+      "elevatorText": "1.出口電梯：\n出口1（臨南京東路）\n出口2（松江路上，近松江路108巷）\n出口8 （松江路上，近松江路124巷）\n2.月臺電梯：大廳層南、北側付費區各1臺（中和新蘆線）",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/132.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.051842,
+          "lng": 121.532388,
+          "desc": "松江路與南京東路口西南隅（於南京東路上）",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.051342,
+          "lng": 121.532875,
+          "desc": "松江路與南京東路口西南隅（於松江路上）、松江路108巷旁",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.051085,
+          "lng": 121.53287,
+          "desc": "松江路與南京東路口西南隅（於松江路上）、近松江公園",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.051624,
+          "lng": 121.53324,
+          "desc": "松江路與南京東路口東南隅（於松江路上）",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.051882,
+          "lng": 121.534081,
+          "desc": "松江路與南京東路口東南隅（於南京東路上）",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.052095,
+          "lng": 121.533727,
+          "desc": "松江路與南京東路口東北隅（於南京東路上）",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "none",
+          "lat": 25.05247,
+          "lng": 121.533195,
+          "desc": "松江路與南京東路口東北隅（於松江路上）、近四平街",
+          "note": ""
+        },
+        {
+          "no": "出口8",
+          "kind": "elevator",
+          "lat": 25.05257,
+          "lng": 121.532826,
+          "desc": "松江路與南京東路口西北隅（於松江路上）、松江路124巷旁",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "134",
+      "name": "東門",
+      "ids": [
+        "R07",
+        "O06"
+      ],
+      "lat": 25.033894,
+      "lng": 121.528766,
+      "elevatorText": "1.出口電梯：出口8（信義路2段，東門郵局旁）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/134.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.034157,
+          "lng": 121.527994,
+          "desc": "信義路2段、近臨沂街口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.03422,
+          "lng": 121.527565,
+          "desc": "信義路2段與金山南路1段路口",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.033676,
+          "lng": 121.527854,
+          "desc": "信義路2段114巷口",
+          "note": ""
+        },
+        {
+          "no": "出口4",
+          "kind": "none",
+          "lat": 25.033646,
+          "lng": 121.528879,
+          "desc": "信義路2段148巷口、近麗水街口",
+          "note": ""
+        },
+        {
+          "no": "出口5",
+          "kind": "none",
+          "lat": 25.033564,
+          "lng": 121.529506,
+          "desc": "信義路2段166號、近永康街口",
+          "note": ""
+        },
+        {
+          "no": "出口6",
+          "kind": "none",
+          "lat": 25.033924,
+          "lng": 121.529957,
+          "desc": "信義路2段、近連雲街口",
+          "note": ""
+        },
+        {
+          "no": "出口7",
+          "kind": "none",
+          "lat": 25.033962,
+          "lng": 121.529678,
+          "desc": "近信義路2段191號",
+          "note": ""
+        },
+        {
+          "no": "出口8",
+          "kind": "elevator",
+          "lat": 25.034074,
+          "lng": 121.528965,
+          "desc": "信義路2段163號、東門郵局旁",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "174",
+      "name": "蘆洲",
+      "ids": [
+        "O54"
+      ],
+      "lat": 25.09152,
+      "lng": 121.46471,
+      "elevatorText": "1.出口電梯：出口2（捷運廣場）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/174.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.091463,
+          "lng": 121.464565,
+          "desc": "三民路386號，近中正路口",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.091609,
+          "lng": 121.464597,
+          "desc": "捷運廣場",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.091618,
+          "lng": 121.464425,
+          "desc": "三民路、中正路口，近中正路側",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "175",
+      "name": "三民高中",
+      "ids": [
+        "O53"
+      ],
+      "lat": 25.085425,
+      "lng": 121.473365,
+      "elevatorText": "1.出口電梯：出口1（三民路與復興路口西南隅）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/175.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.085494,
+          "lng": 121.472542,
+          "desc": "三民路、復興路口，近三民停車場",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.085791,
+          "lng": 121.473739,
+          "desc": "三民路、復興路口，近三民高中",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "176",
+      "name": "徐匯中學",
+      "ids": [
+        "O52"
+      ],
+      "lat": 25.080485,
+      "lng": 121.479945,
+      "elevatorText": "1.出口電梯：出口2（三和路4段與永安北路口）\n2.月臺電梯：大廳層西側付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/176.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.080303,
+          "lng": 121.47988,
+          "desc": "中山一路3號，近徐匯中學",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.080332,
+          "lng": 121.480583,
+          "desc": "三和路4段、永安北路口",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "177",
+      "name": "三和國中",
+      "ids": [
+        "O51"
+      ],
+      "lat": 25.07646,
+      "lng": 121.486795,
+      "elevatorText": "1.出口電梯：出口1（三和路4段三和國中校門旁）、出口2（出口2後方）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/177.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.076586,
+          "lng": 121.486398,
+          "desc": "三和路4段218巷口，近三和國中正門",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.076946,
+          "lng": 121.486752,
+          "desc": "三和路4段107號",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "178",
+      "name": "三重國小",
+      "ids": [
+        "O50"
+      ],
+      "lat": 25.070275,
+      "lng": 121.49701,
+      "elevatorText": "1.出口電梯：三和路3段與仁愛街口\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/178.pdf",
+      "exits": [
+        {
+          "no": "單一出口",
+          "kind": "elevator",
+          "lat": 25.070536,
+          "lng": 121.496656,
+          "desc": "三和路3段、仁愛街口，近三重國小",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "179",
+      "name": "迴龍",
+      "ids": [
+        "O21"
+      ],
+      "lat": 25.022107,
+      "lng": 121.411757,
+      "elevatorText": "1.出口電梯：出口1（中正路北側，往迴龍方向）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/179.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "elevator",
+          "lat": 25.021864,
+          "lng": 121.411264,
+          "desc": "中正路758號、近樂生療養院",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "none",
+          "lat": 25.02118,
+          "lng": 121.41077,
+          "desc": "中正路、近中正路929巷",
+          "note": ""
+        },
+        {
+          "no": "出口3",
+          "kind": "none",
+          "lat": 25.022637,
+          "lng": 121.412482,
+          "desc": "中正路、近中正路746巷",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "sid": "180",
+      "name": "丹鳳",
+      "ids": [
+        "O20"
+      ],
+      "lat": 25.029073,
+      "lng": 121.422422,
+      "elevatorText": "1.出口電梯：出口2（中正路與民安路口）\n2.月臺電梯：大廳層付費區",
+      "mapUrl": "https://web.metro.taipei/img/ALL/INFOPDF/180.pdf",
+      "exits": [
+        {
+          "no": "出口1",
+          "kind": "none",
+          "lat": 25.029048,
+          "lng": 121.422282,
+          "desc": "中正路624之1號",
+          "note": ""
+        },
+        {
+          "no": "出口2",
+          "kind": "elevator",
+          "lat": 25.028742,
+          "lng": 121.422615,
+          "desc": "中正路、近民安路口",
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "routeId": "BL-1",
+      "lineId": "BL",
+      "direction": 0,
+      "stations": [
+        "BL01",
+        "BL02",
+        "BL03",
+        "BL04",
+        "BL05",
+        "BL06",
+        "BL07",
+        "BL08",
+        "BL09",
+        "BL10",
+        "BL11",
+        "BL12",
+        "BL13",
+        "BL14",
+        "BL15",
+        "BL16",
+        "BL17",
+        "BL18",
+        "BL19",
+        "BL20",
+        "BL21",
+        "BL22",
+        "BL23"
+      ],
+      "terminal": "BL23"
+    },
+    {
+      "routeId": "BL-1",
+      "lineId": "BL",
+      "direction": 1,
+      "stations": [
+        "BL23",
+        "BL22",
+        "BL21",
+        "BL20",
+        "BL19",
+        "BL18",
+        "BL17",
+        "BL16",
+        "BL15",
+        "BL14",
+        "BL13",
+        "BL12",
+        "BL11",
+        "BL10",
+        "BL09",
+        "BL08",
+        "BL07",
+        "BL06",
+        "BL05",
+        "BL04",
+        "BL03",
+        "BL02",
+        "BL01"
+      ],
+      "terminal": "BL01"
+    },
+    {
+      "routeId": "BL-2",
+      "lineId": "BL",
+      "direction": 0,
+      "stations": [
+        "BL05",
+        "BL06",
+        "BL07",
+        "BL08",
+        "BL09",
+        "BL10",
+        "BL11",
+        "BL12",
+        "BL13",
+        "BL14",
+        "BL15",
+        "BL16",
+        "BL17",
+        "BL18",
+        "BL19",
+        "BL20",
+        "BL21",
+        "BL22",
+        "BL23"
+      ],
+      "terminal": "BL23"
+    },
+    {
+      "routeId": "BL-2",
+      "lineId": "BL",
+      "direction": 1,
+      "stations": [
+        "BL23",
+        "BL22",
+        "BL21",
+        "BL20",
+        "BL19",
+        "BL18",
+        "BL17",
+        "BL16",
+        "BL15",
+        "BL14",
+        "BL13",
+        "BL12",
+        "BL11",
+        "BL10",
+        "BL09",
+        "BL08",
+        "BL07",
+        "BL06",
+        "BL05"
+      ],
+      "terminal": "BL05"
+    },
+    {
+      "routeId": "BR-1",
+      "lineId": "BR",
+      "direction": 0,
+      "stations": [
+        "BR01",
+        "BR02",
+        "BR03",
+        "BR04",
+        "BR05",
+        "BR06",
+        "BR07",
+        "BR08",
+        "BR09",
+        "BR10",
+        "BR11",
+        "BR12",
+        "BR13",
+        "BR14",
+        "BR15",
+        "BR16",
+        "BR17",
+        "BR18",
+        "BR19",
+        "BR20",
+        "BR21",
+        "BR22",
+        "BR23",
+        "BR24"
+      ],
+      "terminal": "BR24"
+    },
+    {
+      "routeId": "BR-1",
+      "lineId": "BR",
+      "direction": 1,
+      "stations": [
+        "BR24",
+        "BR23",
+        "BR22",
+        "BR21",
+        "BR20",
+        "BR19",
+        "BR18",
+        "BR17",
+        "BR16",
+        "BR15",
+        "BR14",
+        "BR13",
+        "BR12",
+        "BR11",
+        "BR10",
+        "BR09",
+        "BR08",
+        "BR07",
+        "BR06",
+        "BR05",
+        "BR04",
+        "BR03",
+        "BR02",
+        "BR01"
+      ],
+      "terminal": "BR01"
+    },
+    {
+      "routeId": "G-1",
+      "lineId": "G",
+      "direction": 0,
+      "stations": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "G10",
+        "G11",
+        "G12",
+        "G13",
+        "G14",
+        "G15",
+        "G16",
+        "G17",
+        "G18",
+        "G19"
+      ],
+      "terminal": "G19"
+    },
+    {
+      "routeId": "G-1",
+      "lineId": "G",
+      "direction": 1,
+      "stations": [
+        "G19",
+        "G18",
+        "G17",
+        "G16",
+        "G15",
+        "G14",
+        "G13",
+        "G12",
+        "G11",
+        "G10",
+        "G09",
+        "G08",
+        "G07",
+        "G06",
+        "G05",
+        "G04",
+        "G03",
+        "G02",
+        "G01"
+      ],
+      "terminal": "G01"
+    },
+    {
+      "routeId": "G-2",
+      "lineId": "G",
+      "direction": 0,
+      "stations": [
+        "G08",
+        "G09",
+        "G10",
+        "G11",
+        "G12",
+        "G13",
+        "G14",
+        "G15",
+        "G16",
+        "G17",
+        "G18",
+        "G19"
+      ],
+      "terminal": "G19"
+    },
+    {
+      "routeId": "G-2",
+      "lineId": "G",
+      "direction": 1,
+      "stations": [
+        "G19",
+        "G18",
+        "G17",
+        "G16",
+        "G15",
+        "G14",
+        "G13",
+        "G12",
+        "G11",
+        "G10",
+        "G09",
+        "G08"
+      ],
+      "terminal": "G08"
+    },
+    {
+      "routeId": "G-3",
+      "lineId": "G",
+      "direction": 0,
+      "stations": [
+        "G03",
+        "G03A"
+      ],
+      "terminal": "G03A"
+    },
+    {
+      "routeId": "G-3",
+      "lineId": "G",
+      "direction": 1,
+      "stations": [
+        "G03A",
+        "G03"
+      ],
+      "terminal": "G03"
+    },
+    {
+      "routeId": "O-1",
+      "lineId": "O",
+      "direction": 0,
+      "stations": [
+        "O01",
+        "O02",
+        "O03",
+        "O04",
+        "O05",
+        "O06",
+        "O07",
+        "O08",
+        "O09",
+        "O10",
+        "O11",
+        "O12",
+        "O13",
+        "O14",
+        "O15",
+        "O16",
+        "O17",
+        "O18",
+        "O19",
+        "O20",
+        "O21"
+      ],
+      "terminal": "O21"
+    },
+    {
+      "routeId": "O-1",
+      "lineId": "O",
+      "direction": 1,
+      "stations": [
+        "O21",
+        "O20",
+        "O19",
+        "O18",
+        "O17",
+        "O16",
+        "O15",
+        "O14",
+        "O13",
+        "O12",
+        "O11",
+        "O10",
+        "O09",
+        "O08",
+        "O07",
+        "O06",
+        "O05",
+        "O04",
+        "O03",
+        "O02",
+        "O01"
+      ],
+      "terminal": "O01"
+    },
+    {
+      "routeId": "O-2",
+      "lineId": "O",
+      "direction": 0,
+      "stations": [
+        "O01",
+        "O02",
+        "O03",
+        "O04",
+        "O05",
+        "O06",
+        "O07",
+        "O08",
+        "O09",
+        "O10",
+        "O11",
+        "O12",
+        "O50",
+        "O51",
+        "O52",
+        "O53",
+        "O54"
+      ],
+      "terminal": "O54"
+    },
+    {
+      "routeId": "O-2",
+      "lineId": "O",
+      "direction": 1,
+      "stations": [
+        "O54",
+        "O53",
+        "O52",
+        "O51",
+        "O50",
+        "O12",
+        "O11",
+        "O10",
+        "O09",
+        "O08",
+        "O07",
+        "O06",
+        "O05",
+        "O04",
+        "O03",
+        "O02",
+        "O01"
+      ],
+      "terminal": "O01"
+    },
+    {
+      "routeId": "R-1",
+      "lineId": "R",
+      "direction": 0,
+      "stations": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R21",
+        "R22",
+        "R23",
+        "R24",
+        "R25",
+        "R26",
+        "R27",
+        "R28"
+      ],
+      "terminal": "R28"
+    },
+    {
+      "routeId": "R-1",
+      "lineId": "R",
+      "direction": 1,
+      "stations": [
+        "R28",
+        "R27",
+        "R26",
+        "R25",
+        "R24",
+        "R23",
+        "R22",
+        "R21",
+        "R20",
+        "R19",
+        "R18",
+        "R17",
+        "R16",
+        "R15",
+        "R14",
+        "R13",
+        "R12",
+        "R11",
+        "R10",
+        "R09",
+        "R08",
+        "R07",
+        "R06",
+        "R05",
+        "R04",
+        "R03",
+        "R02",
+        "R01"
+      ],
+      "terminal": "R01"
+    },
+    {
+      "routeId": "R-2",
+      "lineId": "R",
+      "direction": 0,
+      "stations": [
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R21",
+        "R22"
+      ],
+      "terminal": "R22"
+    },
+    {
+      "routeId": "R-2",
+      "lineId": "R",
+      "direction": 1,
+      "stations": [
+        "R22",
+        "R21",
+        "R20",
+        "R19",
+        "R18",
+        "R17",
+        "R16",
+        "R15",
+        "R14",
+        "R13",
+        "R12",
+        "R11",
+        "R10",
+        "R09",
+        "R08",
+        "R07",
+        "R06",
+        "R05"
+      ],
+      "terminal": "R05"
+    },
+    {
+      "routeId": "R-3",
+      "lineId": "R",
+      "direction": 0,
+      "stations": [
+        "R22",
+        "R22A"
+      ],
+      "terminal": "R22A"
+    },
+    {
+      "routeId": "R-3",
+      "lineId": "R",
+      "direction": 1,
+      "stations": [
+        "R22A",
+        "R22"
+      ],
+      "terminal": "R22"
+    }
+  ]
+}

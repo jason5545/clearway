@@ -10,7 +10,9 @@
     "fetch-route-data": "node scripts/fetch-route-data.mjs",
     "build-route-graph": "node scripts/build-route-graph.mjs",
     "street-view-review": "node scripts/street-view-review.mjs",
-    "county-sidewalk-gaps": "node scripts/county-sidewalk-gaps.mjs"
+    "county-sidewalk-gaps": "node scripts/county-sidewalk-gaps.mjs",
+    "fetch-mrt-data": "node scripts/fetch-mrt-data.mjs",
+    "build-mrt-data": "node scripts/build-mrt-data.mjs"
   },
   "license": "MIT",
   "dependencies": {
