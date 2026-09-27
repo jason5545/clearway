@@ -5,7 +5,7 @@ import { RouteGraph } from './graph.mjs';
 import { geocode, GeocodeError } from './geocode.mjs';
 import { computeRoutes } from './route.mjs';
 import { FINAL_RANK, ROUTE_VERDICTS } from './judge.mjs';
-import { exitDirectMatch, loadMrt, nearbyStations, platformInfo, ridePlan, trainChoice } from './mrt.mjs';
+import { exitDirectMatch, loadMrt, MRT_TRANSFER_PENALTY_M, nearbyStations, platformInfo, ridePlan, trainChoice } from './mrt.mjs';
 
 export class RouteInputError extends Error { constructor(message) { super(message); this.status = 422; } }
 
@@ -131,10 +131,12 @@ function exitSummary(exit) {
   return { no: exit.no, kind: exit.kind, desc: exit.desc, note: exit.note, lat: exit.lat, lng: exit.lng };
 }
 
+// 轉乘不再絕對優先：換算成推行距離一起比，少轉一次但要多推很遠的走法就不會被選上。
+const tripScore = (trip) => trip.pushExact + trip.plan.transfers.length * MRT_TRANSFER_PENALTY_M;
+
 function compareTrip(a, b) {
   return a.walkRank - b.walkRank
-    || a.plan.transfers.length - b.plan.transfers.length
-    || a.pushExact - b.pushExact
+    || tripScore(a) - tripScore(b)
     || a.plan.stops - b.plan.stops
     || a.stationKey.localeCompare(b.stationKey, 'en');
 }

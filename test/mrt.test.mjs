@@ -109,6 +109,17 @@ test('MRT gold trip chooses the best station and exit for each car end', async (
   assert.ok(tail.trip.candidates.some((x) => x.access === '石牌 出口2' && Math.abs(x.pushM - 1336.9) <= 0.5));
 });
 
+// Jason 2026-09-27：轉乘一次算多推 300 m，不再絕對優先少轉乘。永春旁不轉乘的走法是搭到廣慈/奉天宮，
+// 要推 1999.4 m；在台北車站轉板南線只推 1306.4 m，加 300 m 還是比較少。
+test('a transfer counts as 300 m of pushing instead of always losing to a no-transfer trip', async () => {
+  const r = await routeApi(captchaRegistry, { from: '振興醫院', to: '25.0409,121.5770', chair: 'Leon', mrt: true, car: 'head' });
+  assert.equal(r.trip.access.station.name, '石牌');
+  assert.equal(r.trip.egress.station.name, '永春');
+  assert.deepEqual(r.trip.transfers.map((x) => x.station), ['台北車站']);
+  near(r.trip.pushM, 1306.4, 0.5);
+  assert.ok(r.trip.candidates.some((x) => x.egress === '廣慈/奉天宮 出口1' && x.transfers === 0 && Math.abs(x.pushM - 1999.4) <= 0.5));
+});
+
 test('same-station MRT fallback preserves the ordinary walk route response', async () => {
   const input = { from: '25.10984,121.51878', to: '25.11189,121.52236', chair: 'Leon' };
   const ordinary = await routeApi(captchaRegistry, input);

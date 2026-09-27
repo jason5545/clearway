@@ -6,6 +6,9 @@ const DATA_FILE = new URL('../../data/taipei-mrt.json', import.meta.url).pathnam
 const PLATFORM_FILE = new URL('../../data/mrt-platforms.json', import.meta.url).pathname;
 export const MRT_RADIUS_M = 1500;
 export const MRT_MAX_STATIONS = 3;
+// 比較行程時，每轉乘一次當成多推 300 m（Jason 2026-09-27 定）。月台上到電梯的距離已經另外算在
+// 推行距離裡，這 300 m 代表大廳換線和多搭兩次電梯。
+export const MRT_TRANSFER_PENALTY_M = 300;
 const EARTH_RADIUS_M = 6371008.8;
 
 function loadJson(path) {
