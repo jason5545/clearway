@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>坦坦</title>
+<title>坦坦 Clearway</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;700;800&family=Noto+Sans+TC:wght@400;500;700;800&family=Noto+Serif+TC:wght@500;900&display=swap">
@@ -40,6 +40,7 @@
   /* header */
   .top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .brand { font-family:var(--serif); font-size:24px; font-weight:900; letter-spacing:.12em; }
+  .brand-en { font-size:13px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--ink2); padding:2px 8px; border:1.5px solid var(--ink2); border-radius:6px; }
   .motto { font-family:var(--serif); font-weight:500; font-size:15px; letter-spacing:.06em; color:var(--muted); }
 
   /* query form */
@@ -306,6 +307,7 @@
   <header class="top">
     <svg width="36" height="22" viewBox="0 0 36 22" aria-hidden="true"><path d="M1 2H13C18 2 18 7 23 7H35V15H23C18 15 18 20 13 20H1Z" fill="#0F1419"/><line x1="2" y1="11" x2="34" y2="11" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 2"/></svg>
     <h1 class="brand">坦坦</h1>
+    <span class="brand-en" lang="en">Clearway</span>
     <span class="motto">大道坦坦，去身不遠。</span>
   </header>
 
@@ -439,7 +441,7 @@
   </section>
 
   <footer>
-    <p>坦坦查的是出門的最後一百公尺：臺北市的人行道淨寬、捷運與電梯。名稱出自《易經．履卦》「履道坦坦」與《淮南子．原道》「大道坦坦，去身不遠」，坦坦是寬平的樣子。</p>
+    <p>坦坦查的是出門的最後一百公尺：臺北市的人行道淨寬、捷運與電梯。名稱出自《易經．履卦》「履道坦坦」與《淮南子．原道》「大道坦坦，去身不遠」，坦坦是寬平的樣子；英文名 Clearway 取自無障礙規範的淨寬（clear width）和跑道末端的淨空區（clearway）。</p>
     <p>資料：臺北市人行道普查、臺北市交通事故明細、內政部全國電梯登記系統（車廂尺寸依 JIS A 4301 容量等級換算，參考值）、交通部 TDX、臺北捷運官網、OpenStreetMap。判定來自普查資料和現行演算法，還沒有逐段實地複查。</p>
     <p class="status" id="status"></p>
   </footer>

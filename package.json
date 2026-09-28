@@ -1,7 +1,8 @@
 {
-  "name": "last-100m",
+  "name": "clearway",
+  "private": true,
   "version": "0.1.0",
-  "description": "坦坦 (Last 100 m): plan a route from A to B on Taipei sidewalk clear widths, then check whether the elevator at B fits.",
+  "description": "坦坦 Clearway: plan a route from A to B on Taipei sidewalk clear widths, then check whether the elevator at B fits.",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
