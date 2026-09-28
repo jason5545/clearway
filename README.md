@@ -189,9 +189,15 @@ is left beside a pit, which Jason confirmed from memory the same day.
 
 Route verdict = the worst section on the route. The main route is **weighted** (distance × weight:
 OK 1.0, NO DATA 1.5, CAUTION 2.0, ROAD CAUTION 4.0, NG 5.0, LAST RESORT 10.0, stairs unroutable).
-Endpoints snap to the nearest OSM way within 100 m (else 422). Geocoding is Nominatim with a
-housenumber → road degradation chain (OSM has almost no Taiwan housenumbers), 1 req/s, cached in
-`cache/geocode.json`.
+Endpoints snap to the nearest OSM way within 100 m (else 422). Geocoding is Nominatim, 1 req/s,
+cached in `cache/geocode.json`: the full input as free text → a structured search
+`street=217 承德路二段` (lane and alley included) → road level. The free-text form misses house
+numbers OSM does have: on 2026-09-28 it missed all four road-level destinations in the cache and
+recent list, while the structured form found all five house numbers tried (承德路二段 215/217,
+忠孝東路三段54號, 南京東路二段100號, 松仁路123號) — five addresses, not a citywide rate. For a
+number OSM lacks, the structured search answers with the street itself, so a hit counts only when
+the returned house number matches. `level` comes from the result: an OSM highway way is `road`
+even when the free-text step returned it.
 
 ### 下車道：車道風險（2026-09-21）
 
@@ -313,8 +319,10 @@ on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base 
   missed (one-sided match or NO DATA), and a long edge inherits its midpoint's section.
 * The survey's PSTART/PEND text is not an ordered milepost — route distances come from OSM edge
   lengths, never from those fields.
-* Nominatim geocoding for Taiwan is road-level at best for most addresses; enter `lat,lng` when the
-  exact doorway matters.
+* When OSM has no point for the house number, the destination is one point somewhere on the road:
+  for the four addresses above those points were 31–208 m from the door, and the same road query
+  (`松仁路, 信義區, 臺北市`) returned points about 630 m apart on different calls. The card flags a
+  road-level B; enter `lat,lng` when the exact doorway matters.
 * Taipei City only. The whole UI (elevator and route) is zh-TW; verdict keys in the API stay English.
 
 ## 捷運：接車站電梯（2026-09-27）
