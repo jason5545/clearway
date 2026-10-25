@@ -189,6 +189,13 @@
   .d-chairplan .seat { fill:#E4DED0; stroke:var(--drawink); stroke-width:1.4; } .d-chairplan .line { fill:none; stroke:var(--drawink); stroke-width:1.4; }
   .d-chairplan.outside { opacity:.7; }
   .d-turn { fill:none; stroke-width:1.8; stroke-dasharray:6 5; } .d-turn.t-ok { stroke:var(--ok); } .d-turn.t-ng { stroke:var(--ng); }
+  .fp-sidewalk { fill:#E9E4D8; stroke:var(--drawink); stroke-width:1.5; }
+  .fp-net { fill:url(#fp-net); stroke:#5877A6; stroke-width:1; stroke-dasharray:4 3; opacity:.68; }
+  .fp-net-line { stroke:#7892B6; stroke-width:1; }
+  .fp-obstacle { fill:#C77B50; fill-opacity:.84; stroke:#713F27; stroke-width:1.5; }
+  .fp-chair { stroke-width:2; } .fp-chair.fits { fill:#DCEBDD; stroke:#356B3C; } .fp-chair.blocked { fill:#F3D4CF; stroke:#A12C24; stroke-dasharray:5 3; }
+  .fp-dim { stroke:var(--draft); stroke-width:1.4; } .fp-dim-label { fill:var(--draft); font-size:14px; font-weight:800; }
+  .fp-label { fill:var(--drawink); font-size:12.5px; font-weight:700; } .fp-note { fill:#4B525A; font-size:11px; }
 
   /* steps */
   .steps { list-style:none; margin:0; padding:0; }
@@ -454,7 +461,7 @@ import { renderStreetMap } from '/src/diagram.mjs';
 import { roadRunSentence, roadRunTitle } from '/src/route/presentation.mjs';
 import { glyph, icon, tone } from '/src/ui/tone.mjs';
 import { ribbonModel, renderRibbon, effectiveWalk, stationLabel, fmtM } from '/src/ui/ribbon.mjs';
-import { renderSection, renderCabinPlan } from '/src/ui/drawings.mjs';
+import { renderSection, renderFootprintPlan, renderCabinPlan } from '/src/ui/drawings.mjs';
 import { routeHeadline, tripFacts } from '/src/ui/summary.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -830,14 +837,15 @@ function sectionFrame(x, ref) {
   if (!hit?.seg) return '';
   const { seg, walk } = hit;
   const c = chair();
+  const footprintSvg = renderFootprintPlan(seg.footprint, c.length, c.width);
   const run = (walk.roadRuns ?? []).find((rr) => ref.i >= rr.fromSeg && ref.i <= rr.toSeg);
   const obs = seg.obstacles && seg.obstacleCount
     ? `障礙物 ${seg.obstacleCount} 個（${[['pole', '電桿'], ['lamp', '路燈'], ['hydrant', '消防栓'], ['busStop', '公車站'], ['tree', '行道樹']].filter(([k]) => seg.obstacles[k]).map(([k, n]) => `${n} ${seg.obstacles[k]}`).join('、')}）${seg.passableM != null && seg.passableM < (seg.clearM ?? 99) ? `，障礙物旁淨寬 ${seg.passableM} m` : ''}。`
     : '';
   const last = ref.i === walk.segments.length - 1 && walk.to?.level === 'road';
-  return `<figcaption><span class="ttl">剖面<small>${esc(segName(seg))}</small></span><span class="code">${glyph(seg.verdict, 16)}${routeLabel(seg.verdict)}・${fmtM(seg.meters)} m</span></figcaption>
-    <div class="fbody">${renderSection(seg, c.width)}</div>
-    <div class="fnotes"><p>${esc(seg.reason ?? '')}</p>${run ? `<p>${esc(roadRunSentence(run))}</p>` : ''}${obs ? `<p class="small">${obs}</p>` : ''}
+  return `<figcaption><span class="ttl">${footprintSvg ? '2D footprint clearance' : '路段剖面'}<small>${esc(segName(seg))}</small></span><span class="code">${glyph(seg.verdict, 16)}${routeLabel(seg.verdict)}・${fmtM(seg.meters)} m</span></figcaption>
+    <div class="fbody">${footprintSvg ?? ''}${renderSection(seg, c.width)}</div>
+    <div class="fnotes">${footprintSvg ? '<p class="small">此圖比較單一瓶頸處的真實障礙物面圖與輪椅長寬；淨寬參考帶的位置是示意。它沒有判定坡度、階差、迴轉可達性或整段連續路徑。</p>' : '<p class="small">這段沒有足以定位瓶頸的官方障礙物面圖；以下只顯示既有剖面，障礙物旁寬度可能使用點位尺寸假設。</p>'}<p>${esc(seg.reason ?? '')}</p>${run ? `<p>${esc(roadRunSentence(run))}</p>` : ''}${obs ? `<p class="small">${obs}</p>` : ''}
       ${last ? '<p class="small">這是最後一段，B 點只定位到路段，可能是定位誤差。</p>' : ''}
       ${seg.streetViewUrl ? `<p><a href="${esc(seg.streetViewUrl)}" target="_blank" rel="noopener">看這段街景</a></p>` : ''}</div>`;
 }

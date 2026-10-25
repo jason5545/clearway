@@ -97,6 +97,72 @@ export function renderSection(seg, chairWidthMm) {
   return o.join('');
 }
 
+function decodeFootprintRing(deltas) {
+  const points = [];
+  let x = 0, y = 0;
+  for (let i = 0; i + 1 < deltas.length; i += 2) {
+    x += deltas[i]; y += deltas[i + 1];
+    points.push([x / 100, y / 100]);
+  }
+  return points;
+}
+
+/** Local top-down comparison of a real obstacle footprint with the measured wheelchair envelope. */
+export function renderFootprintPlan(evidence, chairLengthMm, chairWidthMm) {
+  if (!evidence || evidence.v !== 1 || !Array.isArray(evidence.o) || !evidence.o.length) return null;
+  const lo = evidence.b?.[0] / 100, hi = evidence.b?.[1] / 100;
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return null;
+  const obstacles = evidence.o.map((o) => ({ ...o, polys: (o.p ?? []).map((poly) => poly.map(decodeFootprintRing)) }));
+  const pts = obstacles.flatMap((o) => o.polys.flatMap((poly) => poly[0] ?? []));
+  if (!pts.length) return null;
+  const chairLength = chairLengthMm / 1000, chairWidth = chairWidthMm / 1000;
+  const clear = Math.max(0, evidence.c ?? 0), net = Math.max(0, Math.min(evidence.w ?? hi - lo, hi - lo));
+  const objY0 = Math.min(...pts.map((p) => p[1])), objY1 = Math.max(...pts.map((p) => p[1]));
+  const y0 = Math.min(objY0, -chairLength / 2) - 0.35, y1 = Math.max(objY1, chairLength / 2) + 0.35;
+  const viewLength = y1 - y0, band = hi - lo;
+  const scale = Math.min(120, 430 / Math.max(band + 0.7, 1), 340 / Math.max(viewLength, 1));
+  const W = 620, H = Math.max(330, Math.ceil(viewLength * scale + 118));
+  const xMap = (x) => 86 + (x - lo) * scale;
+  const yMap = (y) => 40 + (y1 - y) * scale;
+  const outline = (poly) => poly.map((ring) => {
+    if (!ring.length) return '';
+    return `M${ring.map(([x, y]) => `${f(xMap(x))},${f(yMap(y))}`).join('L')}Z`;
+  }).join('');
+  const objectSvg = obstacles.map((o) => `<path d="${outline(o.polys.flat())}" class="fp-obstacle" fill-rule="evenodd"/>`).join('');
+  const side = evidence.s < 0 ? -1 : 1;
+  const chairCenter = side < 0 ? lo + clear / 2 : hi - clear / 2;
+  const chairX = chairCenter - chairWidth / 2, chairY = (objY0 + objY1) / 2 - chairLength / 2;
+  const chairFits = clear + 0.001 >= chairWidth;
+  const netX = (lo + hi - net) / 2;
+  const obstacleCross = [];
+  for (const o of obstacles) for (const poly of o.polys) for (const ring of poly.slice(0, 1)) {
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      if ((a[1] <= 0 && b[1] > 0) || (b[1] <= 0 && a[1] > 0)) obstacleCross.push(a[0] + (b[0] - a[0]) * ((0 - a[1]) / (b[1] - a[1])));
+    }
+  }
+  obstacleCross.sort((a, b) => a - b);
+  const edge = obstacleCross.length ? (side < 0 ? obstacleCross[0] : obstacleCross.at(-1)) : (side < 0 ? lo + clear : hi - clear);
+  const dimA = side < 0 ? lo : edge, dimB = side < 0 ? edge : hi, dimY = yMap(0);
+  const objectsLabel = obstacles.map((o) => o.n).filter(Boolean).join('、') || '固定設施';
+  const aria = `2D footprint clearance：人行道淨寬 ${net.toFixed(2)} 公尺，障礙物旁餘寬 ${clear.toFixed(2)} 公尺，輪椅 ${chairLength.toFixed(2)} 乘 ${chairWidth.toFixed(2)} 公尺`;
+  return `<svg class="drawing footprint-plan" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(aria)}">
+    <defs><pattern id="fp-net" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" class="fp-net-line"/></pattern></defs>
+    <rect x="${f(xMap(lo))}" y="${f(yMap(y1))}" width="${f(band * scale)}" height="${f(viewLength * scale)}" class="fp-sidewalk"/>
+    <rect x="${f(xMap(netX))}" y="${f(yMap(y1))}" width="${f(net * scale)}" height="${f(viewLength * scale)}" class="fp-net"/>
+    ${objectSvg}
+    <rect x="${f(xMap(chairX))}" y="${f(yMap(chairY + chairLength))}" width="${f(chairWidth * scale)}" height="${f(chairLength * scale)}" class="fp-chair ${chairFits ? 'fits' : 'blocked'}"/>
+    <text x="${f(xMap(lo))}" y="${f(yMap(y1) - 10)}" class="fp-label">人行道外框截面 ${band.toFixed(2)} m</text>
+    <text x="${f(xMap(netX))}" y="${f(yMap(y0) + 20)}" class="fp-label">SWW_WTH 淨寬參考帶 ${net.toFixed(2)} m</text>
+    <text x="${f(xMap(chairX))}" y="${f(yMap(chairY + chairLength) - 7)}" class="fp-label">輪椅 ${chairLength.toFixed(2)} × ${chairWidth.toFixed(2)} m</text>
+    <line x1="${f(xMap(dimA))}" y1="${f(dimY)}" x2="${f(xMap(dimB))}" y2="${f(dimY)}" class="fp-dim"/>
+    <line x1="${f(xMap(dimA))}" y1="${f(dimY - 6)}" x2="${f(xMap(dimA))}" y2="${f(dimY + 6)}" class="fp-dim"/>
+    <line x1="${f(xMap(dimB))}" y1="${f(dimY - 6)}" x2="${f(xMap(dimB))}" y2="${f(dimY + 6)}" class="fp-dim"/>
+    <text x="${f((xMap(dimA) + xMap(dimB)) / 2)}" y="${f(dimY - 9)}" text-anchor="middle" class="fp-dim-label">剩 ${clear.toFixed(2)} m</text>
+    <text x="${W - 12}" y="${H - 12}" text-anchor="end" class="fp-note">局部截面沿走向外推示意｜障礙物：${esc(objectsLabel)}｜未作姿態／全段路徑規劃</text>
+  </svg>`;
+}
+
 /**
  * Elevator floor plan: cabin (door on the bottom wall), the chair driven in footrests-first,
  * and the turning circle (2 × turning radius). All in mm, scaled to fit.

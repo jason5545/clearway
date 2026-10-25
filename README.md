@@ -153,13 +153,14 @@ confirm button (a neighbouring number holds the elevators); the registry captcha
 not cached yet; and "destination is a coordinate, no elevator data" when B is not a door number.
 
 Section rule (chair width W, sidewalk net clear width C in metres, fixed obstacles counted per
-section — Taipower poles, street lights, fire hydrants, bus-stop signs and street trees within 1 m
-of the polygon):
+section — point fallbacks plus surveyed fixed-facility footprints within 1 m of the polygon):
 
 Two verdicts are computed and **the worse one wins**:
 1. the surveyed net clear width **C**, and
 2. the clear width left beside the narrowest fixed obstacle in the section, **capped at the net
-   width** — m = min(P, C), judged with the same thresholds.
+   width** — m = min(P, C), judged with the same thresholds. Where a real MultiPolygon footprint
+   exists, P comes from its actual outline. Otherwise the existing point-width assumption remains
+   as a fallback.
 
 | Verdict | Rule (X = C for the first judgment, X = min(P, C) for the second) |
 |---|---|
@@ -176,16 +177,25 @@ the net strip. Letting that widen a verdict would turn NG stretches into CAUTION
 0.85 m stretch beside a pole got called walkable. So P is capped at C and can never improve the
 verdict; it can only add a downgrade.
 
-The obstacle count is always passed into the judgment explicitly, never inferred from P: **155
-polygons have obstacles whose geometry could not be measured** (the obstacle sits within the 1 m
-association buffer but outside the polygon), so their P is null while the section still has
-obstacles. The obstacle widths used to measure P (Taipower pole 0.30 m, street light 0.25 m,
-fire hydrant 0.30 m, bus-stop sign 0.40 m, street-tree pit 1.0 m) are **assumed values, not
-surveyed**. The tree-pit width follows 《市區道路及附屬工程設計規範》（內政部 113/9/12 修正）, which asks
-for tree pits of at least 1.5 m² (about 1.2 m square); pits along the curb are narrower across, so
-1.0 m. Street trees (added 2026-09-27) turned 205 OK sections into NG, 105 OK into CAUTION and 33
-CAUTION into NG for Leon; on 明德路188巷 north side (BT3958024, 1.44 m total, 15 trees) only 0.29 m
-is left beside a pit, which Jason confirmed from memory the same day.
+The obstacle count is always passed into the judgment explicitly, never inferred from P. If a
+footprint is associated within 1 m but lies outside the surveyed sidewalk polygon, it still counts
+as obstacle evidence while its geometric P remains unknown. Point fallback widths are assumptions:
+Taipower pole 0.30 m, street light 0.25 m, fire hydrant 0.30 m, bus-stop sign 0.40 m, and an
+unmatched street tree 1.0 m. When the corresponding official face geometry covers a point, that
+point fallback is removed to avoid counting the same object twice.
+
+### 2D footprint clearance
+
+The route detail can show a local, scaled top-down SVG for the narrowest official footprint
+bottleneck. It draws the surveyed obstacle polygon, the sidewalk cross-section, the `SWW_WTH` net
+width reference band, the wheelchair's length × width, and the measured side gap. The saved route
+graph carries only the compact bottleneck witness, not the raw citywide face layers.
+
+This is a local cross-section measurement around one fixed object. It does not plan a connected
+wheelchair path, test entry/exit poses or turning reachability, and does not use wheelchair length
+to infer a new verdict. The `SWW_WTH` survey remains the upper bound, and footprint geometry can
+only preserve or downgrade the existing result. Where there is no usable face witness, the detail
+shows the existing cross-section instead of inventing an obstacle position.
 
 Route verdict = the worst section on the route. The main route is **weighted** (distance × weight:
 OK 1.0, NO DATA 1.5, CAUTION 2.0, ROAD CAUTION 4.0, NG 5.0, LAST RESORT 10.0, stairs unroutable).
@@ -250,7 +260,7 @@ accidentDensity, pedAccidents, roadVerdict }`，路線多 `alternative`（null �
 ### Route data pipeline
 
 ```bash
-npm run fetch-route-data    # downloads the 7 raw datasets into data/raw/ (gitignored), prints counts + sha256
+npm run fetch-route-data    # downloads 14 raw source files into data/raw/ (gitignored), prints counts + sha256
 npm run build-route-graph   # builds data/taipei-route.json (committed, ~14.5 MB)
 npm run county-sidewalk-gaps # reads the optional nationwide 202606 sidewalk ZIP and writes county summaries
 ```
@@ -281,6 +291,16 @@ side, which the card shows. Junction nodes (degree ≥ 3) get a RAMP flag when a
 * **臺北市行道樹及公園樹木分布圖**（行道樹 CSV）— 90,804 street trees with TWD97 coordinates;
   5,076 sidewalk polygons have at least one. [data.gov.tw/dataset/128274](https://data.gov.tw/dataset/128274),
   政府資料開放授權條款第 1 版.
+* **臺北市人行道固定設施物_樹穴** — 56,720 MultiPolygons: 50,904 tree pits and 5,816 flower beds.
+  The tree-pit outline replaces the nearby tree point fallback when they match within 1 m.
+  [data.taipei](https://data.taipei/dataset/detail?id=693705fa-4604-4207-bd50-8a9ce9fcfbc6), 公開.
+* **臺北市人行道固定設施物_人行道箱類設施（面圖）** — 7,426 MultiPolygons, including utility,
+  signal and lighting boxes. [data.taipei](https://data.taipei/dataset/detail?id=23d75428-b97d-42bf-8aa3-04795e1f56c4), 公開.
+* **臺北市人行道固定設施物_人行道其他設施（面圖）** — 10,591 MultiPolygons. Named physical
+  objects such as seats, bollards, shelters, stairs, signs, bins, kiosks, fences and permanent
+  structures are included. Records named 「其他」、「通風口」、「方形瓦斯閥」、「監測系統」 and
+  「無障礙坡道」 are excluded because the name alone does not establish an above-ground obstruction.
+  [data.taipei](https://data.taipei/dataset/detail?id=cb7c3b97-30f8-4dd7-b038-ca8f072fe74a), 公開.
 * **臺北市人行道固定設施物_無障礙斜坡道** — 34,684 curb ramp points.
   [data.taipei](https://data.taipei/dataset/detail?id=8ab0c662-b560-4310-a825-001ae7fdc524),
   政府資料開放授權條款第 1 版.
@@ -308,10 +328,18 @@ on 明德路 as of 2026-09-21; crowdsourcing fills gaps later, it is not a base 
 
 * Net clear width is one value per surveyed section — the narrowest point inside a section is
   averaged into it.
-* No arcade (騎樓) data anywhere; no transformer-box (變電箱) point data exists in open data; no
-  curb heights or slopes. Street trees are points: the tree pit's real size and whether it is paved
-  over are unknown, so every tree counts as a 1.0 m pit. Ramp search uses distance to the route line and does not distinguish which
+* No arcade (騎樓) geometry or sidewalk surface heights. Official tree pits, utility boxes and named
+  fixed-facility footprints improve the 2D plan view, but the open ramp dataset downloaded here has
+  only point coordinates; width and slope are absent. The WheelRoute API advertises those fields,
+  but its current ramp records have no positive widths or slopes, and its sidewalk slopes are all
+  `-1`. The nationwide 20 m DTM is too coarse to infer sidewalk cross-slope, curb height or a small
+  level change. Ramp search still uses distance to the route line and does not distinguish which
   side of the road the ramp is on.
+* The footprint layer contains registered fixed objects only. Temporary motorcycles, vendors,
+  construction works, and other day-to-day blockages are not in this static clearance verdict.
+  Taipei publishes [today's road-work notices](https://data.gov.tw/dataset/145614) with an
+  `IsBlock` field, but they are not yet joined to sidewalk geometry and are not a substitute for
+  current on-site observation.
 * 人行道判定全部來自普查資料加現行演算法，目前還沒有實地修正；實地複查排在系統完成之後，由 Jason 進行。
 * 街景功能只提供連結，不下載影像，也不自動判讀畫面。
 * 全國缺漏指標只檢查寬度欄位，不是人行道覆蓋率；計算覆蓋率還需要道路路網長度。

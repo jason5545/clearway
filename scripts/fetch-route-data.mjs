@@ -47,6 +47,24 @@ const SOURCES = [
     count: csvRows,
   },
   {
+    file: 'tpe_treepit.json',
+    url: 'https://data.taipei/api/frontstage/tpeod/dataset/resource.download?rid=3e2b359b-8dae-46e4-a747-5912d8743d0e',
+    note: 'Taipei sidewalk tree-pit and flower-bed footprints (GeoJSON MultiPolygon, EPSG:3826)',
+    count: (buf) => JSON.parse(buf.toString('utf8')).features.length,
+  },
+  {
+    file: 'tpe_sidewalk_boxes.json',
+    url: 'https://data.taipei/api/frontstage/tpeod/dataset/resource.download?rid=2f10116a-7101-4d9f-bffd-45982f2bb6b7',
+    note: 'Taipei sidewalk utility boxes (GeoJSON MultiPolygon, EPSG:3826)',
+    count: (buf) => JSON.parse(buf.toString('utf8')).features.length,
+  },
+  {
+    file: 'tpe_sidewalk_other.json',
+    url: 'https://data.taipei/api/frontstage/tpeod/dataset/resource.download?rid=c5923db1-049a-4cd9-9e29-0fc60bdd290a',
+    note: 'Taipei other sidewalk fixed-facility footprints (GeoJSON MultiPolygon, EPSG:3826)',
+    count: (buf) => JSON.parse(buf.toString('utf8')).features.length,
+  },
+  {
     file: 'tpe_fire_hydrants.csv',
     url: 'https://data.taipei/api/frontstage/tpeod/dataset/resource.download?rid=b9f8154d-c627-48a8-b3ef-512ed9cde9e7',
     note: 'Taipei fire hydrants (CSV, 97X/97Y + WGS84)',

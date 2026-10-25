@@ -158,6 +158,7 @@ export function legsToSegments(graph, legs, chairWidthM) {
       side: s ? s.d : null, from: s ? graph.names[s.ps] : null, to: s ? graph.names[s.pe] : null,
       polygonId: s ? s.i : null,
       clearM: s ? s.w : null, passableM, obstacles: obs, obstacleCount: s ? obstacleTotal(s.o) : 0,
+      footprint: s?.g ?? null,
       verdict: v.key, icon: v.icon, reason: v.reason,
       streetViewUrl: streetViewUrl(pathMidpoint(path), s?.d),
       sidewalkVerdict: sidewalk.key, roadVerdict, roadRisk: risk, riskText, speedText: risk ? roadSpeedSource(risk) : null,

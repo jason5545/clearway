@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ribbonModel, renderRibbon, effectiveWalk } from '../src/ui/ribbon.mjs';
 import { routeHeadline, tripFacts } from '../src/ui/summary.mjs';
-import { renderSection, renderCabinPlan } from '../src/ui/drawings.mjs';
+import { renderSection, renderFootprintPlan, renderCabinPlan } from '../src/ui/drawings.mjs';
 import { tone } from '../src/ui/tone.mjs';
 
 const seg = (verdict, clearM, meters, extra = {}) => ({ verdict, clearM, meters, roadZh: '（無名路徑）', side: '東側', from: '甲街', to: '乙街', path: [[25, 121], [25.0001, 121]], ...extra });
@@ -101,6 +101,21 @@ test('section drawing: states the clear width, the chair width and the spare; ro
   assert.match(renderSection(seg('NO_DATA', null, 20), 620), /淨寬 無資料/);
   assert.match(renderSection(seg('NG', 0.5, 3), 620), /比你窄 12 cm/);
   for (const svg of [s, road]) assert.ok(!/NaN|undefined/.test(svg));
+});
+
+test('2D footprint drawing: renders a measured obstruction polygon, net-width band and full chair envelope', () => {
+  const evidence = {
+    v: 1, c: 0.5, w: 1.2, b: [-100, 100], s: -1,
+    o: [{ k: 'utilityBox', n: '變電箱', p: [[[-20, -20, 0, 120, 80, 0, 0, -120]]] }],
+  };
+  const svg = renderFootprintPlan(evidence, 1060, 620);
+  assert.match(svg, /2D footprint clearance/);
+  assert.match(svg, /淨寬參考帶 1\.20 m/);
+  assert.match(svg, /輪椅 1\.06 × 0\.62 m/);
+  assert.match(svg, /剩 0\.50 m/);
+  assert.match(svg, /fp-chair blocked/);
+  assert.ok(!/NaN|undefined/.test(svg));
+  assert.equal(renderFootprintPlan(null, 1060, 620), null);
 });
 
 test('cabin plan: dimensions and the turning circle for every verdict', () => {

@@ -9,10 +9,13 @@ import { createHash } from 'node:crypto';
 import proj4 from 'proj4';
 import { downToRoadVerdict, densityPercentiles, densityP90, ACCIDENT_RADIUS_M, ACCIDENT_YEARS, EDGE_CLASS, highwayClass, nearestLaneEdge } from '../src/route/road-risk.mjs';
 import { judgeSegment, judgeSidewalk, obstacleTotal, polygonPassableWidth, OBSTACLE_WIDTH_M, NG_MARGIN, CAUTION_MARGIN } from '../src/route/judge.mjs';
+import { combineClearances, compactFootprintWitness, distanceBetweenMulti, distancePointToMulti, footprintPassableWidth, geometryBounds } from '../src/route/footprints.mjs';
 import { packRisk, densityOf } from '../src/route/graph.mjs';
 
 const RAW = new URL('../data/raw/', import.meta.url).pathname;
 const OUT = new URL('../data/taipei-route.json', import.meta.url).pathname;
+const PREVIOUS_GRAPH = JSON.parse(readFileSync(OUT, 'utf8'));
+const PREVIOUS_SIDEWALKS = new Map(PREVIOUS_GRAPH.sw.map((s) => [s.i, s]));
 
 const TWD97 = '+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
 const toWGS84 = (x, y) => proj4(TWD97, 'WGS84', [x, y]); // → [lon, lat]
@@ -64,6 +67,13 @@ class Grid {
   }
   at(x, y) { return this.map.get(this.key(x, y)) ?? []; }
   atCell(i, j) { return this.map.get(`${i},${j}`) ?? []; }
+  queryBBox(bbox) {
+    const found = new Set();
+    const x0 = Math.floor(bbox[0] / this.cell), x1 = Math.floor(bbox[2] / this.cell);
+    const y0 = Math.floor(bbox[1] / this.cell), y1 = Math.floor(bbox[3] / this.cell);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const i of this.atCell(x, y)) found.add(i);
+    return found;
+  }
 }
 const bboxOf = (multi) => {
   const b = [Infinity, Infinity, -Infinity, -Infinity];
@@ -82,8 +92,9 @@ const sw = swGeo.features.map((f) => {
   return {
     id: p.ID, road: p.NAME_Road ?? '', dir: p.SW_DIRECT ?? '', ps: p.PSTART ?? '', pe: p.PEND ?? '',
     w: Math.round((+p.SWW_WTH || 0) * 100) / 100, code: p.code ?? '',
-    multi, bbox: bboxOf(multi), obs: [0, 0, 0, 0, 0], // poles, lamps, hydrants, bus stops, street trees
+    multi, bbox: bboxOf(multi), obs: [0, 0, 0, 0, 0, 0], // poles, lamps, hydrants, bus stops, tree fallback, official faces
     obsAt: [], // 這塊多邊形收到的障礙物座標（用來量障礙物旁邊剩多少寬度）
+    shapeAt: [], // 有實際面圖的固定障礙物 MultiPolygon
   };
 });
 console.log(`  ${sw.length} polygons`);
@@ -147,6 +158,7 @@ console.log('bus stops (SHP points) …');
 }
 
 console.log('street trees …');
+let rawTreeCount = 0;
 {
   const lines = readFileSync(RAW + 'TaipeiTree.csv', 'utf8').replace(/^\uFEFF/, '').split('\n');
   const head = lines[0].split(',');
@@ -158,26 +170,134 @@ console.log('street trees …');
     const x = +f[ix], y = +f[iy];
     if (!x || !y || Number.isNaN(x) || Number.isNaN(y)) continue;
     obstacles.push({ x, y, t: 4 });
+    rawTreeCount++;
     kept++;
   }
   console.log(`  ${kept} street trees`);
 }
+
+// Actual face geometries. Only named, visible physical objects are hard obstacles; unknown or
+// surface-level records stay out of the verdict so a map label alone cannot turn into an NG.
+const OTHER_FACE_NAMES = new Set([
+  '座椅', '墩柱', '候車亭', '階梯', '電話亭', '標示牌', '資源回收箱', '燈桿', '永久性房屋', '標誌',
+  '停車阻', '號誌', '垃圾桶', '郵筒', '收費亭', '鐵皮圍籬', '候車座椅', '石獅子', '站牌', '立式消防栓',
+  '自動送水箱', '佈告欄', 'UBIKE站', '電力桿', '金爐', '臨時性房屋', '設施基座', '紐澤西護欄',
+  '消防栓', '桌子', '抽水站設施', '紀念碑',
+]);
+const FACE_SOURCES = [
+  { file: 'tpe_treepit.json', kinds: new Map([['樹穴', 'treePit'], ['花圃', 'flowerBed']]) },
+  { file: 'tpe_sidewalk_boxes.json', kinds: new Map([
+    ['變電箱', 'utilityBox'], ['電信箱', 'utilityBox'], ['號誌箱', 'utilityBox'],
+    ['路燈箱', 'utilityBox'], ['廢棄墩座', 'fixedBase'], ['其他箱涵', 'utilityBox'],
+  ]) },
+  { file: 'tpe_sidewalk_other.json', kinds: new Map([...OTHER_FACE_NAMES].map((name) => [name, 'other'])) },
+];
+const officialShapes = [];
+const faceNameCounts = new Map();
+const includedFaceNames = new Set();
+const faceSourceCounts = {};
+const includedCountsByName = new Map();
+for (const source of FACE_SOURCES) {
+  const geo = JSON.parse(readFileSync(RAW + source.file, 'utf8'));
+  faceSourceCounts[source.file] = geo.features?.length ?? 0;
+  for (const f of geo.features ?? []) {
+    const name = f.properties?.Name ?? f.properties?.NAME ?? '';
+    faceNameCounts.set(name || '(空)', (faceNameCounts.get(name || '(空)') ?? 0) + 1);
+    const kind = source.kinds.get(name);
+    if (!kind || f.geometry?.type !== 'MultiPolygon' || !f.geometry.coordinates?.length) continue;
+    const multi = f.geometry.coordinates;
+    officialShapes.push({ id: `${source.file}:${f.properties?.OBJECTID ?? officialShapes.length}`, name, kind, multi, bbox: bboxOf(multi) });
+    includedFaceNames.add(name);
+    includedCountsByName.set(name, (includedCountsByName.get(name) ?? 0) + 1);
+  }
+}
+console.log(`official fixed footprints: ${officialShapes.length} included from ${FACE_SOURCES.length} datasets`);
+console.log(`  included names: ${[...includedFaceNames].sort().join('、')}`);
+console.log(`  skipped names: ${[...faceNameCounts.keys()].filter((name) => !includedFaceNames.has(name)).sort().join('、')}`);
+
+// Face footprints replace the corresponding point estimates when they are within the same
+// 1 m association tolerance. Other point records remain the conservative fallback.
+const replacementNames = [
+  new Set(['電力桿']), new Set(['燈桿']), new Set(['立式消防栓', '消防栓']),
+  new Set(['站牌', '候車亭']), new Set(['樹穴']),
+];
+const pointOriginalCounts = Array(5).fill(0), pointReplacedCounts = Array(5).fill(0);
+const invalidPointCounts = Array(5).fill(0);
+const pointGridByType = Array.from({ length: 5 }, () => new Grid(10));
+const replacedPoint = new Uint8Array(obstacles.length);
+const pointTypesByFaceName = new Map();
+replacementNames.forEach((names, t) => names.forEach((name) => {
+  if (!pointTypesByFaceName.has(name)) pointTypesByFaceName.set(name, []);
+  pointTypesByFaceName.get(name).push(t);
+}));
+obstacles.forEach((point, i) => {
+  pointOriginalCounts[point.t]++;
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)
+      || point.x < 200000 || point.x > 400000 || point.y < 2700000 || point.y > 2900000) {
+    invalidPointCounts[point.t]++;
+    replacedPoint[i] = 1; // outside valid TWD97 Taipei extent; it cannot match a sidewalk.
+    return;
+  }
+  pointGridByType[point.t].insertBBox([point.x, point.y, point.x, point.y], i);
+});
+let replacementShapeCount = 0;
+for (let si = 0; si < officialShapes.length; si++) {
+  const shape = officialShapes[si];
+  const types = pointTypesByFaceName.get(shape.name);
+  if (!types) continue;
+  replacementShapeCount++;
+  const near = [shape.bbox[0] - 1, shape.bbox[1] - 1, shape.bbox[2] + 1, shape.bbox[3] + 1];
+  for (const t of types) for (const oi of pointGridByType[t].queryBBox(near)) {
+    if (replacedPoint[oi]) continue;
+    const point = obstacles[oi];
+    if (distancePointToMulti(point.x, point.y, shape.multi) <= 1.0) {
+      replacedPoint[oi] = 1;
+      pointReplacedCounts[t]++;
+    }
+  }
+  if (replacementShapeCount % 5000 === 0) console.log(`  face-to-point deduplication: ${replacementShapeCount} matching shapes`);
+}
+const remainingPoints = obstacles.filter((_, i) => !replacedPoint[i]);
+obstacles.length = 0;
+for (const point of remainingPoints) obstacles.push(point);
+console.log(`point fallbacks replaced by faces: ${pointReplacedCounts.map((n, i) => `${['pole', 'lamp', 'hydrant', 'bus stop', 'tree'][i]} ${n}/${pointOriginalCounts[i]} (invalid/outside ${invalidPointCounts[i]})`).join('、')}｜fallback points left ${obstacles.length}`);
 
 // Obstacle → polygon: counts when within the polygon expanded by 1.0 m.
 // The same 1.0 m association decides which obstacles a polygon "has", and those same obstacles
 // are the ones whose alongside-clearance is measured for the polygon's passable width.
 console.log(`matching ${obstacles.length} obstacles to polygons (1.0 m buffer) …`);
 {
-  const grid = new Grid(100);
+  // Small cells keep point-to-polygon candidate lists short in dense central districts.
+  const grid = new Grid(25);
   sw.forEach((s, i) => grid.insertBBox([s.bbox[0] - 1, s.bbox[1] - 1, s.bbox[2] + 1, s.bbox[3] + 1], i));
-  for (const o of obstacles) {
+  for (let oi = 0; oi < obstacles.length; oi++) {
+    const o = obstacles[oi];
     for (const i of grid.at(o.x, o.y)) {
       const s = sw[i];
       const b = s.bbox;
       if (o.x < b[0] - 1 || o.x > b[2] + 1 || o.y < b[1] - 1 || o.y > b[3] + 1) continue;
       if (distToMulti(o.x, o.y, s.multi) <= 1.0) { s.obs[o.t]++; s.obsAt.push(o); }
     }
+    if ((oi + 1) % 50000 === 0) console.log(`  point-to-sidewalk matching: ${oi + 1}/${obstacles.length}`);
   }
+  let pairs = 0, intersectingFeatures = 0, matchedFeatures = 0;
+  for (let shapeIndex = 0; shapeIndex < officialShapes.length; shapeIndex++) {
+    const shape = officialShapes[shapeIndex];
+    let matched = false, intersects = false;
+    const candidates = grid.queryBBox([shape.bbox[0] - 1, shape.bbox[1] - 1, shape.bbox[2] + 1, shape.bbox[3] + 1]);
+    for (const i of candidates) {
+      const s = sw[i];
+      if (shape.bbox[0] > s.bbox[2] + 1 || shape.bbox[2] < s.bbox[0] - 1 || shape.bbox[1] > s.bbox[3] + 1 || shape.bbox[3] < s.bbox[1] - 1) continue;
+      const distance = distanceBetweenMulti(shape.multi, s.multi);
+      if (distance > 1.0) continue;
+      matched = true; pairs++; s.shapeAt.push(shape); s.obs[5]++;
+      if (distance === 0) intersects = true;
+    }
+    if (matched) matchedFeatures++;
+    if (intersects) intersectingFeatures++;
+    if ((shapeIndex + 1) % 10000 === 0) console.log(`  face-to-sidewalk matching: ${shapeIndex + 1}/${officialShapes.length}`);
+  }
+  console.log(`  official faces: ${matchedFeatures} match sidewalk, ${intersectingFeatures} intersect, ${pairs} sidewalk-feature pairs`);
 }
 
 // ---------- 2b. 障礙物旁邊剩下的可通行寬度 ----------
@@ -185,20 +305,22 @@ console.log(`matching ${obstacles.length} obstacles to polygons (1.0 m buffer) �
 // 沒有障礙物 → null。幾何細節與判定都在 src/route/judge.mjs（build 與執行期共用同一個函式）。
 console.log('clear width beside each fixed obstacle …');
 const passableW = new Array(sw.length).fill(null);
+const footprintEvidence = new Array(sw.length).fill(null);
+const passableSource = new Array(sw.length).fill(null);
 {
   const t0 = Date.now();
-  sw.forEach((s, i) => { passableW[i] = polygonPassableWidth(s.multi, s.obsAt); });
-  console.log(`  ${sw.filter((s) => s.obsAt.length).length} polygons have a fixed obstacle, ${Date.now() - t0} ms`);
+  sw.forEach((s, i) => {
+    const pointWidth = polygonPassableWidth(s.multi, s.obsAt);
+    const faces = footprintPassableWidth(s.multi, s.shapeAt);
+    const combined = combineClearances(pointWidth, faces);
+    passableW[i] = combined.passableM;
+    passableSource[i] = combined.source;
+    if (combined.footprint) footprintEvidence[i] = compactFootprintWitness(combined.footprint, s.w);
+    if ((i + 1) % 1000 === 0) console.log(`  footprint clearance: ${i + 1}/${sw.length}`);
+  });
+  console.log(`  polygons with point or face obstacles: ${sw.filter((s) => obstacleTotal(s.obs) > 0).length}`);
+  console.log(`  polygons with actual face bottleneck: ${footprintEvidence.filter(Boolean).length} (${Date.now() - t0} ms)`);
 }
-// 舊判定（只比淨寬、障礙物只看數量）與新判定（淨寬 vs 障礙物旁寬度，取較差）對照用。
-const OLD_VERDICT = (clearM, obstacleCount, chairM) => {
-  if (clearM == null) return 'NO_DATA';
-  const cmm = Math.round(clearM * 1000), wmm = Math.round(chairM * 1000);
-  if (cmm < wmm + 200) return 'NG';
-  if (cmm < wmm + 300) return obstacleCount > 0 ? 'NG' : 'CAUTION';
-  return 'OK';
-};
-
 // ---------- 3. curb ramps ----------
 console.log('curb ramps …');
 const ramps = JSON.parse(readFileSync(RAW + 'tpe_ramp.json', 'utf8')).features.map((f) => f.geometry.coordinates);
@@ -534,23 +656,29 @@ console.log('\n=== 1. 有障礙物的多邊形與可通行寬度分布 ===');
 console.log('\n=== 2. 判定改變的多邊形（舊 → 新） ===');
 {
   const changes = new Map();
-  let upgrades = 0;
+  const oldRank = { OK: 0, NO_DATA: 1, CAUTION: 2, NG: 3 };
+  let upgrades = 0, downgrades = 0, unchanged = 0;
+  const rows = [];
   sw.forEach((s, i) => {
     if (s.w == null) return;
-    const oldV = OLD_VERDICT(s.w, obsTotalOf(s), REF_CHAIR_W);
+    const previous = PREVIOUS_SIDEWALKS.get(s.id);
+    const oldV = previous ? judgeSidewalk(previous, REF_CHAIR_W).key : 'NO_DATA';
     const newV = judgeSegment(s.w, obsTotalOf(s), REF_CHAIR_W, passableW[i]).key;
+    if (oldRank[newV] < oldRank[oldV]) upgrades++;
+    else if (oldRank[newV] > oldRank[oldV]) downgrades++;
+    else unchanged++;
     if (oldV === newV) return;
     const k = `${oldV}→${newV}`;
     changes.set(k, (changes.get(k) ?? 0) + 1);
-    if (verdictRank[newV] < verdictRank[oldV]) upgrades++;
+    rows.push({ id: s.id, oldV, newV, width: s.w, old: previous, counts: s.obs, p: passableW[i], source: passableSource[i], footprint: footprintEvidence[i] });
   });
   const total = [...changes.values()].reduce((a, b) => a + b, 0);
-  console.log(`判定改變的多邊形：${total} / ${sw.length}（${((total / sw.length) * 100).toFixed(1)}%）`);
+  console.log(`判定改變的多邊形：${total} / ${sw.length}（${((total / sw.length) * 100).toFixed(1)}%）｜升級 ${upgrades}、降級 ${downgrades}、不變 ${unchanged}`);
   for (const [k, n] of [...changes.entries()].sort((a, b) => b[1] - a[1])) console.log(`  ${k}：${n}`);
   if (!total) console.log('  （無）');
-  console.log(`升級（新判定比舊判定好：NG→CAUTION、NG→OK、CAUTION→OK）數：${upgrades}`);
+  for (const row of rows) console.log(`  ${row.id} ${row.oldV}→${row.newV}｜淨寬 ${row.width} m｜舊點/可通行 ${JSON.stringify(row.old?.o ?? [])}/${row.old?.p ?? null} m｜新點 ${JSON.stringify(row.counts.slice(0, 5))}、面 ${row.counts[5]}｜新可通行 ${row.p} m（${row.source ?? '未量得'}）`);
   if (upgrades !== 0) {
-    console.error(`\n!! 停止：有 ${upgrades} 個多邊形的判定被放寬了。剩餘寬度只能降級、不能升級，這一定是規則寫錯。停手回報，不改參數。`);
+    console.error(`\n!! 停止：新 footprint 將 ${upgrades} 塊人行道從現有判定升級。只能維持或降級，不調參數掩蓋，停止且不寫圖檔。`);
     process.exit(3);
   }
 }
@@ -578,7 +706,7 @@ console.log('\n=== 4. 對照表（只印出，不用來調參數、也不寫成�
     BT3958033: 'NG（下車道，到斜坡道再上來）',
     BT3958024: 'NG（樹穴旁邊過不去，2026-09-27）',
   };
-  const OBS_NAMES = ['電桿', '路燈', '消防栓', '公車站牌', '行道樹'];
+  const OBS_NAMES = ['電桿', '路燈', '消防栓', '公車站牌', '行道樹 fallback', '官方面圖'];
   const rows = [];
   for (const id of Object.keys(JASON_FIELD)) {
     sw.forEach((s, i) => {
@@ -587,7 +715,7 @@ console.log('\n=== 4. 對照表（只印出，不用來調參數、也不寫成�
       rows.push({
         id: s.id, dir: s.dir, w: s.w, kinds, obs: obsTotalOf(s),
         pass: passableW[i],
-        old: OLD_VERDICT(s.w, obsTotalOf(s), REF_CHAIR_W),
+        old: PREVIOUS_SIDEWALKS.has(s.id) ? judgeSidewalk(PREVIOUS_SIDEWALKS.get(s.id), REF_CHAIR_W).key : 'NO_DATA',
         now: judgeSegment(s.w, obsTotalOf(s), REF_CHAIR_W, passableW[i]).key,
         field: JASON_FIELD[id],
       });
@@ -607,10 +735,17 @@ console.log('\n=== 5. 行道樹（參考椅寬 Leon 0.62 m） ===');
   const fmt = (m) => Object.entries(m).sort().map(([k, v]) => `${k} ${v}`).join('、');
   const withoutTrees = (i) => {
     const s = sw[i];
+    if (!s.obs[4] && !s.shapeAt.some((o) => o.kind === 'treePit')) return judgeSidewalk({ w: s.w, o: s.obs, p: passableW[i] }, REF_CHAIR_W).key;
     const rest = s.obsAt.filter((o) => o.t !== 4);
-    return judgeSegment(s.w, obsTotalOf(s) - s.obs[4], REF_CHAIR_W, polygonPassableWidth(s.multi, rest)).key;
+    const restShapes = s.shapeAt.filter((o) => o.kind !== 'treePit');
+    const otherCount = s.obs.slice(0, 4).reduce((a, b) => a + b, 0) + restShapes.length;
+    const pointM = polygonPassableWidth(s.multi, rest);
+    const faceM = footprintPassableWidth(s.multi, restShapes);
+    const combined = combineClearances(pointM, faceM);
+    return judgeSegment(s.w, otherCount, REF_CHAIR_W, combined.passableM).key;
   };
-  console.log(`有行道樹的多邊形：${sw.filter((s) => s.obs[4] > 0).length} / ${sw.length}`);
+  console.log(`行道樹原始點 ${rawTreeCount}；由樹穴面圖替代 ${pointReplacedCounts[4]} 點；fallback 剩餘 ${obstacles.filter((o) => o.t === 4).length} 點`);
+  console.log(`有樹穴或樹穴 fallback 的多邊形：${sw.filter((s) => s.obs[4] > 0 || s.shapeAt.some((o) => o.kind === 'treePit')).length} / ${sw.length}`);
   console.log(`不算行道樹：${fmt(tally(withoutTrees))}`);
   console.log(`算行道樹  ：${fmt(tally(sidewalkVerdict))}`);
 }
@@ -638,7 +773,7 @@ const ni = (s) => {
   if (!nameIdx.has(s)) { nameIdx.set(s, names.length); names.push(s); }
   return nameIdx.get(s);
 };
-const swOut = sw.map((s, i) => ({ i: s.id, r: ni(s.road), d: s.dir, ps: ni(s.ps), pe: ni(s.pe), w: s.w, o: s.obs, p: passableW[i] }));
+const swOut = sw.map((s, i) => ({ i: s.id, r: ni(s.road), d: s.dir, ps: ni(s.ps), pe: ni(s.pe), w: s.w, o: s.obs, p: passableW[i], g: footprintEvidence[i] ?? undefined }));
 // 節點：公寸差分字串（見 src/route/graph.mjs decodeNodes），比 [[lat,lng],…] 小 3 倍。
 // 差分是與前一個節點的差，直接累加，不會因為順序而有誤差累積（整數運算）。
 const nodesOut = (() => {
@@ -674,7 +809,19 @@ const out = {
   meta: {
     crs: 'WGS84 (nodes); matching done in EPSG:3826',
     counts: { sidewalks: sw.length, nodes: nodesT.length, edges: edges.length, accidents: accidents.length, ramps: ramps.length,
-      trees: obstacles.filter((o) => o.t === 4).length, sidewalksWithTree: sw.filter((s) => s.obs[4] > 0).length },
+      trees: rawTreeCount, treeFallbacks: obstacles.filter((o) => o.t === 4).length,
+      treePointsReplacedByPitFaces: pointReplacedCounts[4], officialFaceFeatures: officialShapes.length,
+      sidewalksWithTree: sw.filter((s) => s.obs[4] > 0 || s.shapeAt.some((o) => o.kind === 'treePit')).length,
+      sidewalksWithOfficialFaces: sw.filter((s) => s.shapeAt.length).length,
+      sidewalksWithFootprintEvidence: footprintEvidence.filter(Boolean).length },
+    footprints: {
+      version: 1, associationBufferM: 1, includedCount: officialShapes.length,
+      sourceFeatureCounts: faceSourceCounts,
+      includedNameCounts: Object.fromEntries([...includedCountsByName.entries()].sort((a, b) => a[0].localeCompare(b[0], 'zh-Hant'))),
+      excludedNames: [...faceNameCounts.keys()].filter((name) => !includedFaceNames.has(name)).sort((a, b) => a.localeCompare(b, 'zh-Hant')),
+      pointFallbacksReplacedByType: { pole: pointReplacedCounts[0], lamp: pointReplacedCounts[1], hydrant: pointReplacedCounts[2], busStop: pointReplacedCounts[3], tree: pointReplacedCounts[4] },
+      invalidPointCoordinatesByType: { pole: invalidPointCounts[0], lamp: invalidPointCounts[1], hydrant: invalidPointCounts[2], busStop: invalidPointCounts[3], tree: invalidPointCounts[4] },
+    },
     roadRisk: {
       years: ACCIDENT_YEARS, radiusM: ACCIDENT_RADIUS_M, highDensity,
       referenceChairWidthM: REF_CHAIR_W,
@@ -685,7 +832,7 @@ const out = {
       edgesRoadCaution: roadCautionCount, edgesLastResort: lastResortCount,
       accidentsAssigned: assignedCount, accidentsDropped: droppedCount,
     },
-    sources: Object.fromEntries(['tpe_sidewalk_range.json', 'tpe_ramp.json', 'taipower_poles_all.csv', 'taipei_lights.json', 'TaipeiTree.csv', 'tpe_fire_hydrants.csv', 'busstop.zip', 'osm_taipei_walk.json', 'a1_112.csv', 'a1_113.csv', 'a1_114.csv']
+    sources: Object.fromEntries(['tpe_sidewalk_range.json', 'tpe_ramp.json', 'taipower_poles_all.csv', 'taipei_lights.json', 'TaipeiTree.csv', 'tpe_treepit.json', 'tpe_sidewalk_boxes.json', 'tpe_sidewalk_other.json', 'tpe_fire_hydrants.csv', 'busstop.zip', 'osm_taipei_walk.json', 'a1_112.csv', 'a1_113.csv', 'a1_114.csv']
       .map((f) => [f, createHash('sha256').update(readFileSync(RAW + f)).digest('hex')])),
   },
   names,
